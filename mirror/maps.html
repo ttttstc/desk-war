@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>我的战场 · 桌面战争</title>
+<link rel="stylesheet" href="desk.css">
+<script src="desk.js"></script>
+</head>
+<body class="dw-maps">
+<main>
+  <header><a id="return" href="./">‹　大厅</a><h1>我的战场</h1><a id="create" class="dw-action" href="desk-battle/?target=choose">＋ 新建战场</a></header>
+  <p id="notice" role="status">战场保存在本机浏览器中。清除网站数据会移除已保存的战场。</p>
+  <section id="fields"></section>
+</main>
+<script>
+const target = ['army','squad'].includes(Desk.params.get('target')) ? Desk.params.get('target') : 'choose';
+const list = document.querySelector('#fields'), info = document.querySelector('#notice');
+document.querySelector('#create').href = Desk.url('desk-battle/', { target });
+if (target !== 'choose') {
+  const back = document.querySelector('#return');
+  back.href = Desk.url(target === 'army' ? 'army.html' : 'desk-battle/');
+  back.textContent = '‹　返回';
+}
+function item(tag, text, parent) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+async function refresh() {
+  try {
+    const fields = await Desk.list();
+    list.replaceChildren();
+    if (!fields.length) {
+      const empty = item('a', '', list);
+      empty.className = 'empty';
+      empty.href = document.querySelector('#create').href;
+      item('strong', '导入一张桌面照片或一段视频', empty);
+      item('span', '识别掩体后，两种玩法都可以使用这张地图。', empty);
+    }
+    for (const field of fields.sort((a,b) => b.updated - a.updated)) {
+      const row = item('article', '', list);
+      const image = item('img', '', row);
+      image.src = field.photo; image.alt = '';
+      const body = item('div', '', row);
+      item('h2', field.name, body);
+      item('p', field.map.objects.filter(o => !o.floor).length + ' 处掩体　·　' + new Date(field.updated).toLocaleDateString('zh-CN'), body);
+      const actions = item('nav', '', body);
+      for (const mode of target === 'choose' ? ['army','squad'] : [target]) {
+        const army = mode === 'army';
+        const link = item('a', army ? '军团对战' : '小队对战', actions);
+        link.href = Desk.url(army ? 'army.html' : 'desk-battle/', { map: field.id });
+        link.className = 'dw-action';
+      }
+      item('a', '编辑', actions).href = Desk.url('desk-battle/', { map: field.id, target });
+      item('button', '删除', actions).onclick = async () => {
+        if (!confirm('从本机删除“' + field.name + '”？此操作无法撤销。')) return;
+        try { await Desk.remove(field.id); refresh(); }
+        catch { info.textContent = '无法删除，请检查浏览器存储权限。'; }
+      };
+    }
+  } catch { info.textContent = '无法打开战场库，请允许浏览器在本机保存数据。'; }
+}
+refresh();
+</script>
+</body></html>

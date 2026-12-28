@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>桌面战争 · 选择玩法</title>
+<link rel="stylesheet" href="desk.css">
+<script src="desk.js"></script>
+<script>
+if (['a','r','t','m'].some(k => Desk.params.has(k))) location.replace('army.html'+location.search+location.hash);
+</script>
+</head>
+<body class="dw-lobby">
+<main>
+  <header>
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 15V5h10m12 0h10v10m0 10v10H26m-12 0H4V25"/><path d="m10 19 10-6 10 6m-20 6 10-6 10 6"/></svg>
+    <h1>桌面战争</h1>
+    <nav><a class="dw-action" href="maps.html" id="library">我的战场</a></nav>
+  </header>
+  <section aria-label="选择玩法">
+    <a href="army.html">
+      <div><small>自由编队　/　战术指挥</small><h2>军团对战</h2><p>调动步兵、装甲与空中火力</p></div>
+      <i class="tank"></i><span aria-hidden="true">→</span>
+    </a>
+    <a href="desk-battle/">
+      <div><small>6 对 6　/　三局两胜</small><h2>小队对战</h2><p>选择六国装备，亲自上阵或指挥</p></div>
+      <i class="squad"></i><span aria-hidden="true">→</span>
+    </a>
+  </section>
+  <footer><a href="desk-battle/?target=choose">＋　导入照片或视频</a><span>识别桌面掩体，两种玩法共用</span></footer>
+</main>
+</body></html>

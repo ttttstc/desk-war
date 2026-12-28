@@ -1,0 +1,169 @@
+# 桌面战争 · 军团对战与六国小队
+
+- 军团对战来源：<https://greenlightdash.pro/table-wars/>（WordPress 页，iframe 指向 `https://dl.greenlightdash.pro/forge/live/table-wars/index.html?v=9`）
+- 抓取时间：2026-12-28（UTC）｜线上版本：**v9**（`9/` 目录）
+- 六国小队来自本地 table-war2 的 desk-battle 修改版。两种玩法共用大厅、照片和视频识别编辑器以及本机战场库，各自独立加载和运行。
+- 验证方式：静态校验（sha256/引用审计）+ REA 静态分析 + REA 无头浏览器运行时捕获（见 §4）
+
+[在线试玩](https://ttttstc.github.io/desk-war/) · 手机请横屏打开。
+
+合并到 `main` 后，GitHub Actions 校验资源并将 `mirror/` 发布到 GitHub Pages。发布失败时可从 Actions 重跑，或回退对应合并提交后重新发布。
+
+## 1. 直接运行
+
+```powershell
+# 在项目根目录执行
+node tools/serve.mjs            # 默认 8787；也可 node tools/serve.mjs 9000
+```
+
+打开 <http://localhost:8787/> 选择玩法。手机端横屏游玩，竖屏时提示旋转。部分浏览器会拒绝全屏或锁定方向，此时请手动横屏。
+
+### 两种玩法共用战场
+
+- 先建地图时，从大厅点「导入照片或视频」，检查掩体轮廓、高度和路径，保存后在「我的战场」选择军团对战或小队对战。
+- 先选玩法时，从对应菜单进入「我的战场」，选取已有地图或新建。军团自定义地图用于本地对战，原有虚拟地图、相机扫描与联机入口保留。
+- 「我的战场」用 IndexedDB 在当前浏览器保存一张画面和可编辑的地图数据，不保存整段视频。不同设备、端口或主机名（包括 localhost 和 127.0.0.1）之间不共享数据，清除站点数据会删除地图。
+- 军团模式把相同的掩体轮廓和高度转换为地形网格，用于绕行、视线和弹道检测。网格边缘有采样误差，高度来自估算，可在共用编辑器中校正。
+
+### 军团对战
+
+选择「自选部队」或「快速开局」，再点「开始游戏」。触屏设备选择「不用相机，直接玩」即可进入虚拟战场。
+
+首页和战斗暂停菜单可以打开「兵种与技能」，编队页点「图鉴」也能查看 24 种单位、4 种技能及晋升规则。鼠标悬停在编队卡片上可查看单项说明。图鉴不会消耗点数。双人对战中打开暂停菜单不会暂停对局。
+
+### 小队对战（六国小队）
+
+选择「导入图片或视频」，也可以将文件拖入页面。手机可选择相册文件或用「拍摄桌面」录制视频。建议横向俯拍，桌面两端留出出生区域。选择「路径」检查连通性，按需调整灵敏度、轮廓和高度，再点「部署」或「开战」。选择双方国家和小队加成后进入战斗。
+
+照片解码为单帧，视频按原算法抽取 5 至 10 帧，交给同一个 DeskVision 分析器识别掩体并检查路线。立体高度是估计值，可以手动修正。原始素材由浏览器本地处理，成功部署后会尝试将单帧和地图保存在当前标签页的会话存储中。军团对战保留原有相机扫描和虚拟地图。
+
+界面、战场文字和加载转场共用本地思源宋体子集（Desk Song），字重范围 250 至 900。自定义名称和新增文案中的未收录字符使用系统宋体或衬线字体。减少动态效果设置会关闭雷达与扫场动画。
+
+### 验收
+
+运行 `node tools/verify.mjs` 校验文件。已安装 Playwright 和 Chromium 时，在服务运行期间执行 `node tools/check-modes.cjs`，可复验两个入口、图片和视频生成障碍物、跨玩法地图读取、军团地形采样与阻挡、部署、实战及扫描恢复。军团测试使用项目已有的 TW_TEST 跳过首页演示。真机摄像头需要另行验收。
+
+
+- 必须经 HTTP 提供；直接双击 `mirror/index.html`（`file://`）不行（ES Module + `fetch` 受浏览器限制）。
+- `serve.mjs` 只监听 `127.0.0.1`，并按扩展名给正确的 MIME（`.js` → `text/javascript`，`.webp`、`.mp4`、`.bin`、range 请求都处理了）。
+- 手机同局域网玩相机模式：把 `serve.mjs` 监听地址改为 `0.0.0.0` 并配 HTTPS（相机 API 需要安全上下文）；**相机 AR 模式本次未在真机验证**，见 §5。
+
+## 2. 目录结构
+
+```
+mirror/            离线站点根（也可整个拿去做静态托管）
+  index.html       双玩法首页
+  maps.html        本机战场库
+  desk-song.woff2  思源宋体简体中文可变字体子集，授权见 desk-song-LICENSE.txt
+  desk.js/desk.css 共用存储、横屏提示和界面样式
+  army.html        军团对战，含本地 importmap 和图鉴布局
+  desk-battle/     六国小队，含内联游戏、图像识别、地图编辑和分享图
+  9/js/            39 个 ES 模块，含自定义地形转换 photo-field.js
+  9/models/        21 个模型 = 20 个载具/飞机 + soldier（每个 <name>.json + _a/_n/_m.webp 三张 PBR 贴图）
+  9/tables/        6 张虚拟桌面（table/store/kitchen/shelves/kids/workshop），每张 9 个文件（table.json、shape.bin、near/near-s/gloss/metal/far/env/grain.webp）
+  9/fx/            fx.json + 16 张序列帧/运动矢量贴图
+  9/snd/           21 个音效 mp3
+  9/lib/           深度模型 depth.json + depth-0.bin + depth-1.bin（30.7 MB）
+  9/ui/            logo.webp、fight.mp4、fight.webp、tables.webp、units.webp
+  9/vendor/        three.module.min.js + three.core.min.js（three@0.183.0 原样）
+                   xr.js + xr-slam.js（@8thwall/engine-binary@1.0.0 原样；xr.js 运行时会 import 同目录的 xr-slam.js）
+original/          原始入口和修改前的脚本备份
+original/table-war2/   六国小队源文件、启动脚本、原说明和存档压缩包
+manifest.json      235 个文件：path / url / bytes / sha256；被改文件带 patched、originalSha256
+tools/mirror.mjs   下载器（增量、幂等；资源清单从代码与清单自动推导）
+tools/patch.mjs    打最小离线补丁（幂等）
+tools/verify.mjs   静态校验：sha256、多余文件、CDN 残留、importmap/ENGINE 指向
+tools/serve.mjs    本地静态服务器（127.0.0.1:8787）
+```
+
+镜像体量（`manifest.json` 的 totals）：**235 个文件 / 104.53 MiB**
+
+| 目录 | 文件数 | 大小 |
+|---|---:|---:|
+| `9/lib`（深度模型权重） | 3 | 30.74 MB |
+| `9/tables`（6 张虚拟桌面） | 54 | 29.81 MB |
+| `9/models`（21 个模型 + 贴图） | 82 | 19.69 MB |
+| `9/fx` | 17 | 11.21 MB |
+| `9/vendor`（CDN 依赖本地化） | 4 | 6.98 MB |
+| `9/ui` | 5 | 2.41 MB |
+| `9/js` | 38 | 0.78 MB |
+| `9/snd` | 21 | 0.55 MB |
+| `army.html` | 1 | 0.05 MB |
+| 双玩法首页及 `desk-battle/` | 3 | 1.83 MB |
+
+原站即缺失、本镜像同样登记在 `manifest.absent`（4 条）：`9/models/fpv.{json,_a,_m,_n}.webp`（`TYPES` 里有 `fpv` 条目但线上无模型文件）；另 `9/js/replay.js` 在原站也是 404（只在 `TW_TEST.src` 回放模式被 `import()`，正常流程不加载）。
+
+## 3. 离线化和汉化改动
+
+| 文件 | 原版 | 补丁后 |
+|---|---|---|
+| `army.html` importmap | `"three": "https://cdn.jsdelivr.net/npm/three@0.183.0/build/three.module.min.js"` | `"three": "./vendor/three.module.min.js"`（相对 `<base href="9/">` → `9/vendor/…`） |
+| `9/js/ar.js` 第 9 行 | `export const ENGINE = 'https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js';` | `export const ENGINE = new URL('../vendor/xr.js', import.meta.url).href;` |
+
+- `xr.js` 以 `new URL('./', currentScript.src)` 为 base 再 `import(base + 'xr-slam.js')`，所以 `xr-slam.js` 放在同一目录即可；两个文件都是 npm 包原样（内嵌 wasm）。
+- `three.module.min.js` 内部 `import "./three.core.min.js"`，因此 core 也一并放进 `vendor/`。
+- 简体中文界面和图鉴涉及 `army.html`、`9/js/main.js` 和 `9/js/muster.js`。战斗规则、存档字段和联机协议保持原样。
+- 217 个未修改的非本地资源保留镜像哈希（sha256 见 `manifest.json`）；补丁原文存 `original/`。
+- 未改动但需要知道：`army.html` 里 `window.TW_ROOMS = 'wss://table-wars-rooms.greenlightdash.pro'` 只用于首页「双人对战」联机房间，离线点它会连接失败，不影响其它功能。
+- 入口要点：WordPress 页 2715 的 iframe 于 2026-12-28 12:55 UTC 更新为 `index.html?v=9`；**不带 query 或 `?v=4` 会被 CDN 返回 12-25 的旧版 v4 页面**（base `4/`）。所以 `mirror.mjs` 固定抓 `index.html?v=9` 并断言 `<base href="9/">`。
+
+## 4. 原始镜像验证记录（汉化前）
+
+### 4.1 静态校验 — `node tools/verify.mjs`
+
+```
+文件校验: 225/225 通过，102.22 MB，异常 0，缺失登记 4 条
+OK   importmap three → ./vendor/three.module.min.js
+OK   ar.js ENGINE → 本地 vendor/xr.js
+OK   9/vendor/xr.js 存在
+OK   9/vendor/xr-slam.js 存在
+OK   9/vendor/three.module.min.js 存在
+OK   游戏自身文件无 CDN 残留引用
+校验全部通过 ✔
+```
+
+（`verify.mjs` 对 `vendor/` 内 8th Wall 官方代码残留的可选外部地址——draco worker、WebXR 手柄手模、旧 GLTFLoader——只做提示：本游戏不调用它们。）
+
+### 4.2 REA 静态分析 — `mcp__rea__analyze_javascript_application`（对象 `mirror/9/js`）
+
+- Evidence：`ev_49f66c100c5c7c21fd0ff5bb68dd7d5fb131d90a2785230432d63db39ba1d2f9`（artifact sha256 `5bc8463d…af9fe2`）
+- 38 个文件 / 820,273 字节 / 223,723 AST 节点 / 655 findings / 解析失败 0 / 38 个文件全部为未压缩 ESM
+- Coverage：语法 38/38 完整；语义图为 **partial**（触到 semantic node 上限 100,000）：data-flow 75,945、object-flow 13,102、closure 6,703、call-flow 5,811、promise-ownership 218、timer 26、boundary 10、request 8 条已保留关系；`semantic_unknowns` 36,668。
+- 说明：源码本身就是可读 ES 模块，REA 图只作旁证；partial 覆盖不能当作"全部调用关系已证明"。
+- （另一次加大节点上限的重跑 `ev_63f7750c…` 因结果预算受限、语义覆盖反而更少，未采用。）
+
+### 4.3 REA 运行时捕获 — `mcp__rea__capture_browser_scenario`（launch headless Chromium 161.0.8198.0，打开离线副本）
+
+- Evidence：`ev_60c8b55263b344e7b23ab3428d85c28ff8e5589fe2f3c15db498136fda68ed40`
+- authority `controlled-replay`，confidence `observed`，completeness `complete`（434 events，dropped 0），时长 18.6 s
+- 7 步全部 `completed`：`home-ready`（等 `body[data-state=home]`）→ `click-play-here`（点 `#virtual`）→ `army-screen`（`body[data-state=army]`）→ `click-go`（点 `#go`）→ `fight-screen`（`body[data-state=fight]`）→ `let-fight-run`（6 s）
+- **网络：143 个请求 / 143 个响应，全部 origin = `http://127.0.0.1:8787`，状态全部 200，方法全部 GET，无外部主机，无 WebSocket 事件。**
+  - 实际按需加载了：31 个 JS 模块、15 个模型（pickup、segol、mlrs、hornet、mech、warthog、jet、soldier + biker、centauro、rocket、rail、laser、tos、manta）、`tables/table` 全套 9 个文件、`fx` 17 个、`snd` 21 个、`ui` 3 张图；
+  - 以及 `9/vendor/xr.js` + `xr-slam.js`（本机被判定为 TOUCH 设备，`main.js:320` 的 1.5 s 预加载定时器触发了 `ar.js` 预加载，8th Wall 引擎从本地 vendor 载入并打日志）。
+- 控制台仅 5 条：`favicon.ico` 404 ×2（原站也无 favicon，浏览器自动请求）、`apple-mobile-web-app-capable` 弃用警告、THREE 着色器精度 warning（Program Info Log）、`8th Wall XR Version: 0.0.0.0s`。
+- 局限：只观察到"全部请求都打向 localhost 且 200"（没做物理断网实验）；无头 Chromium 用软件/ANGLE 渲染 WebGL。
+
+### 4.4 应用内预览（Claude_Browser preview）
+
+- `http://localhost:8787/`：首页 `data-state=home`；点「Play without the camera」→ `army`（`SquadBattle`，27 个单位，`tank=0.072`）；87 条 resource 记录全部 200、全部 localhost；`window.XR8` 为 `object`。
+
+## 5. 未验证 / 已知限制
+
+- **相机 AR 模式未验证**：需要手机/平板 + 摄像头 + 安全上下文（HTTPS 或 localhost）+ 陀螺仪权限，桌面无头环境给不了。引擎本体（`xr.js` / `xr-slam.js`）本地加载已验证；扫描/建表/位姿代码路径（`ar.js`、`scan.js`、`depth.js`、`lock.js` 等）只做静态确认：文件齐全、import 闭合、深度模型权重 `depth-0/1.bin` 已镜像。
+- **多人「双人对战」**依赖 `wss://table-wars-rooms.greenlightdash.pro`，离线不可用（未改该常量，与原站一致）。
+- 离线版固定使用简体中文。首页扫码和相机帮助中的原站链接仍指向外部站点，不包含本地汉化。
+- 旧版本目录（v1–v4 为 12-25 旧单机版；v5–v9 为 12-27~12-28 迭代）仍在线上，本次只镜像当前入口 v9。
+- 版权：游戏代码与素材归 GreenLight Dash 所有；第三方许可见页内「制作与鸣谢」（8th Wall engine licence、three.js MIT、Depth Anything 3 Apache 2.0 等）。本镜像仅作本地研究/存档，勿公开再分发。
+
+## 6. 重新生成 / 复现
+
+下载和补丁脚本只维护军团对战的原站资源，不能重新生成中文改动或六国小队。请保留整个 `mirror/` 和 `manifest.json`。恢复军团原始入口时，`original/index.html` 对应 `mirror/army.html`。如只想运行某一种玩法，可以直接打开 /army.html 或 /desk-battle/。
+
+```powershell
+# 在项目根目录执行
+$env:NODE_USE_ENV_PROXY=1      # 走系统代理时需要；直连可省略
+node tools/mirror.mjs          # 增量下载 → manifest.json（已存在且 sha256 一致的文件跳过）
+node tools/patch.mjs           # 两处离线补丁（幂等），原版存 original/
+node tools/verify.mjs          # 静态校验，期望 exit 0
+node tools/serve.mjs           # http://localhost:8787/
+```
