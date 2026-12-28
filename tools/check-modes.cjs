@@ -1,0 +1,134 @@
+// Run against the local server with Playwright and Chromium available.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const root = 'http://127.0.0.1:' + (process.argv[2] || 8787) + '/';
+
+async function check() {
+  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
+    const errors = [];
+    await page.addInitScript(() => { window.TW_TEST = { seed: 33 }; });
+    const flip = async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForSelector('#dwRotate');
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.waitForSelector('#dwRotate', { state: 'hidden' });
+    };
+    page.on('pageerror', e => errors.push(e.message));
+    const click = selector => page.locator(selector).click();
+    for (const file of ['fight.webp', 'fight.mp4']) {
+      await page.goto(root);
+      await click('a[href="desk-battle/"]');
+      await page.waitForFunction(() => window.mapper && document.querySelector('#startup').hidden);
+      const chooser = page.waitForEvent('filechooser');
+      await click('#upload');
+      await (await chooser).setFiles(path.join(__dirname, '../mirror/9/ui', file));
+      await page.waitForFunction(() => window.mapper.debug().board);
+      const scan = await page.evaluate(() => {
+        const { frames, board } = window.mapper.debug();
+        return { frames, walls: board.walls.length, spots: board.spots.length };
+      });
+      console.log(file, scan);
+      assert.ok(file.endsWith('.webp') ? scan.frames === 1 : scan.frames > 1);
+      assert.ok(scan.walls > 0 && scan.spots > 0);
+      await click('#views [data-view="paths"]');
+      await click('#saveField');
+      await page.fill('#fieldName', file);
+      await click('#confirmSave');
+      await page.waitForSelector('#saveDialog', { state: 'hidden' });
+      await click('#deploy');
+      await click('#begin');
+      await page.waitForFunction(() => window.game?.state().state === 'play');
+      assert.deepEqual(await page.evaluate(() => [window.Board.walls.length, window.Board.spots.length]), [scan.walls, scan.spots]);
+      await flip();
+      await page.waitForFunction(() => window.game.state().state === 'pause');
+      await page.reload();
+      await click('#recent');
+      await page.waitForFunction(() => window.mapper.debug().board);
+      assert.equal(await page.evaluate(() => window.mapper.debug().board.spots.length), scan.spots);
+      await click('#exit');
+      await click('#settings a[href="../"]');
+      await page.waitForURL(root);
+      await click('#library');
+      const row = page.locator('article').filter({ hasText: file });
+      await row.locator('a[href*="desk-battle/?map="]').first().click();
+      await page.waitForFunction(() => window.mapper?.debug().board);
+      assert.equal(await page.evaluate(() => window.mapper.debug().board.walls.length), scan.walls);
+      await page.goto(root + 'maps.html');
+      await row.locator('a[href*="army.html?map="]').click();
+      await page.waitForFunction(() => window.twReady);
+      await click('#virtual');
+      await click('#wipe');
+      await click('[data-k="segol"] .add');
+      await click('[data-k="squad"] .add');
+      await click('#go');
+      await page.waitForFunction(() => window.tw.state === 'fight');
+      const geom = await page.evaluate(async () => {
+        // Exercise the actual field methods on a known cover, independently of sample content.
+        const {photoSurface} = await import('./js/photo-field.js');
+        const {Field} = await import('./js/field.js');
+        const cover = {height:2,points:[[.4,.25],[.6,.25],[.6,.75],[.4,.75]]};
+        const sample = {map:{bounds:[0,0,1,1],objects:[cover]}};
+        const obstacle = new Field(photoSurface(sample),.072);
+        const path = obstacle.route(-6,0,6,0,.5);
+        if (!path?.some(([,z])=>Math.abs(z)>2.5) || Math.abs(path.at(-1)[0]-6)>.3 ||
+            obstacle.see(-6,.5,0,6,.5,0) || !obstacle.hit(-6,.5,0,6,.5,0)) throw Error('障碍物未正确阻挡视线、弹道或路线');
+        cover.floor = true;
+        const flat = new Field(photoSurface(sample),.072);
+        if (!flat.see(-6,.5,0,6,.5,0) || flat.hit(-6,.5,0,6,.5,0)) throw Error('设为地面后仍有阻挡');
+        const {surface, game} = window.tw, F = game.field;
+        const data = await Desk.load(Desk.params.get('map'));
+        const [l,t,r,b] = data.map.bounds;
+        // Check interior samples independently against the saved polygons, not just the visual mesh.
+        const ctx = document.createElement('canvas').getContext('2d');
+        const shapes = data.map.objects.filter(o => !o.floor).map(o => {
+          const path = new Path2D();
+          o.points.forEach(([x,y]) => path.lineTo(x*1280,y*720));
+          path.closePath();
+          return {path, height:o.height};
+        });
+        let mismatch = 0, raised = 0;
+        for (let y=4; y<surface.nz; y+=5) for (let x=4; x<surface.nx; x+=5) {
+          const px = (l+(x+.5)/surface.nx*(r-l))*1280, py = (t+(y+.5)/surface.nz*(b-t))*720;
+          const expected = Math.max(0, ...shapes.filter(o => ctx.isPointInPath(o.path,px,py)).map(o => o.height));
+          const actual = surface.height[y*surface.nx+x];
+          if (Math.abs(actual - expected * 1.6/29.06) > .0001) mismatch++;
+          if (actual > 0) raised++;
+        }
+        return {name:data.name, table:surface.table, raised, mismatch, walls:F.wall.filter(n=>n===1).length};
+      });
+      console.log('军团地形', geom);
+      assert.equal(geom.name, file);
+      assert.equal(geom.table, 'photo');
+      assert.ok(geom.raised>0 && geom.walls>0 && geom.mismatch===0);
+      await flip();
+      await page.waitForSelector('#sheet.on');
+      await page.goto(root);
+      await page.waitForURL(root);
+    }
+    // Preset tables still work independently of saved battlefields.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await click('a[href="army.html"]');
+    await page.waitForFunction(() => window.twReady);
+    await click('#virtual');
+    assert.equal(await page.locator('#shop .unit').count(), 28);
+    await click('#leaveArmy');
+    await click('#links a');
+    await page.waitForURL(root);
+    await click('a[href="army.html"]');
+    await page.waitForFunction(() => window.twReady);
+    await click('#virtual');
+    await click('#wipe');
+    await click('[data-k="squad"] .add');
+    await click('#go');
+    await page.waitForFunction(() => window.tw.state === 'fight');
+    assert.deepEqual(errors, []);
+    console.log('两种玩法均已开战，扫描地图恢复通过');
+  } finally {
+    await browser.close();
+  }
+}
+
+check().catch(error => { console.error(error); process.exitCode = 1; });

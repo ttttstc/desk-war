@@ -1,0 +1,1476 @@
+{
+ "source": "https://dl.greenlightdash.pro/forge/live/table-wars/",
+ "entry": "index.html?v=9",
+ "version": "v9",
+ "mirroredAt": "2026-12-28T15:39:47.239Z",
+ "files": [
+  {
+   "path": "9/fx/airburst.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/airburst.webp",
+   "bytes": 914272,
+   "sha256": "ee0cad19fe6fb14273c21f6442d3e75ef1d94c31b2d122ba1f9610db0402c928"
+  },
+  {
+   "path": "9/fx/explosion_a_mv.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/explosion_a_mv.webp",
+   "bytes": 39634,
+   "sha256": "ca1420f75f7c1b58d7f6bf3cfd1ec23bb3bd26c7efec1453480a424b6a2d7046"
+  },
+  {
+   "path": "9/fx/explosion_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/explosion_a.webp",
+   "bytes": 1857152,
+   "sha256": "f5d18a9a99ab36d9fe55f488039b524d7aa0d24b18078b97fab18f98e7b0f544"
+  },
+  {
+   "path": "9/fx/explosion_b_mv.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/explosion_b_mv.webp",
+   "bytes": 32326,
+   "sha256": "cdc311afdd16287836e32123220e4795ec29f8821c048c5e82cf3ff9af3e7f6f"
+  },
+  {
+   "path": "9/fx/explosion_b.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/explosion_b.webp",
+   "bytes": 1425504,
+   "sha256": "f316c7807e651a5b3a9401ac503aaf81cedbf43316edb1c5c3799ab0d0a64761"
+  },
+  {
+   "path": "9/fx/explosion_big_mv.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/explosion_big_mv.webp",
+   "bytes": 44968,
+   "sha256": "f1d1fe9d19467f04392fea7673f33474c71284b5a377542e9d016ae30c484f1e"
+  },
+  {
+   "path": "9/fx/explosion_big.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/explosion_big.webp",
+   "bytes": 2135588,
+   "sha256": "47783b324b642c62620543c09e5e895c744f32e46d0db9f8fa572d876c08d667"
+  },
+  {
+   "path": "9/fx/fire_loop_mv.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/fire_loop_mv.webp",
+   "bytes": 51474,
+   "sha256": "828eda851a157c643ad95148f9cdea9fce419fe774216de9a95b6ff9802f0eb8"
+  },
+  {
+   "path": "9/fx/fire_loop.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/fire_loop.webp",
+   "bytes": 1807682,
+   "sha256": "8e50507bce967b4a16b52fa848eaf57d3c2ea8f27316204e490d1845b3120b9b"
+  },
+  {
+   "path": "9/fx/fx.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/fx.json",
+   "bytes": 8256,
+   "sha256": "62b3132c79a28a025b80728f4d37459c93b9e92aba0feed75957414266953ab1"
+  },
+  {
+   "path": "9/fx/ground_fire_mv.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/ground_fire_mv.webp",
+   "bytes": 38266,
+   "sha256": "6e4de64f0f1d643e81f7065c72b1dcf604c064f8b6652e9f3d9a82f7d84a79d1"
+  },
+  {
+   "path": "9/fx/ground_fire.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/ground_fire.webp",
+   "bytes": 1109420,
+   "sha256": "81239083c3b32efc24d96c2c77ecc65bb024532ff0d4e47a479b34a6cc0fda42"
+  },
+  {
+   "path": "9/fx/impact.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/impact.webp",
+   "bytes": 702036,
+   "sha256": "016b928b4397c47387665cf8db04a5c3d9946e186bc3dbc300140343ea3ade63"
+  },
+  {
+   "path": "9/fx/muzzle.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/muzzle.webp",
+   "bytes": 204116,
+   "sha256": "e9b483770c402e74dcdad6bb3ccc0484912c60398a4878340e99874f0b435af2"
+  },
+  {
+   "path": "9/fx/puffs.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/puffs.webp",
+   "bytes": 828722,
+   "sha256": "8f0337c617225c56d3b34824bf6d2c55e5b5ed0ac654765fd9341ec679167da6"
+  },
+  {
+   "path": "9/fx/thermo_mv.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/thermo_mv.webp",
+   "bytes": 21434,
+   "sha256": "83431b47ce99da288d8b07a41e2335eb09267b24d87646280e18c4cbea6082f3"
+  },
+  {
+   "path": "9/fx/thermo.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/fx/thermo.webp",
+   "bytes": 535368,
+   "sha256": "93fe0bde1e62d9594113c7dbb86abfa33d1448bc283a559eb847ed6e084ee4be"
+  },
+  {
+   "path": "9/js/ar.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/ar.js",
+   "bytes": 46657,
+   "sha256": "6236da85b3a67e6c6d22a68053f64ef52f0d829469e311fd977568196c213c08",
+   "patched": true,
+   "originalSha256": "75d5bb835a8382c87297cd48e0c05fdef0c8f8147a59b81a9f5605709fd2e4c6",
+   "patchWhy": "8th Wall 引擎脚本指向本地 9/vendor/xr.js（同目录的 xr-slam.js 随之为本地）"
+  },
+  {
+   "path": "9/js/arcommon.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/arcommon.js",
+   "bytes": 7329,
+   "sha256": "ad87b2092bb09cca6147d4d18451a6d0ad5c5e75fc80f07ee53a38b8f389fb86"
+  },
+  {
+   "path": "9/js/army.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/army.js",
+   "bytes": 8276,
+   "sha256": "41aea34ab7894d34824413a76a050f3158f13aa94db4129de3dec58b6a4dea21"
+  },
+  {
+   "path": "9/js/audio.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/audio.js",
+   "bytes": 4973,
+   "sha256": "48d95202414eca884af6f7258a946fd3f054392431738b510d63d2e0983024bd"
+  },
+  {
+   "path": "9/js/battle.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/battle.js",
+   "bytes": 105375,
+   "sha256": "9c113e949822eecf6230fdc6b1ab48bc8ac228b3c66193db8675c305e9791831"
+  },
+  {
+   "path": "9/js/body.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/body.js",
+   "bytes": 14295,
+   "sha256": "457a1b62a2241d0028cf16ab716fea0cea1df82ff98610399c3a00ecf795df21"
+  },
+  {
+   "path": "9/js/copter.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/copter.js",
+   "bytes": 6731,
+   "sha256": "146cfd69cfdfa63fd07d41ebfef4a3f230a6524efe7e39fb73411873174691a5"
+  },
+  {
+   "path": "9/js/crowd.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/crowd.js",
+   "bytes": 8461,
+   "sha256": "c6a1049563d967fd6ac666660dac62e8bbf331244abeadfd10cfee2adb139164",
+   "originalSha256": "d7a039d5c094042cd6d25e72a1636b2dbaf711b9733a0cb09046c26935c3960c",
+   "patched": true,
+   "patchWhy": "统一战场材质与特效"
+  },
+  {
+   "path": "9/js/curve.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/curve.js",
+   "bytes": 1681,
+   "sha256": "8f3029b6ac661c85879521c3b3d2e0dccd604125d599bb026ac08e0f849b05c1"
+  },
+  {
+   "path": "9/js/demo.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/demo.js",
+   "bytes": 19616,
+   "sha256": "73078704b739e373897a573a71923879742fc9ae6d560b9843272790b30c49d8",
+   "originalSha256": "7c220e78f4ce030b3619e0f166642e686c84aa83297442c5269ee6d7a13ec8c7",
+   "patched": true,
+   "patchWhy": "横屏布局与共享战场"
+  },
+  {
+   "path": "9/js/depth.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/depth.js",
+   "bytes": 19366,
+   "sha256": "72cce17d15ce5fc641e580eb5f4c892dc0471869152280a37473fef2e95c556f"
+  },
+  {
+   "path": "9/js/field.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/field.js",
+   "bytes": 18127,
+   "sha256": "faeee463074150bff1e6da89fd22bb1ae8b8b59f857b0159ba5737e13b23533b"
+  },
+  {
+   "path": "9/js/flight.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/flight.js",
+   "bytes": 10179,
+   "sha256": "4068e668828539c08fd23c80b8c5ddbc92536089959c8d83b06ad8d8fc537b77"
+  },
+  {
+   "path": "9/js/fx.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/fx.js",
+   "bytes": 41457,
+   "sha256": "25becd8cfba58ba163ca5723b02091c806f67407ecb9b5cfa180ed519a6a9a97",
+   "originalSha256": "ec6e1048bca609da0b94f9e81b6073706b32a6e6c78c4a6b6e5a9950426d6a62",
+   "patched": true,
+   "patchWhy": "统一战场材质与特效"
+  },
+  {
+   "path": "9/js/game.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/game.js",
+   "bytes": 70532,
+   "sha256": "2c185ac4318e50a79b138da58a7da2916f4958b242714ae9d51a21fba70d90ab"
+  },
+  {
+   "path": "9/js/gore.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/gore.js",
+   "bytes": 8662,
+   "sha256": "fbde8aa80b8586a2eb4c715856199b19ea7de04bb4a29c7f5732d9083ba5ae1f"
+  },
+  {
+   "path": "9/js/level.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/level.js",
+   "bytes": 5417,
+   "sha256": "b29466adc518be35c539c0b2531b5d401730d55f06b479770d3e0b3bf02c51eb"
+  },
+  {
+   "path": "9/js/light.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/light.js",
+   "bytes": 9267,
+   "sha256": "73075e37037ea0bd15c0624a1683121e380b9f924478c5dfcce7121255409980"
+  },
+  {
+   "path": "9/js/lock.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/lock.js",
+   "bytes": 47814,
+   "sha256": "3b82fd5ae020f308ce511cc339aefb558ddcd2ad23998d2324aab09bb00b5e35"
+  },
+  {
+   "path": "9/js/main.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/main.js",
+   "bytes": 61449,
+   "sha256": "37ebf7b1151e2caf8f54c0732b2a0c9592b15ca7a2134d1a206da7a2df917c73",
+   "patched": true,
+   "originalSha256": "044922dd711a7adcb170f81f19ffd4dbea383826730e985160c6307e05bc8617",
+   "patchWhy": "简体中文词表、战斗提示与分享标题、横屏布局与共享战场"
+  },
+  {
+   "path": "9/js/meet.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/meet.js",
+   "bytes": 14849,
+   "sha256": "1e122af08080e65f2f9e3709bb0391692a6931db756c371fe90e5b430b6b175c"
+  },
+  {
+   "path": "9/js/models.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/models.js",
+   "bytes": 22408,
+   "sha256": "9f3102fbcc087924a4b1121f22d0638414531321279ae1724075ef71c693eb7f",
+   "originalSha256": "d5ff3c616451733fc582c9dfc5691519d623a381d2ed5c057a8da1d76b7814ff",
+   "patched": true,
+   "patchWhy": "统一战场材质与特效"
+  },
+  {
+   "path": "9/js/mortar.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/mortar.js",
+   "bytes": 6089,
+   "sha256": "4deffa90d84b4416fef9d2b05e0c6b3be7e8b988d3b22293f176c783bc2435ed"
+  },
+  {
+   "path": "9/js/muster.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/muster.js",
+   "bytes": 17321,
+   "sha256": "bd8ff07fff87e768156819674aed7b3f5a7cabeb63b771bfbdfc08f171be2b66",
+   "patched": true,
+   "originalSha256": "ef6f19e177bc43c6fa433f2ee3adba68d66748df75940be1c95257de5a04cf52",
+   "patchWhy": "兵种能力和技能说明、图鉴与卡片提示"
+  },
+  {
+   "path": "9/js/net.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/net.js",
+   "bytes": 28047,
+   "sha256": "ff23bed9f1d21fa4089be91bf6f770e496aaf24612de68159e64ee0027209ff9"
+  },
+  {
+   "path": "9/js/photo-field.js",
+   "bytes": 3582,
+   "sha256": "7d2ef78fe084196f0de8efeb6ced3df067070371226276d37321f9d7ac681731",
+   "local": true
+  },
+  {
+   "path": "9/js/pose.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/pose.js",
+   "bytes": 20632,
+   "sha256": "1b4560bb17e0f9cbe90f2256a7db04e4184bfeb1c4012b1410405862327b0943"
+  },
+  {
+   "path": "9/js/powers.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/powers.js",
+   "bytes": 14864,
+   "sha256": "c95078c098b02718d0a327e5691c4b36241a3da7ce34875285030325b0682fd9"
+  },
+  {
+   "path": "9/js/qr.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/qr.js",
+   "bytes": 4166,
+   "sha256": "779d6b67c5fb04d15ffdbbd898a0d88c919552dd095f9db2c541397fab0a729d"
+  },
+  {
+   "path": "9/js/render.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/render.js",
+   "bytes": 30579,
+   "sha256": "69331701a257fddefb5d4aa34409fecba5e6771aa0e44eb2299290909c298f28"
+  },
+  {
+   "path": "9/js/same.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/same.js",
+   "bytes": 1876,
+   "sha256": "a05be8807ecd5d05df48bbf037ca47883f34efe0180d7b25f58e2b28f29ce6da"
+  },
+  {
+   "path": "9/js/scan.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/scan.js",
+   "bytes": 34946,
+   "sha256": "b1714336592424cb63a922009853992bbcad4657f508b36c9ac0dd36a5b0b4c2"
+  },
+  {
+   "path": "9/js/scan.worker.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/scan.worker.js",
+   "bytes": 5452,
+   "sha256": "367d635e71eb20471f7c473bbbbdfe80dde039e250cc86121b2d4a576f00805b"
+  },
+  {
+   "path": "9/js/scars.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/scars.js",
+   "bytes": 12974,
+   "sha256": "71f9af5d74f1db33ee7cb12154d2205a28ca00805b53bf77db28235361103fad"
+  },
+  {
+   "path": "9/js/shape.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/shape.js",
+   "bytes": 15207,
+   "sha256": "96a690d1e63962d0e4540a1fcf8aeb09cc398d90e346e0fea916704ff7273195"
+  },
+  {
+   "path": "9/js/share.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/share.js",
+   "bytes": 3441,
+   "sha256": "50f8c9d69df1d58787e1f01a41aa79f5bd3dc371ec56ae050729724694c36a3e"
+  },
+  {
+   "path": "9/js/squads.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/squads.js",
+   "bytes": 57254,
+   "sha256": "07020856d48b41ab5beea0f7992dfc857a443aa8c3aa8f70b6fb5767da1af579"
+  },
+  {
+   "path": "9/js/table.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/table.js",
+   "bytes": 279,
+   "sha256": "2050190be452d5364c19b8234c94165ef0dd89057171319f9f2be09497fecb09"
+  },
+  {
+   "path": "9/js/troops.js",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/troops.js",
+   "bytes": 13329,
+   "sha256": "f007fb67990eefacdbe60c1911d0404740bf8045d18ae41fe8df228478e0a3c4"
+  },
+  {
+   "path": "9/lib/depth-0.bin",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/lib/depth-0.bin",
+   "bytes": 16407296,
+   "sha256": "fbf960abc8963c626dc2f9266eea8bcea15bf8b99280f43e10d987d96c1bc286"
+  },
+  {
+   "path": "9/lib/depth-1.bin",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/lib/depth-1.bin",
+   "bytes": 15811584,
+   "sha256": "c7434a2d84d8efd3980646d8bb8e718137ab703cfa7d857ce3c9b7e12cad917a"
+  },
+  {
+   "path": "9/lib/depth.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/lib/depth.json",
+   "bytes": 10515,
+   "sha256": "54090f197218537eb857573c454951d62eee1692b4d24af19c16b9d3bdb57d42"
+  },
+  {
+   "path": "9/models/biker_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/biker_a.webp",
+   "bytes": 171552,
+   "sha256": "2461ff945c8d31785253742c088e701bd3f8274378676b2a8da1f87aa0971275"
+  },
+  {
+   "path": "9/models/biker_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/biker_m.webp",
+   "bytes": 157736,
+   "sha256": "55f655937f8600f7ac36fffdf12e7ab2ea312ba92dbcb79dc1a9b999944742de"
+  },
+  {
+   "path": "9/models/biker_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/biker_n.webp",
+   "bytes": 519858,
+   "sha256": "715701c7a032fe8885c09c060cb0247d7e6658079bf5e767cd3f22f5c87d8773"
+  },
+  {
+   "path": "9/models/biker.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/biker.json",
+   "bytes": 422839,
+   "sha256": "342f3bfe63114a1950dcacd1efe4db2bfd4f04d1176da847297c28ce8a802058"
+  },
+  {
+   "path": "9/models/centauro_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/centauro_a.webp",
+   "bytes": 199834,
+   "sha256": "0656bfcb4268b8ccff94d8ebec3cf0a855170d2092a5a55c1b3fe5fe71474c1e"
+  },
+  {
+   "path": "9/models/centauro_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/centauro_m.webp",
+   "bytes": 215920,
+   "sha256": "c3e0ee74896148493c4a15f3b4bc8d1a0a682aef32c1faaa9bee90281d5326cd"
+  },
+  {
+   "path": "9/models/centauro_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/centauro_n.webp",
+   "bytes": 475136,
+   "sha256": "019521c672f70d9f2475ac6e180760995d08e6bf12b06ac2740db19e57577996"
+  },
+  {
+   "path": "9/models/centauro.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/centauro.json",
+   "bytes": 1421669,
+   "sha256": "c23bbc2f70069adaf9bb8e95324b6b8d20c21a18533024724b82b050e212dc55"
+  },
+  {
+   "path": "9/models/flak_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/flak_a.webp",
+   "bytes": 186884,
+   "sha256": "7882e579280513269204d81227b195f691703f3d937a1d8e44beda0064639384"
+  },
+  {
+   "path": "9/models/flak_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/flak_m.webp",
+   "bytes": 99012,
+   "sha256": "9a8d360f07e99410831d2af1d4905aa527df46c61f68cc06b283d11e6d10a47c"
+  },
+  {
+   "path": "9/models/flak_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/flak_n.webp",
+   "bytes": 85296,
+   "sha256": "3fecb38ad1372fbe20612a16ed77ca210d63a1408096689a550b7cdd14c605b7"
+  },
+  {
+   "path": "9/models/flak.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/flak.json",
+   "bytes": 311941,
+   "sha256": "d9656b1016f051207218877681ef73a0f6c89e0a6af135bbbeffe6afb05b93fb"
+  },
+  {
+   "path": "9/models/heavy_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/heavy_a.webp",
+   "bytes": 180714,
+   "sha256": "8f4177515ca62e51d2aecbe33995090393692cae3fc064b8cf53811f30885695"
+  },
+  {
+   "path": "9/models/heavy_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/heavy_m.webp",
+   "bytes": 232610,
+   "sha256": "cdada82e20a9ec9c1b8ec538ed34ca6550980fc005b53a82df8d9d5a07d56558"
+  },
+  {
+   "path": "9/models/heavy_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/heavy_n.webp",
+   "bytes": 389248,
+   "sha256": "6238e1f6d6a39a660e6e39e5f30b93ae36552476f2ccaf5f95c0441375b4f617"
+  },
+  {
+   "path": "9/models/heavy.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/heavy.json",
+   "bytes": 821349,
+   "sha256": "12969da0958ff5a8e085f7cc370fbd133a873f129707eb10e365009b4a6f2222"
+  },
+  {
+   "path": "9/models/heli_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/heli_a.webp",
+   "bytes": 110670,
+   "sha256": "7f5e90d447069f200ee3f164350044bf2f967aaf85fbfcc67935b0ccba12ca22"
+  },
+  {
+   "path": "9/models/heli_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/heli_m.webp",
+   "bytes": 27056,
+   "sha256": "1d4e24d795e21403190d42cfe7ce3cf687b6c18070900c459b72f0c20e30a662"
+  },
+  {
+   "path": "9/models/heli_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/heli_n.webp",
+   "bytes": 146712,
+   "sha256": "10896073c75e375236a0ede99e69b2e2169a7f4c0d6fa85f134b1ca282216657"
+  },
+  {
+   "path": "9/models/heli.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/heli.json",
+   "bytes": 622717,
+   "sha256": "91fa5b3eec0b84277d4dbf31056bcfa3d882f3ffc719f986247e372dddddae2a"
+  },
+  {
+   "path": "9/models/hornet_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/hornet_a.webp",
+   "bytes": 138382,
+   "sha256": "7a050c72bffc6c934dbba58c58fe9c297881f5f723b5d36bf0b0bb6e947f7175"
+  },
+  {
+   "path": "9/models/hornet_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/hornet_m.webp",
+   "bytes": 52010,
+   "sha256": "8395087317eef905a09d733a63c5437c617a25ccc9849e8c9e5e190b80adfb45"
+  },
+  {
+   "path": "9/models/hornet_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/hornet_n.webp",
+   "bytes": 82736,
+   "sha256": "9235b594c1782bbb1d776cf51e6b56e4f2295682a64696811611b4b8d0aa17c7"
+  },
+  {
+   "path": "9/models/hornet.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/hornet.json",
+   "bytes": 164945,
+   "sha256": "35399270e05899ee0b50b94829b3fd724ab77133213c420fc1b00cc9bfbaae07"
+  },
+  {
+   "path": "9/models/jammer_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/jammer_a.webp",
+   "bytes": 240424,
+   "sha256": "27aec64473fe35e9f24f8c3d9afe3b64b333a8984e4dde7f7de93bdf65f96e6c"
+  },
+  {
+   "path": "9/models/jammer_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/jammer_m.webp",
+   "bytes": 359590,
+   "sha256": "1984a156236f2b6a7fe04d731bdd4b39b4a94c7d019eb1205dc3788444b7dba6"
+  },
+  {
+   "path": "9/models/jammer_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/jammer_n.webp",
+   "bytes": 168456,
+   "sha256": "caa48064f54983cb7781961f319d762c9f383000c7c0e3465b77547cd3d57076"
+  },
+  {
+   "path": "9/models/jammer.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/jammer.json",
+   "bytes": 659153,
+   "sha256": "c779f95b60f4cf5ff6b124992c8c3d2f9caaba67ba64a396de2cd3a5663cef9b"
+  },
+  {
+   "path": "9/models/jet_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/jet_a.webp",
+   "bytes": 78396,
+   "sha256": "21f434c2345e07f261f218cc57abf1c992e01e0b1ce5a7ea14c1fccaa3655556"
+  },
+  {
+   "path": "9/models/jet_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/jet_m.webp",
+   "bytes": 92664,
+   "sha256": "cc8ab450f3ae70a6af60b7cce00b83041e7c3859934a8a9a96b3fa5bcd3fd737"
+  },
+  {
+   "path": "9/models/jet_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/jet_n.webp",
+   "bytes": 62696,
+   "sha256": "b1e52213884d79d661e9df4e42176c88631ce3e64038439c8b09d2d266831ae1"
+  },
+  {
+   "path": "9/models/jet.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/jet.json",
+   "bytes": 209480,
+   "sha256": "88608b17ec570d2e56b28010ae94220a0ef175160b438d7763781c37bde8db1f"
+  },
+  {
+   "path": "9/models/laser_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/laser_a.webp",
+   "bytes": 100210,
+   "sha256": "fb5d60632ae9bc473c4cd2b952527dd4fa4589a70efc6c2b8159526a8634eedf"
+  },
+  {
+   "path": "9/models/laser_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/laser_m.webp",
+   "bytes": 146188,
+   "sha256": "077d7c7b971ade0747cd5a677f6ec93b72b7e0a13f37133e04c074de5571ea72"
+  },
+  {
+   "path": "9/models/laser_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/laser_n.webp",
+   "bytes": 376728,
+   "sha256": "0c23649903a57252955413c63ce92d72509f0c4a9aa81c494ecd922048a989ae"
+  },
+  {
+   "path": "9/models/laser.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/laser.json",
+   "bytes": 682100,
+   "sha256": "3b8f1b889477017af355ca0199b0336b23cea7cc1efec95d93260f805fd34809"
+  },
+  {
+   "path": "9/models/manta_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/manta_a.webp",
+   "bytes": 138490,
+   "sha256": "29b24bd054ab1270e21e29f9d6c09051c9bc342439dc3a9fcd3ace713ee2965f"
+  },
+  {
+   "path": "9/models/manta_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/manta_m.webp",
+   "bytes": 83078,
+   "sha256": "ff3dd500b933a49b214312b33c9babf0b318e2b8b2074a6b32c07ef5eb9b5b7e"
+  },
+  {
+   "path": "9/models/manta_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/manta_n.webp",
+   "bytes": 100104,
+   "sha256": "9452e9734faec28c4e3ce6bd652e46fa6f8134a45174342e79439b6178f37636"
+  },
+  {
+   "path": "9/models/manta.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/manta.json",
+   "bytes": 171472,
+   "sha256": "0c262b18e413930fea6566d9b5f040cf31f0c045ac24dbccb84e14a92e76f6c4"
+  },
+  {
+   "path": "9/models/mech_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/mech_a.webp",
+   "bytes": 174368,
+   "sha256": "c9c05e57187190a5d89dd5652731def55ca80a61be9a7a741025b8c12530d462"
+  },
+  {
+   "path": "9/models/mech_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/mech_m.webp",
+   "bytes": 65544,
+   "sha256": "d64f217db26a1ea0bf38425534a7513967a7bc49317e6a03bf52ea51ad36e74d"
+  },
+  {
+   "path": "9/models/mech_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/mech_n.webp",
+   "bytes": 421468,
+   "sha256": "bfa0942a73518845ea55f650210365d0d6b6e7991cbe321655455629c2bc41e6"
+  },
+  {
+   "path": "9/models/mech.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/mech.json",
+   "bytes": 452036,
+   "sha256": "72da5d26377363c1bbb1d0eaabf976fb87a8c6ea8ec1d84e2dc025e92578b473"
+  },
+  {
+   "path": "9/models/mlrs_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/mlrs_a.webp",
+   "bytes": 157032,
+   "sha256": "785627d68ea83a0991eb09ae733115a7b18ead5902911fe652e43f85038fe370"
+  },
+  {
+   "path": "9/models/mlrs_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/mlrs_m.webp",
+   "bytes": 152114,
+   "sha256": "83f209e4e5158c37e8586670627bdd3653326f9a003d007826162b421967d2fa"
+  },
+  {
+   "path": "9/models/mlrs_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/mlrs_n.webp",
+   "bytes": 416244,
+   "sha256": "d3123f735fbe1535c01ea7b0701940344ba528215c4c44a17bfebd84dfff58f6"
+  },
+  {
+   "path": "9/models/mlrs.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/mlrs.json",
+   "bytes": 399661,
+   "sha256": "07b06179383af536badd273b905e9836a8b56a75b2aa334f0cffcfc122e57940"
+  },
+  {
+   "path": "9/models/pickup_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/pickup_a.webp",
+   "bytes": 161230,
+   "sha256": "99b1f9aa75038cfe9743065b8d810f913277f5585dacafc80f388aab95657405"
+  },
+  {
+   "path": "9/models/pickup_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/pickup_m.webp",
+   "bytes": 85616,
+   "sha256": "ba9e00184881696edebfadc33b6f8bc5130dcd09752911d15aee9d5a9b3af3e2"
+  },
+  {
+   "path": "9/models/pickup_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/pickup_n.webp",
+   "bytes": 401014,
+   "sha256": "6bbf8d54ec17f8f2b05143c82ee9a622bfe7be566e130b720785eefd3a3feff7"
+  },
+  {
+   "path": "9/models/pickup.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/pickup.json",
+   "bytes": 380946,
+   "sha256": "2609cd597a7d45594a25d8dc0e37397f18d87b7a3f1dffa3c91a0a08817d62b4"
+  },
+  {
+   "path": "9/models/plasma_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/plasma_a.webp",
+   "bytes": 168734,
+   "sha256": "dddb50c365230d4f3fcd6d6355f0b8ed29144857014893d50721d0b7b34e88a8"
+  },
+  {
+   "path": "9/models/plasma_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/plasma_m.webp",
+   "bytes": 93558,
+   "sha256": "7e5729a688e4299b908c6e66fdebf4ffa40f17d3d0d5d11d57ad75d5954aa632"
+  },
+  {
+   "path": "9/models/plasma_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/plasma_n.webp",
+   "bytes": 445432,
+   "sha256": "26df4a9c490a7cd1f336b84e863fbe86ab2fe37a20f1d3c23a14d7ff73e96b82"
+  },
+  {
+   "path": "9/models/plasma.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/plasma.json",
+   "bytes": 388816,
+   "sha256": "b83bfb58a2de4f1e2ddd480622e053d2997afb2004f328fea674623a14fa74e7"
+  },
+  {
+   "path": "9/models/rail_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/rail_a.webp",
+   "bytes": 226714,
+   "sha256": "dd21f93defdb2c56b93f35313dd5997c7d15df8eaf582e88bc5e5c035a683bc5"
+  },
+  {
+   "path": "9/models/rail_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/rail_m.webp",
+   "bytes": 318462,
+   "sha256": "5e2c441b95c1ed0e02f267a011e87d518ebeca2e3984bbcf49ba8545f9ce5ddf"
+  },
+  {
+   "path": "9/models/rail_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/rail_n.webp",
+   "bytes": 165390,
+   "sha256": "d5ba4f2eb4ee013ee251998fc672b2efe7599b622ceb04909ee9dcd5acdbffb8"
+  },
+  {
+   "path": "9/models/rail.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/rail.json",
+   "bytes": 642472,
+   "sha256": "859c77877bb1e00b2096d666e5b3d804f3dc917676c102d1dbe0cf0aa943885b"
+  },
+  {
+   "path": "9/models/rocket_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/rocket_a.webp",
+   "bytes": 203804,
+   "sha256": "de013ff552c6e165a62d4d92e9e834787e85c00fd4c37d0cdcf52d14b92bf156"
+  },
+  {
+   "path": "9/models/rocket_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/rocket_m.webp",
+   "bytes": 98296,
+   "sha256": "a7b130fa743ffdd0b1190e697c7814835052e5e2f0ce588c3b38c9a4c840820f"
+  },
+  {
+   "path": "9/models/rocket_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/rocket_n.webp",
+   "bytes": 89362,
+   "sha256": "cae5edfc49986b617aed1c58497b81e90ed5a1e4d5b926726fd8dd6490fbd799"
+  },
+  {
+   "path": "9/models/rocket.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/rocket.json",
+   "bytes": 292643,
+   "sha256": "3caef5aab256a6d1c140e577cab3a2d13e82296d1f47348e4b9a7fdb7d508d18"
+  },
+  {
+   "path": "9/models/sau_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/sau_a.webp",
+   "bytes": 211250,
+   "sha256": "f0a0d8bd2db2dc04effb0b53a078a006a9b6bfce9f7d31777afa169e5f5d0cd1"
+  },
+  {
+   "path": "9/models/sau_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/sau_m.webp",
+   "bytes": 25968,
+   "sha256": "85d87215509818512765f311e4bd83ba7c03584b649d43565314dfaf3356690d"
+  },
+  {
+   "path": "9/models/sau_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/sau_n.webp",
+   "bytes": 489892,
+   "sha256": "6a85dd935e43dc82147377afae9333c0695006761888165c2361a48b15536625"
+  },
+  {
+   "path": "9/models/sau.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/sau.json",
+   "bytes": 362664,
+   "sha256": "a335d2f5356139b6e600605ee9ac3aa31ad3275aa28a5269ac7b7b6096962385"
+  },
+  {
+   "path": "9/models/segol_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/segol_a.webp",
+   "bytes": 182442,
+   "sha256": "ca919678c1dc243b28d2ac4da44a9f14a786c89125ce20f811b6f713bdb05d49"
+  },
+  {
+   "path": "9/models/segol_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/segol_m.webp",
+   "bytes": 129566,
+   "sha256": "f918de38ad71c2c10743e4e7f2c21ca0ff0f2a2f415d9afb47e25ab22bfa4f84"
+  },
+  {
+   "path": "9/models/segol_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/segol_n.webp",
+   "bytes": 95608,
+   "sha256": "81f79d694357b15ce4707b2d718536acf6bbf3cf180b667d016b79c2a5c7448c"
+  },
+  {
+   "path": "9/models/segol.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/segol.json",
+   "bytes": 341638,
+   "sha256": "2ad61cd00cc2ec18bdfb5d0b24a172a63efa357f2d745eaf88d55b0ac20de3d4"
+  },
+  {
+   "path": "9/models/soldier_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/soldier_a.webp",
+   "bytes": 160206,
+   "sha256": "58fe462b3deec09aa025fc3175e3612971844600ca6326928eebb2b79a9fa7bd"
+  },
+  {
+   "path": "9/models/soldier.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/soldier.json",
+   "bytes": 180780,
+   "sha256": "9416a555aa6d2b8de3ec279d6f2cfcd8bd5cb1b09b6d92211696408bfc0fdb34"
+  },
+  {
+   "path": "9/models/tos_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/tos_a.webp",
+   "bytes": 170894,
+   "sha256": "03e55834373530704d077a9665887c82cf8c9fcc5dd36b139b8df5225e278ddf"
+  },
+  {
+   "path": "9/models/tos_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/tos_m.webp",
+   "bytes": 38704,
+   "sha256": "4fa2898c7b6e151c91492125c666fb4e716425bbe420738e204bfd5d7d18b185"
+  },
+  {
+   "path": "9/models/tos_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/tos_n.webp",
+   "bytes": 233468,
+   "sha256": "fd4c576855b5adb0efed2e28514af3cc7a02e3acb20ace50237fcddce6d8d9d2"
+  },
+  {
+   "path": "9/models/tos.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/tos.json",
+   "bytes": 202631,
+   "sha256": "cbdaf9cae990ebd16b5ec9bda3eae57a586085b9ead7e01c67906e96880bf14c"
+  },
+  {
+   "path": "9/models/warthog_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/warthog_a.webp",
+   "bytes": 46832,
+   "sha256": "63cfad17eb79116ffe73e1e464add3f5d17400e0f27214dbc9a6d549064234a6"
+  },
+  {
+   "path": "9/models/warthog_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/warthog_m.webp",
+   "bytes": 17372,
+   "sha256": "f29fd0852b780ff30fabdb3362ab209ccdd484d7f480051a003e9b5a9f33a7e7"
+  },
+  {
+   "path": "9/models/warthog_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/warthog_n.webp",
+   "bytes": 128926,
+   "sha256": "cfb5600a479fcf1b2f433799acd747dc8b0ac7697dd4d3fe7394fdb6c7823715"
+  },
+  {
+   "path": "9/models/warthog.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/warthog.json",
+   "bytes": 319994,
+   "sha256": "913dd7be2ecd782a83deaaa9223763ab5d46e10402a8c03029cf9083241df18e"
+  },
+  {
+   "path": "9/snd/blast.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/blast.mp3",
+   "bytes": 58349,
+   "sha256": "92f4b275cbea6d57476f4b87468647e916b1c7810a1503504219a82ce206ef09"
+  },
+  {
+   "path": "9/snd/boom.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/boom.mp3",
+   "bytes": 43341,
+   "sha256": "5bc2876054c4bd87209cfc4de249bcd85f1a2b9d71a25ccbfb42573f2acfef4b"
+  },
+  {
+   "path": "9/snd/boom2.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/boom2.mp3",
+   "bytes": 32325,
+   "sha256": "5e79cda7f4c610d36ce93d56883cce4475087bda5c2ca2d1db62e09cfa542be7"
+  },
+  {
+   "path": "9/snd/burst.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/burst.mp3",
+   "bytes": 15357,
+   "sha256": "666324343095cd13ee0e573b1867cd71a4528e700165362194b1cac9d959bbbb"
+  },
+  {
+   "path": "9/snd/cannon.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/cannon.mp3",
+   "bytes": 30309,
+   "sha256": "df78f0934706f14b6fc464b3c5c7db8f72e344efd8195524f7a352aabf6cc14c"
+  },
+  {
+   "path": "9/snd/clang.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/clang.mp3",
+   "bytes": 8445,
+   "sha256": "2f0e0e2e7b7920f5c997a0a58ae55a68b22723f54cdb69a9aa1f39812a9609b6"
+  },
+  {
+   "path": "9/snd/drone.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/drone.mp3",
+   "bytes": 43005,
+   "sha256": "be8b228273d46a04ccb95f83807d34878fcd14eef7779d91a711e3e7c9e753a2"
+  },
+  {
+   "path": "9/snd/engine.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/engine.mp3",
+   "bytes": 38613,
+   "sha256": "a55491ae81dfb30123172a3cacc05d44d657abdf1c021786b2384d23b91b0041"
+  },
+  {
+   "path": "9/snd/flakgun.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/flakgun.mp3",
+   "bytes": 28883,
+   "sha256": "7e90acfebbf07f81e35dcef4770faa7f0daa17a593911649d1086f4344aa455e"
+  },
+  {
+   "path": "9/snd/heavy.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/heavy.mp3",
+   "bytes": 22293,
+   "sha256": "02b0e7ea7aba922ffc0c2aa119ac012055525c113d912738a786c5faa4387149"
+  },
+  {
+   "path": "9/snd/hit.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/hit.mp3",
+   "bytes": 18141,
+   "sha256": "21adfe487ad247fafe481a6725bfc407d6459a886842f9489a3dd888cc7225d4"
+  },
+  {
+   "path": "9/snd/howl.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/howl.mp3",
+   "bytes": 21359,
+   "sha256": "e7c1818eb6c98dceea4f3c74a069099310288994a1d5fc11fd74eec32832146a"
+  },
+  {
+   "path": "9/snd/jet.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/jet.mp3",
+   "bytes": 54669,
+   "sha256": "3e3e5a546c8bd72cf7c78bb5f2db7da40aa76617f8a0f14799f376021d349891"
+  },
+  {
+   "path": "9/snd/laser.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/laser.mp3",
+   "bytes": 16653,
+   "sha256": "d481e07aa81b471fb934a7bebf996a7ffbaeb9920fdcaba116cfcd0baa0dbf32"
+  },
+  {
+   "path": "9/snd/mgcar.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/mgcar.mp3",
+   "bytes": 9029,
+   "sha256": "546da247fc0fd5b23b83d9b6b1df01405f6971471dbab147c7df4c7b7e0995df"
+  },
+  {
+   "path": "9/snd/mgman.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/mgman.mp3",
+   "bytes": 5476,
+   "sha256": "c6105c2407ba8d11f81e2d4fa89350c0509b061341d4c0ccdce5d08927faa175"
+  },
+  {
+   "path": "9/snd/mgmech.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/mgmech.mp3",
+   "bytes": 23554,
+   "sha256": "a4d2bae523fb8fa46b0fec9275d30faf06476de66abe3f69ab31ba9c888740ca"
+  },
+  {
+   "path": "9/snd/minigun.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/minigun.mp3",
+   "bytes": 21986,
+   "sha256": "29f61f9597746bc44c8a352c4cebc3166a1546a57409de4605c7f3876a706e75"
+  },
+  {
+   "path": "9/snd/missile.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/missile.mp3",
+   "bytes": 28677,
+   "sha256": "771593baca7fdf7fd78c9da7d35d130226f2cc4cbc8625c1f95bc74c2eef45b2"
+  },
+  {
+   "path": "9/snd/salvo.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/salvo.mp3",
+   "bytes": 43929,
+   "sha256": "26fdf3986bc935272e412764cc5e999135e3c87b0a4fc05c383ad96e6283e24d"
+  },
+  {
+   "path": "9/snd/whistle.mp3",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/snd/whistle.mp3",
+   "bytes": 15717,
+   "sha256": "a53ad85d37ba50a98e228afb8a69b5af7815c201f6e73035ba99205157396d87"
+  },
+  {
+   "path": "9/tables/kids/env.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kids/env.webp",
+   "bytes": 7242,
+   "sha256": "6e0594ecae6a9bda249f1f7017e5c3453b9074c8269aef16016d27ea463daec0"
+  },
+  {
+   "path": "9/tables/kids/far.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kids/far.webp",
+   "bytes": 134218,
+   "sha256": "de430e8dda8e95b7ed56717a69e181facbc607d9e2dc162dbf85adff5e6d45a9"
+  },
+  {
+   "path": "9/tables/kids/gloss.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kids/gloss.webp",
+   "bytes": 551920,
+   "sha256": "2f0429401d328bfbe5d046d0871c458e72ac2b4a13d8d6ff165e1c5411d5a55d"
+  },
+  {
+   "path": "9/tables/kids/grain.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kids/grain.webp",
+   "bytes": 143274,
+   "sha256": "9317bac173bb20667a55dbd38de455c53ea66763ba272b0b164426cc3fb11ae5"
+  },
+  {
+   "path": "9/tables/kids/metal.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kids/metal.webp",
+   "bytes": 34532,
+   "sha256": "d7c14a22236e1486abf3787351dbb0dc3f5d175d199632e6c58ff1dbda3152d5"
+  },
+  {
+   "path": "9/tables/kids/near-s.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kids/near-s.webp",
+   "bytes": 559412,
+   "sha256": "413c15f0a6d068f2387e7bd1b489e9326642665fa403885012ad80249b0b2adb"
+  },
+  {
+   "path": "9/tables/kids/near.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kids/near.webp",
+   "bytes": 916888,
+   "sha256": "42136e09903ce2ef0f1c9def7933f02ac50aab0f95542089a3d2cd9f54185145"
+  },
+  {
+   "path": "9/tables/kids/shape.bin",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kids/shape.bin",
+   "bytes": 2110712,
+   "sha256": "c31f4b9d6bbe5baebd4b27bbde129800f0f650790bd241edea26c4e448cdbd0c"
+  },
+  {
+   "path": "9/tables/kids/table.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kids/table.json",
+   "bytes": 747,
+   "sha256": "d7f5969b89db3b6cf216fd481ef76d1266a04eeaa258cbc9593586e8a7b77b23"
+  },
+  {
+   "path": "9/tables/kitchen/env.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kitchen/env.webp",
+   "bytes": 8624,
+   "sha256": "fec6acc02d35c4df5760ac8f072f9c5fffa1297a96f0d6488e35c53401e08985"
+  },
+  {
+   "path": "9/tables/kitchen/far.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kitchen/far.webp",
+   "bytes": 109088,
+   "sha256": "e52d2e5b8a9abe7febb90be3b21b5cf20a5eddf501c36aedce4905daf167bda6"
+  },
+  {
+   "path": "9/tables/kitchen/gloss.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kitchen/gloss.webp",
+   "bytes": 482100,
+   "sha256": "008e77856237ddc8e3b2c1f44ca98fe97d598c88eed10d913352b8b295b59b0b"
+  },
+  {
+   "path": "9/tables/kitchen/grain.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kitchen/grain.webp",
+   "bytes": 114792,
+   "sha256": "c25ea96b4850156ae2882a346d13de870069236224d0df922d9175de045e0d75"
+  },
+  {
+   "path": "9/tables/kitchen/metal.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kitchen/metal.webp",
+   "bytes": 25204,
+   "sha256": "1838eb1bde8cdf87ac99b4c421a187e0988fb895db61c2a4b39471857acc7435"
+  },
+  {
+   "path": "9/tables/kitchen/near-s.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kitchen/near-s.webp",
+   "bytes": 706536,
+   "sha256": "50d2a1e733c1e9e20a863004577bd002d5a3002e6c7affa755d2723fb4f6972c"
+  },
+  {
+   "path": "9/tables/kitchen/near.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kitchen/near.webp",
+   "bytes": 993186,
+   "sha256": "3dd6d4341257d01b6e412ff40bd9eacd2fa652e700eae0065934a6c94087baed"
+  },
+  {
+   "path": "9/tables/kitchen/shape.bin",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kitchen/shape.bin",
+   "bytes": 3080360,
+   "sha256": "5029133bc631c0cbea03aee825f40ed78e241ead5348e760a6633949b98b97d1"
+  },
+  {
+   "path": "9/tables/kitchen/table.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kitchen/table.json",
+   "bytes": 753,
+   "sha256": "3551e88a22f1210c08ad9dbdc7d83fdcb02a5822f2b1b155cae1529aa6b90e9d"
+  },
+  {
+   "path": "9/tables/shelves/env.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/shelves/env.webp",
+   "bytes": 8148,
+   "sha256": "5095556ffed7124b945cb4cc038651b96c1a6da46dcbd7e6cc3466d26e2e2385"
+  },
+  {
+   "path": "9/tables/shelves/far.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/shelves/far.webp",
+   "bytes": 121824,
+   "sha256": "6283b1112250a516733f042916f1f8c40b68600efa35831e260e5cd7c34c7dc6"
+  },
+  {
+   "path": "9/tables/shelves/gloss.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/shelves/gloss.webp",
+   "bytes": 632918,
+   "sha256": "06b9ecf9849f8f769ee0c2adb0f9de6125e49eb50415b9be00e56728506d7525"
+  },
+  {
+   "path": "9/tables/shelves/grain.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/shelves/grain.webp",
+   "bytes": 240622,
+   "sha256": "cde8878d0b75af55b62d95aa0d22d2aa4247b120222124038bb9fc9f3a559930"
+  },
+  {
+   "path": "9/tables/shelves/metal.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/shelves/metal.webp",
+   "bytes": 29764,
+   "sha256": "f8fda00b3b7b857afebe50c40f496ab9d9fb2eedf2d1f05429330ca9fb38bc6f"
+  },
+  {
+   "path": "9/tables/shelves/near-s.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/shelves/near-s.webp",
+   "bytes": 496610,
+   "sha256": "9e636d4c3db4496ba231fca69a7aeb00fd9f4f8d0e840b40542833c593c14b4c"
+  },
+  {
+   "path": "9/tables/shelves/near.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/shelves/near.webp",
+   "bytes": 801694,
+   "sha256": "92f394b9d46b89442700246005b8431b0b0589e96b8fa5669e9558bcee60c0df"
+  },
+  {
+   "path": "9/tables/shelves/shape.bin",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/shelves/shape.bin",
+   "bytes": 2972028,
+   "sha256": "d337b5a698ac5db68262aa62399878ceb93008b4a4ff9b111bf454bb2f499817"
+  },
+  {
+   "path": "9/tables/shelves/table.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/shelves/table.json",
+   "bytes": 746,
+   "sha256": "d80d0eb831f36046eeae1c6d4fcd3963b4124d8a05653061058c011355210df6"
+  },
+  {
+   "path": "9/tables/store/env.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/store/env.webp",
+   "bytes": 10630,
+   "sha256": "07614dbf4fc3109eeac593257ad65c88c98f677f794590993eee00333f9bc824"
+  },
+  {
+   "path": "9/tables/store/far.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/store/far.webp",
+   "bytes": 161064,
+   "sha256": "ae6e8360e376639e86c5633e82a69c841d66509d084bb3c17d5143d421dc1860"
+  },
+  {
+   "path": "9/tables/store/gloss.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/store/gloss.webp",
+   "bytes": 401350,
+   "sha256": "d2ea8e47e21651b1470cd89c9a3d64f6c585dd564de57397bebefed780fcf384"
+  },
+  {
+   "path": "9/tables/store/grain.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/store/grain.webp",
+   "bytes": 240426,
+   "sha256": "ac99e8308b15e4e64302b9bdb94972af64036ffc0548d0753b0a3b016e0168ea"
+  },
+  {
+   "path": "9/tables/store/metal.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/store/metal.webp",
+   "bytes": 20838,
+   "sha256": "42d52548bded1808ea48b97c196e9729e0970a0571a67c9cf1450a246f91088b"
+  },
+  {
+   "path": "9/tables/store/near-s.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/store/near-s.webp",
+   "bytes": 462068,
+   "sha256": "b54d7ece4a4c1d23452f5a54cdf70c2918d7f12024e76e8b3a4b2bd49a1be3f5"
+  },
+  {
+   "path": "9/tables/store/near.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/store/near.webp",
+   "bytes": 723638,
+   "sha256": "59c1225e8b06cd53bc4247f215e9e2629924aad93e5c27bf44764ee5c976babf"
+  },
+  {
+   "path": "9/tables/store/shape.bin",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/store/shape.bin",
+   "bytes": 3364488,
+   "sha256": "a692ce11efd7a323c6cd47d900c83bd75d2080d7c3a7dfad405757df90cc4b10"
+  },
+  {
+   "path": "9/tables/store/table.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/store/table.json",
+   "bytes": 821,
+   "sha256": "deab31f5c1e29bf7caa77d99ae1f0982f7dead046460f54a2aecf0abacf41ccf"
+  },
+  {
+   "path": "9/tables/table/env.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/table/env.webp",
+   "bytes": 8204,
+   "sha256": "6961d8aae69c158a140ce6a7f71a5d80e5eb5db316fa85e10c53f9264b968910"
+  },
+  {
+   "path": "9/tables/table/far.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/table/far.webp",
+   "bytes": 155624,
+   "sha256": "d4a0427ca12054b1a4f8abff0bd26f09fb3e8421404ace4c0c7dfe2cf24fce6e"
+  },
+  {
+   "path": "9/tables/table/gloss.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/table/gloss.webp",
+   "bytes": 363074,
+   "sha256": "c31cea0df2482938d0ad2d546048249a5042a4ee182bec96047ddc875e04d370"
+  },
+  {
+   "path": "9/tables/table/grain.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/table/grain.webp",
+   "bytes": 183684,
+   "sha256": "d5e8d5116c0af782b86692e41da452dd498dbba9bde4e48eba984a8c48647cb4"
+  },
+  {
+   "path": "9/tables/table/metal.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/table/metal.webp",
+   "bytes": 30550,
+   "sha256": "fefe5f8b8414d758b5f369bd05ee3130c0238120d8763315f175ebea3865bf8f"
+  },
+  {
+   "path": "9/tables/table/near-s.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/table/near-s.webp",
+   "bytes": 547842,
+   "sha256": "c760a2879d418587dedca4f013d258b8ebd5297c3d37c285441e8db655b8760d"
+  },
+  {
+   "path": "9/tables/table/near.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/table/near.webp",
+   "bytes": 788532,
+   "sha256": "65f6371abd62e1bc922b46ff1e1ef5c0d11aedd678a99ecf63bfd376fa5a132c"
+  },
+  {
+   "path": "9/tables/table/shape.bin",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/table/shape.bin",
+   "bytes": 4370276,
+   "sha256": "69c2796973e94d99f83d2aa98066f7de477aa9b9f2e9a7cdd3b3cf3d009c0a91"
+  },
+  {
+   "path": "9/tables/table/table.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/table/table.json",
+   "bytes": 759,
+   "sha256": "38559a07005c2ff35306c936d103963b4292d0d5335d34a176a668c26ac6dfd7"
+  },
+  {
+   "path": "9/tables/workshop/env.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/workshop/env.webp",
+   "bytes": 9106,
+   "sha256": "1601b08fe94639eee95e68197a636806278d45ff47d3f07b6a4e8735606b4470"
+  },
+  {
+   "path": "9/tables/workshop/far.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/workshop/far.webp",
+   "bytes": 113176,
+   "sha256": "3b85d3d3c407637d4dfe9968c8f4354c2cf33a9d9fb5d5ab6a4293930ebf544c"
+  },
+  {
+   "path": "9/tables/workshop/gloss.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/workshop/gloss.webp",
+   "bytes": 377204,
+   "sha256": "67393a75d48867779ad8bbd41f7b67f8e17662874bdac22dd4a69196abbd8745"
+  },
+  {
+   "path": "9/tables/workshop/grain.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/workshop/grain.webp",
+   "bytes": 102826,
+   "sha256": "e54de963ee000e1a7a874008940b9cc4af35e141bd0512233bccfca53864eeca"
+  },
+  {
+   "path": "9/tables/workshop/metal.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/workshop/metal.webp",
+   "bytes": 43168,
+   "sha256": "15ee3ff13155141dbf64c9478ad42c1083e5681ef9cae01fcf621a867447a17d"
+  },
+  {
+   "path": "9/tables/workshop/near-s.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/workshop/near-s.webp",
+   "bytes": 569392,
+   "sha256": "e876d43211125606d95935b26ba0a8ec241576d50cba2da19270280fc7c0fa9b"
+  },
+  {
+   "path": "9/tables/workshop/near.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/workshop/near.webp",
+   "bytes": 974276,
+   "sha256": "999e8c6968bd434146577b27e393885daac5282033d7dd3ff514750b92fd8417"
+  },
+  {
+   "path": "9/tables/workshop/shape.bin",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/workshop/shape.bin",
+   "bytes": 1949940,
+   "sha256": "e8fb1e83a5377d2280a0487082c3f2ce7317470eb21ce8930c22907ebc82b0af"
+  },
+  {
+   "path": "9/tables/workshop/table.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/workshop/table.json",
+   "bytes": 742,
+   "sha256": "96cba770ed3f3d608b889ecc6d2a6c980e99b4a8b0c2d02112cdf62892f165ad"
+  },
+  {
+   "path": "9/ui/fight.mp4",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/ui/fight.mp4",
+   "bytes": 1865705,
+   "sha256": "83af43437981ee71e67793ca06654f513e95e0514e33f9cb869d6d883c11377e"
+  },
+  {
+   "path": "9/ui/fight.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/ui/fight.webp",
+   "bytes": 46622,
+   "sha256": "3a934d9b89afa89d5b152baed9d1e0eec51f188e90bd7c8521578a16a46de5dd"
+  },
+  {
+   "path": "9/ui/logo.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/ui/logo.webp",
+   "bytes": 58986,
+   "sha256": "1ab0d3249561b65ad1b6e31f6a0527ab8563e3518ca10984ab8921441306db31"
+  },
+  {
+   "path": "9/ui/tables.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/ui/tables.webp",
+   "bytes": 120320,
+   "sha256": "76c1fcd21d93d3b1c238753ac88a8e891852c4a28a3c5423065d062bedace871"
+  },
+  {
+   "path": "9/ui/units.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/ui/units.webp",
+   "bytes": 437708,
+   "sha256": "c876fc2372cc83d6e9b57aa4d77112916c862a4ae840a891b7b1e3f6b71e0c88"
+  },
+  {
+   "path": "9/vendor/three.core.min.js",
+   "url": "https://cdn.jsdelivr.net/npm/three@0.183.0/build/three.core.min.js",
+   "bytes": 382596,
+   "sha256": "c5f69a04c70de8c95152040c286a3c8a0489603b019dfd61b34c451e3371c4fd"
+  },
+  {
+   "path": "9/vendor/three.module.min.js",
+   "url": "https://cdn.jsdelivr.net/npm/three@0.183.0/build/three.module.min.js",
+   "bytes": 359146,
+   "sha256": "e3ec4d5d223c0119f754150a3d9deef16139074ea17b073e93bbce315ad16eda"
+  },
+  {
+   "path": "9/vendor/xr-slam.js",
+   "url": "https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr-slam.js",
+   "bytes": 5538007,
+   "sha256": "398f675c920892afd4521d5196df2b6b8a1b8a90b6a5c749cf5ad1a6e0a85270"
+  },
+  {
+   "path": "9/vendor/xr.js",
+   "url": "https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js",
+   "bytes": 1036695,
+   "sha256": "b3973936862f4cb77ae32d24f253d8a0e8b1de4fa2a0cf688833742889ee829d"
+  },
+  {
+   "path": "army.html",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/index.html?v=9",
+   "bytes": 52249,
+   "sha256": "f8042999e424cc2a0b84370504630c4dc26ea92a75c30305aa771f6289410e75",
+   "patched": true,
+   "originalSha256": "6d93af828357b7add40035e114eccdd8b797f04a33704203e976b1689beb9e6b",
+   "patchWhy": "本地 three 引用、简体中文界面与兵种技能图鉴、返回玩法选择页、横屏布局与共享战场、统一转场与宋体控件"
+  },
+  {
+   "path": "battlefield.webp",
+   "bytes": 186532,
+   "sha256": "4de08a44b40ad84a697ef30ecea3b6a65cb4a1741bc407e91d53721ba1a58626",
+   "local": true
+  },
+  {
+   "path": "desk-battle/desk-battle.jpg",
+   "bytes": 211883,
+   "sha256": "f647f96c89dcaa97700ce212497ca45c3425f5510c0ef271d5e340904884679e",
+   "local": true
+  },
+  {
+   "path": "desk-battle/index.html",
+   "bytes": 1711497,
+   "sha256": "08fa7a1b7ab562ae86a3e291043721c2a1636063faa30ba54c7b1bf6a549418d",
+   "local": true,
+   "patched": true,
+   "originalSha256": "497615656b632b3123f17bfccfd2f2e0858fa484e05b3fa21043f9a44bdc176d",
+   "patchWhy": "接入玩法切换，支持单张照片复用视频帧识别及部署流程、横屏布局与共享战场、统一转场与宋体控件"
+  },
+  {
+   "path": "desk-song-LICENSE.txt",
+   "local": true,
+   "bytes": 4658,
+   "sha256": "f0cd877384a1ff3e7cd08200e60e5dae5e112ea7e2dbc1358d1de10d88c99c5c"
+  },
+  {
+   "path": "desk-song.woff2",
+   "local": true,
+   "bytes": 271332,
+   "sha256": "4eb3212a0e688124f1bd5214690ec33dd0b184474ca6e31adccb8cc3d81c643a"
+  },
+  {
+   "path": "desk.css",
+   "bytes": 26771,
+   "sha256": "f79e873844609da5a1c919c0b793b5f05191ac23bc1558b4450251bde6c84881",
+   "local": true
+  },
+  {
+   "path": "desk.js",
+   "bytes": 2512,
+   "sha256": "f8af6658eedc63e2d16e67c52598bc745021d358c1fc0870f8294e5adeb9dd57",
+   "local": true
+  },
+  {
+   "path": "index.html",
+   "bytes": 1470,
+   "sha256": "e661855c96e33005796d8a39111f41b5af7c7818d0ab665e13f121840f0a4c81",
+   "local": true,
+   "patchWhy": "横屏布局与共享战场"
+  },
+  {
+   "path": "maps.html",
+   "bytes": 3053,
+   "sha256": "bb7cdd5b568e61a5a7c5efcfb5dd2913cb5b4771f92d93d6d96e18a490b519b6",
+   "local": true
+  }
+ ],
+ "absent": [
+  {
+   "path": "9/models/fpv.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/fpv.json",
+   "status": 404,
+   "optional": true
+  },
+  {
+   "path": "9/models/fpv_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/fpv_a.webp",
+   "status": 404,
+   "optional": true
+  },
+  {
+   "path": "9/models/fpv_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/fpv_m.webp",
+   "status": 404,
+   "optional": true
+  },
+  {
+   "path": "9/models/fpv_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/fpv_n.webp",
+   "status": 404,
+   "optional": true
+  }
+ ],
+ "totals": {
+  "files": 235,
+  "bytes": 109609910
+ }
+}

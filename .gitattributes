@@ -1,0 +1,3 @@
+# The mirror manifest and original snapshots use byte-exact checksums.
+/mirror/** -text
+/original/** -text

@@ -1,0 +1,110 @@
+// A place for devices without a camera: the same interface as ar.js, but the "camera picture" is a real room with a table, a worktop, a shelf or a piece of land in it.
+// The places are made by make/places: a path tracer finds the light, pack.py writes the files. near = the field and what stands on it, each point with the light it throws; far = the room,
+// drawn small and out of focus as a lens does it; env = what mirrors. The game adds the mirroring and then lays the curve of a film over all of it.
+import { AGX } from './curve.js';
+import * as THREE from 'three';
+
+const V3 = THREE.Vector3, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+export async function createDemo({ renderer, base, table = 'table', onStatus = () => { } }) {
+  const r = renderer, dir = `${base}tables/${table}/`, L = new THREE.TextureLoader(), small = Math.min(screen.width, screen.height) < 600, any = Math.min(8, r.capabilities.getMaxAnisotropy()), ok = (q) => { if (!q.ok) throw new Error('table ' + q.status); return q; };
+  const load = async (f, colour) => { const t = await L.loadAsync(dir + f + '.webp'); t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; };
+  const [J, bin, near, gloss, metal, far, sky] = await Promise.all([fetch(dir + 'table.json').then(q => ok(q).json()), fetch(dir + 'shape.bin').then(q => ok(q).arrayBuffer()), load(small ? 'near-s' : 'near', 1), load('gloss'), load('metal', 1), load('far', 1), light(dir + 'env.webp')]), grain = J.grain ? await load('grain') : null; if (grain) { grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.anisotropy = any; } near.anisotropy = any; gloss.anisotropy = 4;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .03, 40), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+  const pm = new THREE.PMREMGenerator(r), envT = pm.fromEquirectangular(sky), env = envT.texture; pm.dispose(); scene.environment = env;
+  const part = (k) => { const [at, n, t] = J.tab[k]; return new ({ '<i2': Int16Array, '|i1': Int8Array, '<u2': Uint16Array, '<u4': Uint32Array, '|u1': Uint8Array })[t](bin, at, n); }, solid = (k) => { const g = new THREE.BufferGeometry(), n = J[k].n, i = part(k + 'i'); g.setAttribute('position', new THREE.BufferAttribute(part(k + 'p'), 4, true)); g.setAttribute('normal', new THREE.BufferAttribute(part(k + 'n'), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(part(k + 'u'), 2, true)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? i : Uint16Array.from(i), 1)); g.computeBoundingSphere(); return g; }, H = J.hold.toFixed(2);
+
+  // the room: drawn small, then every point of light spread to a disc, as behind a lens that looks at the table. What stands between the eye and the table is cut away
+  const back = new THREE.Scene(), eye2 = new THREE.PerspectiveCamera(), dim = [0, 1].map(i => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: !i, generateMipmaps: !i, minFilter: i ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter })), sheet = new THREE.Scene(), flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.PlaneGeometry(2, 2);
+  const room = new THREE.Mesh(solid('far'), new THREE.ShaderMaterial({ uniforms: { t: { value: far }, cut: { value: 0 } }, vertexShader: 'varying vec2 u; varying vec2 q; void main() { u = uv; vec4 w = modelMatrix * vec4(position, 1.); gl_Position = projectionMatrix * viewMatrix * w; q = vec2(gl_Position.w, w.y); }', fragmentShader: `varying vec2 u; varying vec2 q; uniform sampler2D t; uniform float cut; void main() { if (q.x < cut && q.y > .01) discard; gl_FragColor = vec4(texture2D(t, u).rgb * ${H}, 1.); }` })); room.scale.setScalar(J.far.size); room.frustumCulled = false;
+  const air = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { t: { value: sky } }, vertexShader: 'varying vec3 v; void main() { v = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.); gl_Position.z = gl_Position.w * .99999; }', fragmentShader: 'varying vec3 v; uniform sampler2D t; void main() { vec3 d = normalize(v); gl_FragColor = vec4(textureLod(t, vec2(atan(d.z, d.x) * .15915494 + .5, asin(clamp(d.y, -1., 1.)) * .31830989 + .5), 0.).rgb, 1.); }' })); air.frustumCulled = false; air.renderOrder = -1; back.add(air, room);
+  const lens = new THREE.Mesh(quad, new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, k: { value: new THREE.Vector2() }, m: { value: 0 } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 u; uniform sampler2D t; uniform vec2 k; uniform float m; void main() { vec3 s = vec3(0.); float w = 0.; for (int i = 0; i < 40; i++) { float a = float(i) * 2.39996323, r = sqrt((float(i) + .5) / 40.); vec3 c = min(textureLod(t, u + vec2(cos(a), sin(a)) * r * k, m).rgb, 9.); s += c; w += 1.; } gl_FragColor = vec4(s / w, 1.); }' })); lens.frustumCulled = false; sheet.add(lens);
+  const behind = new THREE.Mesh(quad, new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: dim[1].texture } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 1., 1.); }', fragmentShader: `varying vec2 u; uniform sampler2D t; ${AGX} void main() { gl_FragColor = vec4(agx(texture2D(t, u).rgb), 1.); }` })); behind.frustumCulled = false; behind.renderOrder = -10; scene.add(behind);
+
+  // the field and what stands on it: its light is in its picture (as far as `hold` times white), what mirrors comes on top where nothing stands before it, then the curve
+  // a fight on the floor of the room: towards the edge of the sharp part everything goes over into the room out of focus
+  const size = new THREE.Vector2(4, 4), E = J.edge, over = E ? `\nfloat gone = 1. - smoothstep(0., ${E[2].toFixed(2)}, min(${E[0].toFixed(2)} - abs(vAt.x), ${E[1].toFixed(2)} - vAt.z)) * smoothstep(${E[3].toFixed(2)}, ${(E[3] - .25).toFixed(2)}, vAt.y); if (gone > 0.) outgoingLight = mix(outgoingLight, agx(texture2D(uBack, gl_FragCoord.xy / uSize).rgb), gone);` : '';
+  const near2 = J.grain && grain ? `${J.relief ? '' : 'if (abs(vAt.y) < .006) '}totalEmissiveRadiance *= 1. + (texture2D(uGrain, vAt.xz * ${(.5 / J.grain[3]).toFixed(3)}).r - .5) * ${(J.grain[4] * 2).toFixed(2)};` : ''; const G = solid('near'), T = J.near, shade = (o, leaf) => { const m = new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff', map: metal, emissiveMap: near, roughnessMap: gloss, metalnessMap: gloss, roughness: 1, metalness: 1, side: THREE.DoubleSide, ...o }); m.onBeforeCompile = s => { const put = (a, b) => { if (!s.fragmentShader.includes(`#include <${a}>`)) console.error('place shader: ' + a); s.fragmentShader = s.fragmentShader.replace(`#include <${a}>`, b); };
+    put('common', '#include <common>\nvarying vec3 vAt; uniform sampler2D uGrain, uBack; uniform vec2 uSize;\n' + AGX); s.uniforms.uGrain = { value: grain }; s.uniforms.uBack = { value: dim[1].texture }; s.uniforms.uSize = { value: size }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.)).xyz;'); put('emissivemap_fragment', `#include <emissivemap_fragment>\n${leaf ? '' : near2}`); put('roughnessmap_fragment', `vec3 gl3 = texture2D(roughnessMap, vRoughnessMapUv).rgb; ${leaf ? 'if (gl3.b < .1) discard;' : ''} float roughnessFactor = clamp(gl3.g, .06, 1.);`); // the mirror picture was taken from over the field; what looks down from a cup or a kettle sees the field right beside it, not the floor behind the table
+    const ibl = THREE.ShaderChunk.envmap_physical_pars_fragment, turn = 'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );'; if (!ibl.includes(turn)) console.error('place shader: mirror'); put('envmap_physical_pars_fragment', ibl.replace(turn, turn + `\nif (reflectVec.y < -.01) { vec3 q = vAt - reflectVec * (vAt.y / reflectVec.y); float w = smoothstep(${(TW * .5 + .12).toFixed(2)}, ${(TW * .5).toFixed(2)}, abs(q.x)) * smoothstep(${(TD * .5 + .1).toFixed(2)}, ${(TD * .5).toFixed(2)}, abs(q.z)); reflectVec = normalize(mix(reflectVec, normalize(q - vec3(0., .7, 0.)), w)); }`));
+    put('metalnessmap_fragment', 'float metalnessFactor = clamp((gl3.b - .2) * 1.25, 0., 1.);');
+    put('opaque_fragment', `outgoingLight = agx(${leaf ? '1.45 * ' : 'gl_FrontFacing ? '}totalEmissiveRadiance * ${H} + totalSpecular * gl3.r * mix(gl3.r, 1., metalnessFactor)${leaf ? '' : ` : totalEmissiveRadiance * ${H} * .3`});${over}\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'place' + !!leaf + [J.hold, J.relief, J.grain, E]; return m; };
+  // 2 of the three: a wall right behind the field, which does not stand in the way of an eye behind it
+  const way = (T.way || 0) * 3, cut = (T.tris - T.leaf) * 3 - way; G.addGroup(0, cut, 0); if (way) G.addGroup(cut, way, 2); if (T.leaf) G.addGroup(cut + way, T.leaf * 3, 1); const set = new THREE.Mesh(G, [shade({}), shade({}, true), shade({ side: THREE.FrontSide })]); set.scale.setScalar(T.size); set.frustumCulled = false; scene.add(set);
+
+  const [nx, nz, cell] = J.field, TW = nx * cell, TD = nz * cell, deep = part('h'), mask = Uint8Array.from(part('on'));
+  const surface = { cell, nx, nz, table, origin: [-TW / 2 + cell / 2, -TD / 2 + cell / 2], height: Float32Array.from(deep, v => v / 10000), mask, confidence: new Float32Array(nx * nz).fill(1), unitsPerMetre: 1, trench: J.trench, relief: J.relief, toWorld: new THREE.Matrix4().toArray(), light: { dir: J.dir, key: Math.min(.5, Math.max(...J.sun) / (Math.max(...J.sun) + Math.max(...J.sky)) * .72), sun: J.sun, sky: J.sky } }; { const p = G.attributes.position.array, n = G.attributes.normal.array, P = new Float32Array(T.n * 3), N = new Float32Array(T.n * 3); for (let i = 0; i < T.n; i++) for (let k = 0; k < 3; k++) { P[i * 3 + k] = p[i * 4 + k] / 32767 * T.size; N[i * 3 + k] = n[i * 4 + k] / 127; } surface.real = { P, N, I: G.index.array.subarray(0, (J.relief ? T.tris - T.leaf - T.way : T.hi) * 3) }; }
+
+  function blur(orb,eye,W,HH) {
+    const d = cam.position.distanceTo(eye.set(orb.x, .01, orb.z)), k = clamp(.0125 / Math.max(.35, d) * (W < HH ? .8 : 1) / Math.tan(cam.fov * Math.PI / 360), .008, .06); eye2.copy(cam, false); eye2.near = J.edge ? .05 : Math.max(.05, d - .8); room.material.uniforms.cut.value = J.edge ? d - .8 : 0; eye2.far = 60; eye2.updateProjectionMatrix(); eye2.updateMatrixWorld();
+    r.setRenderTarget(dim[0]); r.render(back, eye2); lens.material.uniforms.t.value = dim[0].texture; lens.material.uniforms.k.value.set(k / cam.aspect, k); lens.material.uniforms.m.value = Math.max(0, Math.log2(k * dim[0].height * 1.77 / 6.3) + .7); r.setRenderTarget(dim[1]); r.render(sheet, flat);
+  }
+
+  return drive({ r, J, cam, scene, surface, rt, envT, table, onStatus, blur,
+    resize(w,h) { const q = Math.min(1, 460 / Math.min(w, h)); for (const t of dim) t.setSize(Math.max(4, Math.round(w * q)), Math.max(4, Math.round(h * q))); size.set(w,h); },
+    dispose() { grain?.dispose(); for (const t of [near, gloss, metal, far, sky, ...dim]) t.dispose(); for (const q of [scene, back, sheet]) q.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) m?.dispose(); }); }
+  });
+}
+
+export async function createPhotoDemo({ renderer: r, base, record, table }) {
+  const { photoScene } = await import('./photo-field.js');
+  const { scene, surface, dispose } = await photoScene(record);
+  const sky = await light(base + 'tables/table/env.webp');
+  const pm = new THREE.PMREMGenerator(r), envT = pm.fromEquirectangular(sky);
+  pm.dispose(); sky.dispose();
+  const cam = new THREE.PerspectiveCamera(44, 1, .03, 40);
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+  return drive({ r, J: { light: [.52, 1.08, 1, .92] }, cam, scene, surface, rt, envT, table, dispose });
+}
+
+function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, onStatus = () => {}, blur }) {
+  const env = envT.texture;
+  const [li, lr, lg, lb] = J.light;
+  const orb = { az: .55, el: .72, d: 1.12, x: 0, z: .02, taz: .55, tel: .72, td: 1.12, tx: 0, tz: .02, idle: 0, speed: 9 }; let W = 4, HH = 4, running = false, raf = 0, last = null, t0 = 0, manual = false;
+  const f = { position: [0, 0, 0], quaternion: [0, 0, 0, 1], projection: new Float32Array(16), texture3: rt.texture, textureSize: [4, 4], uv: [1, 0, 0, 0, 1, 0, 0, 0, 1], tracking: 'normal', light: { intensity: li, r: lr, g: lg, b: lb } };
+  const aim = (o) => { const asp = W / HH, fit = asp < .8 ? 1.5 : asp < 1.2 ? 1.12 : .95, d = o.d * fit; cam.aspect = asp; cam.fov = asp < 1 ? 58 : 44; cam.position.set(o.x + Math.cos(o.az) * Math.cos(o.el) * d, Math.sin(o.el) * d, o.z + Math.sin(o.az) * Math.cos(o.el) * d); cam.lookAt(o.x, .01, o.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+  // the place on the table that a spot of the screen shows, in the view the camera is on its way to. grab() keeps away from the horizon, where a finger's width would be metres
+  const eye = new THREE.Vector3(), under = (u, v) => { aim({ az: orb.taz, el: orb.tel, d: orb.td, x: orb.tx, z: orb.tz }); eye.set(u * 2 - 1, 1 - v * 2, .5).unproject(cam).sub(cam.position); const t = cam.position.y / Math.max(1e-3, -eye.y); return [cam.position.x + eye.x * t, cam.position.z + eye.z * t]; };
+  /** the camera is in the player's hand: it follows at once. Where the game moves it, it glides (speed 9) */
+  const hand = (speed = 45) => { orb.idle = 0; orb.speed = speed; };
+  // a wall and tall things stand behind some places: the camera does not go round there
+  const keep = J.limits ? (a) => { a = ((a + Math.PI / 2) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI / 2; return clamp(a, ...J.limits); } : (a) => a;
+  // the closest view that keeps every point inside the free part of the screen (margins as shares of it: left, top, right, bottom)
+  function frameAll(pts, m, azs, now) {
+    let best = null; const v = new THREE.Vector3(), L = m[0] * 2 - 1, R = 1 - m[2] * 2, T = 1 - m[1] * 2, B = m[3] * 2 - 1; let cx = 0, cz = 0; for (const q of pts) { cx += q.x / pts.length; cz += q.z / pts.length; }
+    if (J.limits) { const ok = azs.filter(a => Math.cos(a - keep(a)) > .95); azs = (ok.length ? ok : azs).map(keep); }
+    for (const az of azs) for (const el of !blur ? [1.24,1.12] : W < HH ? [1.02, .8] : HH / W < .62 ? [.6, .8] : [.72, .9]) for (let d = .6; d < 2.4 && (!best || d < best.d - .05); d += .04) {
+      const o = { az, el, d, x: cx, z: cz }; let ok = false; for (let k = 0; k < 7; k++) {
+        aim(o); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const q of pts) { v.copy(q).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+        ok = x0 >= L && x1 <= R && y0 >= B && y1 <= T; if (ok || x1 - x0 > R - L + .02 || y1 - y0 > T - B + .02) break; const h = Math.tan(cam.fov * Math.PI / 360) * cam.position.distanceTo(v.set(o.x, .01, o.z)), ex = ((x0 + x1) - (L + R)) / 2 * h * cam.aspect, ey = ((y0 + y1) - (T + B)) / 2 * h / Math.sin(el), c = Math.cos(az), n = Math.sin(az); o.x += n * ex - c * ey; o.z += -c * ex - n * ey;
+      }
+      if (ok) { best = o; break; }
+    }
+    if (best) { orb.speed = 9; let t = best.az; while (!J.limits && t - orb.taz > Math.PI) t -= 2 * Math.PI; while (!J.limits && t - orb.taz < -Math.PI) t += 2 * Math.PI; orb.taz = t; orb.tel = best.el; orb.td = best.d; orb.tx = best.x; orb.tz = best.z; if (now || !blur) { orb.az = orb.taz; orb.el = orb.tel; orb.d = orb.td; orb.x = orb.tx; orb.z = orb.tz; } } return best;
+  }
+  function draw(dt) {
+    orb.idle += dt; if (blur && orb.idle > 3 && !manual && api.drift) orb.taz += dt * .035; orb.taz = keep(orb.taz); const k = 1 - Math.exp(-dt * orb.speed); orb.az += (orb.taz - orb.az) * k; orb.el += (orb.tel - orb.el) * k; orb.d += (orb.td - orb.d) * k; orb.x += (orb.tx - orb.x) * k; orb.z += (orb.tz - orb.z) * k;
+    aim(orb);
+    const sm = r.shadowMap.autoUpdate, tm = r.toneMapping, ac = r.autoClear; r.toneMapping = THREE.NoToneMapping; r.shadowMap.autoUpdate = false; r.autoClear = true; blur?.(orb,eye,W,HH); r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(null); r.autoClear = ac; r.shadowMap.autoUpdate = sm; r.toneMapping = tm;
+    cam.position.toArray(f.position); cam.quaternion.toArray(f.quaternion); cam.projectionMatrix.toArray(f.projection); last = f; api.onFrame(f);
+  }
+  const loop = t => { if (!running) return; raf = requestAnimationFrame(loop); const dt = Math.min(.05, (t - t0) / 1000 || .016); t0 = t; draw(dt); };
+  const api = {
+    kind: 'demo', virtual: true, name: table, drift: false, frameAll, env, envT, orb, onFrame: () => { }, unitsPerMetre: 1, table: { found: true, point: [0, 0, 0], normal: [0, 1, 0] }, get frame() { return last; },
+    async start(o = {}) { running = true; manual = !!o.stepped; onStatus({ state: 'table' }); if (!manual) raf = requestAnimationFrame(loop); else draw(.016); }, async step(dt = 1 / 60) { draw(dt); return f; },
+    turn(dx, dy) { hand(); orb.taz = keep(orb.taz + dx * 3.4); orb.tel = clamp(orb.tel + dy * 2.4, blur ? .2 : .72, 1.38); },
+    /** the table follows the hand: what lay under (u0, v0) of the screen lies under (u1, v1) afterwards, seen from k times as far */
+    grab(u0, v0, u1, v1, k = 1, speed) { hand(speed); const low = Math.max(0, .5 - Math.tan(orb.tel * .4) / (2 * Math.tan(cam.fov * Math.PI / 360)) - Math.min(v0, v1)), a = under(u0, v0 + low); orb.td = clamp(orb.td * k, .2, 2.4); const b = under(u1, v1 + low); orb.tx = clamp(orb.tx + a[0] - b[0], -.6, .6); orb.tz = clamp(orb.tz + a[1] - b[1], -.4, .4); },
+    hitTable() { return null; }, startScan(cb) { cb?.({ progress: 1, keyframes: 12, hint: 'done' }); }, async finishScan() { return surface; }, lockTable() { }, recenter() { orb.speed = 9; orb.taz = blur ? .55 : Math.PI / 2; orb.tel = blur ? .72 : 1.23; orb.td = blur ? 1.12 : 1.44; orb.tx = 0; orb.tz = .02; }, pause() { running = false; cancelAnimationFrame(raf); }, resume() { if (!running && !manual) { running = true; t0 = performance.now(); raf = requestAnimationFrame(loop); } },
+    resize(w, h) { W = w; HH = h; rt.setSize(w, h); resize?.(w,h); f.textureSize = [w,h]; }, 
+    /** gives all of the room back before the camera or another table starts; the light `env` stays, the game may still use it */
+    stop() { running = false; cancelAnimationFrame(raf); rt.dispose(); dispose(); },
+  };
+  return api;
+}
+
+// the light of the room for all that mirrors: 0..16, kept as a square root. Half numbers: a phone cannot blend between whole ones, and all that mirrors would be black
+async function light(url) {
+  const im = await new THREE.ImageLoader().loadAsync(url), c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height, o = new Uint16Array(W * H * 4), half = THREE.DataUtils.toHalfFloat, one = half(1);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = (y * W + x) * 4, b = ((H - 1 - y) * W + x) * 4; for (let k = 0; k < 3; k++) o[b + k] = half((d[a + k] / 255) ** 2 * 16); o[b + 3] = one; }
+  const t = new THREE.DataTexture(o, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
