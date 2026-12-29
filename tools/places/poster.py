@@ -9,7 +9,7 @@ SHOTS = {
         fire=[('explosion_big_16', .115, .085, -.09, .24, 1.6), ('explosion_big_12', -.27, .07, -.16, .20, .8), ('explosion_a_9', .27, .03, .0, .09, .4)]),
     'maps': dict(table='workshop', eye=(.02, .085, .39), to=(.13, .055, .0), lens=28, stop=11, focus=.30, exposure=.1,
         units=[('leopard', .165, .165, 206, -16, .04), ('skyranger', .02, .11, 190, 10, .35), ('pzh2000', .33, -.02, 205, 0, .3)],
-        men=[('prone', .10, .245, 195), ('kneel', .075, .20, 190), ('run0', .235, .22, 200), ('run1', .28, .195, 205), ('aim', -.05, .20, 185)],
+        men=[('prone', .034, .215, 195), ('kneel', .079, .192, 190), ('run0', .234, .131, 200), ('run1', .262, .105, 205), ('aim', -.05, .20, 185)],
         fire=[('explosion_big_16', .07, .07, -.14, .22, 1.2), ('explosion_a_9', .30, .035, .06, .10, .3)]),
     'campaigns': dict(table='kids', eye=(-.02, .10, .465), to=(.10, .041, .025), lens=28, stop=11, focus=.30, exposure=.0,
         units=[('challenger', -.024, .195, 206, -18, .04, .0095), ('leclerc', .25, .055, 202, 0, .05), ('stormer', -.188, .024, 195, 10, .2)],
@@ -19,7 +19,7 @@ SHOTS = {
         units=[('abrams', .242, .10, 212, -14, .04), ('himars', .34, .0, 200, 0, .3), ('bradley', .123, -.04, 195, 10, .05)],
         men=[('kneel', .145, .175, 190), ('run0', .25, .186, 200), ('run1', .205, .185, 205), ('ready', .12, .115, 185)],
         fire=[('explosion_big_16', .10, .08, -.16, .22, 1.2), ('explosion_a_9', .33, .035, .07, .10, .3)]),
-    'squad': dict(table='store', eye=(.008, .092, .29), to=(.046, .028, -.095), lens=28, stop=11, focus=.24, exposure=.1,
+    'squad': dict(table='shelves', eye=(.008, .092, .29), to=(.046, .028, -.095), lens=28, stop=11, focus=.24, exposure=.1,
         units=[('t90m', .093, -.052, 206, -14, .04, 0)],
         men=[('prone', .04, .052, 200, 0), ('kneel', .0, .03, 190, 0), ('run0', .075, .045, 200, 0), ('run1', .095, .066, 205, 0), ('aim', .045, .0, 190, 0), ('tube', -.072, .064, 185, 0), ('ready', -.005, -.052, 185, 0)],
         fire=[('explosion_big_16', .0, .135, -.27, .20, 1.0)]),
@@ -29,6 +29,7 @@ def fire(n, x, y, z, size, power, cam):
     o = sheet('fire', size, size, m); at = Vector((x, -z, y)); o.matrix_world = Matrix.Translation(at) @ (cam - at).to_track_quat('Z', 'Y').to_matrix().to_4x4(); l = bpy.data.lights.new('fl', 'POINT'); l.energy = power; l.color = (1, .46, .16); l.shadow_soft_size = size * .2; q = bpy.data.objects.new('fl', l); q.location = at + (cam - at).normalized() * size * .25; bpy.context.scene.collection.objects.link(q)
 def shoot(name, out, w, h, spp):
     P = SHOTS[name]; k = P['table']; q = SETS.get(k); pl = Place(k); s = reset(); leaf = np.zeros(len(pl.I), bool); n_ = pl.J['near']; leaf[n_['tris'] - n_['leaf']:] = True
+    if k == 'shelves' and not P.get('old'): pl.packing_room()
     if P.get('old'): pl.mesh('things', ~leaf, baked(pl)); pl.mesh('leaves', leaf, baked(pl, True))
     else:
         plane = np.isin(pl.cl, q['plane']); body = plane | np.isin(pl.cl, q['legs']); keep = pl.drop(q['keep']); m = surface('topmap', f(k, 'albedo.png'), .5, uneven=0); o = pl.mesh('plane', plane, m); u = o.data.uv_layers['uv'].data; a, b = q['half']

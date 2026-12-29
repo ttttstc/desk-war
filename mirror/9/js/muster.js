@@ -143,8 +143,10 @@ const footman = { squad:[MAN.hp * MAN.squad, MAN.range, MAN.speed, 16], operator
 function force(k) {
   const t = TYPES[k];
   if (!t) return footman[k];
-  const g = t.gun, a = t.alt, volley = g ? (g.dps ? g.dps * g.time : g.dmg * (g.n || 1)) + (a ? a.dmg * (a.n || 1) * .4 : 0) : 0;
-  return [t.hp, Math.min(20, t.range[1]), t.speed, volley];
+  const g = t.gun, a = t.alt;
+  const main = g.dps ? g.dps * g.time * (g.air || 1) : (g.dmg || 0) * (g.n || 1);
+  const volley = a?.shared ? Math.max(main, a.dmg) : main + (a ? a.dmg * a.n * .4 : 0);
+  return [t.hp, Math.min(20, t.jam || t.up || t.range[1]), t.speed, volley];
 }
 const flies = k => k === 'sam' || TYPES[k]?.up || TYPES[k]?.aa, BEST = [262, 20, 2.9, 170];
 let told = '';
@@ -158,13 +160,14 @@ export function intel(k) {
   cost.append(el('small', '', '点'));
   head.append(el('small', '', unit ? NATIONS[unit.country] : strike ? '战场技能' : '通用兵种'), el('h3', '', called(k)), cost);
   const facts = el('dl');
-  if (!strike) ['耐久', '射程', '机动', '火力'].forEach((name, i) => {
-    const dd = el('dd'), v = Math.min(1, Math.sqrt(force(k)[i] / BEST[i]));
+  const jammer = TYPES[k]?.jam, stats = !strike && force(k);
+  if (stats) ['耐久', jammer ? '干扰范围' : '射程', '机动', '火力'].forEach((name, i) => {
+    const dd = el('dd'), v = Math.min(1, Math.sqrt(stats[i] / BEST[i]));
     dd.style.setProperty('--v', v.toFixed(2));
     facts.append(el('dt', '', name), dd);
   });
   box.replaceChildren(pic, head, facts, el('p', '', descriptions[k].replace(/^.{2,3} · /, '')));
-  if (!strike) box.append(el('span', 'tag', flies(k) ? '可对空' : TYPES[k]?.air ? '空中单位' : '对地'));
+  if (!strike) box.append(el('span', 'tag', jammer ? '电子干扰' : flies(k) ? '可对空' : TYPES[k]?.air ? '空中单位' : '对地'));
 }
 
 export function buildMuster(texts, base) {

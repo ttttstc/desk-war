@@ -34,6 +34,8 @@ node tools/serve.mjs            # 默认 8787；也可 node tools/serve.mjs 9000
 
 ### 局部指挥
 
+- 在军团虚拟桌面上，双指平移、捏合缩放或扭转视角。鼠标右键拖动旋转，中键拖动平移，滚轮缩放。
+
 军团对战中可以点选、框选或用底部兵种栏选择部分单位：
 
 - 右键（或点按）地面移动，点敌人集火，也可以攻击移动、坚守和恢复自主作战。
@@ -95,6 +97,8 @@ tools/derive-fpv.mjs  补齐源站缺失的 4 个 FPV 资源：从 hornet 派生
 tools/places/      新桌面与海报：按实物尺寸建模、实拍包装贴图、光照烘焙；素材来源见 tools/places/art/CREDITS.md
 tools/build-fonts.py  字体裁剪
 tools/armory/      六国专属装备程序化建模、烘焙与缩略图生成脚本
+tools/check-routes.mjs   5 张桌面和 16 张战役的三档尺寸、三路通行与出生点连通性
+tools/check-balance.mjs  5 组等点阵容在 21 张地图换边对战，共 210 场，可在命令后指定地图 ID
 tools/check-armory.mjs   六国装备解码与体积预算校验
 tools/check-tactics.mjs  16 张历史战役、动态掩体、局部指挥与 26 款装备射击回归
 tools/patch.mjs    打最小离线补丁（幂等）
@@ -103,20 +107,20 @@ tools/verify.mjs   静态校验：sha256、多余文件、CDN 残留、importmap
 tools/serve.mjs    本地静态服务器（127.0.0.1:8787）
 ```
 
-镜像体量（`manifest.json` 的 totals）：**431 个文件 / 132.17 MiB**
+镜像体量（`manifest.json` 的 totals）：**431 个文件 / 122.35 MiB**
 
 | 目录 | 文件数 | 大小 |
 |---|---:|---:|
-| `9/lib`（深度模型权重） | 3 | 30.74 MB |
-| `9/tables`（11 张虚拟桌面） | 84 | 46.63 MB |
-| `9/models`（22 个模型 + 26 款专属装备与贴图） | 190 | 29.02 MB |
-| `9/fx` | 17 | 11.21 MB |
-| `9/vendor`（CDN 依赖本地化） | 4 | 6.98 MB |
-| `9/ui`（含 `armory/` 26 张缩略图、`fields/` 11 张桌面预览） | 42 | 3.24 MB |
-| `9/js` | 51 | 0.89 MB |
-| `9/snd` | 21 | 0.55 MB |
-| `army.html` | 1 | 0.02 MB |
-| 首页、公共页面样式、`scenes/`、`fonts/` 及 `desk-battle/` | 18 | 2.89 MB |
+| `9/lib`（深度模型权重） | 3 | 30.74 MiB |
+| `9/tables`（11 张虚拟桌面） | 84 | 36.77 MiB |
+| `9/models`（22 个模型 + 26 款专属装备与贴图） | 190 | 29.05 MiB |
+| `9/fx` | 17 | 11.21 MiB |
+| `9/vendor`（CDN 依赖本地化） | 4 | 6.98 MiB |
+| `9/ui`（含 `armory/` 26 张缩略图、`fields/` 11 张桌面预览） | 42 | 3.33 MiB |
+| `9/js` | 51 | 0.90 MiB |
+| `9/snd` | 21 | 0.55 MiB |
+| `army.html` | 1 | 0.02 MiB |
+| 首页、公共页面样式、`scenes/`、`fonts/` 及 `desk-battle/` | 18 | 2.81 MiB |
 
 FPV 无人机的 4 个资源（`9/models/fpv.{json,_a,_m,_n}.webp`）在源站各版本都是 404：`TYPES` 里有 `fpv` 条目，但源站不给它单独建模——`game.js` 用 `{ ...lib.hornet, k: TYPES.fpv.size / TYPES.hornet.size }` 把 hornet 整体缩放来画 FPV 无人机。本镜像按源站同一条规则从 hornet 资源**派生补齐**（`tools/derive-fpv.mjs`）：`fpv_{a,n,m}.webp` 与 `hornet_{a,n,m}.webp` 逐字节相同；`fpv.json` 几何同 `hornet.json`，`size` / `pivots` / 各部件 `ext` 乘 k = 0.34 / 0.72 = 0.4722（`loadModels` 不读 `k`，所以比例预先乘进元数据，单独加载即 `TYPES.fpv.size` 的大小）。`manifest.json` 里这 4 条带 `derived: true`、`derivedFrom`，`manifest.absent` 现为 0 条。另 `9/js/replay.js` 在原站也是 404（只在 `TW_TEST.src` 回放模式被 `import()`，正常流程不加载，不纳入镜像）。
 

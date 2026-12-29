@@ -22,6 +22,19 @@ class Place:
         n = s.part.max() + 1; lo = np.full((n, 3), 9.); hi = np.full((n, 3), -9.)
         for a in range(3): np.minimum.at(lo, s.part, s.P[s.I[:, a]]); np.maximum.at(hi, s.part, s.P[s.I[:, a]])
         s.lo, s.hi = lo, hi
+    def packing_room(self):
+        """Stand the packing bench away from the wall. Its old shelving
+        shadows are baked into the back wall, so reuse the opposite paint."""
+        p, n, uv, faces = self.far
+        spans = np.ptp(p[faces], axis=1)
+        walls = faces[(spans[:, 0] > 4) & (spans[:, 1] > 2.5)]
+        corners = np.unique(walls)
+        rear, front = corners[n[corners, 2] > .99], corners[n[corners, 2] < -.99]
+        assert len(rear) == len(front) == 4
+        for i in rear:
+            j = front[np.argmin(np.linalg.norm(p[front, :2] - p[i, :2], axis=1))]
+            uv[i] = uv[j]
+        p[:, 2] -= .96
     def drop(s, rule):
         c = np.zeros(s.part.max() + 1, int); c[s.part] = s.cl; q = np.array([bool(rule(c[i], s.lo[i], s.hi[i])) for i in range(len(c))]); return q[s.part]
     def mesh(s, name, q, mat, which=None):
@@ -63,6 +76,8 @@ def props_of(pl, set_):
 def main(k, what, *a):
     from sets import SETS
     q = SETS[k]; pl = Place(k); s = reset(); plane = np.isin(pl.cl, q['plane']); body = plane | np.isin(pl.cl, q['legs']); leaf = np.zeros(len(pl.I), bool); n = pl.J['near']; leaf[n['tris'] - n['leaf']:] = True; PX = q.get('px', 2480)
+    if k == 'shelves' and what in ('newlight', 'look', 'bake', 'pack'):
+        pl.packing_room()
     def things(keep): o = [pl.mesh('things', keep & ~body & ~leaf, baked(pl, False, what == 'look')), pl.mesh('leaves', keep & ~body & leaf, baked(pl, True))]; return o
     if what == 'old': pl.mesh('plane', plane, lit('b', R + k + '/near.webp', pl.J['hold'])); above(q, PX); s.world = bpy.data.worlds.new('w'); s.world.color = (0, 0, 0); shot(f(k, 'old.exr'), 1, False)
     if what in ('light', 'newlight'):
@@ -184,7 +199,17 @@ def pack(k, q, pl, name=None):
     tp = clipped(pl.P[pl.I[board]], w, h).reshape(-1, 3); tp[:, 1] += .0003 * (~inside[board]).any(); tn = np.tile([0., 1, 0], (len(tp), 1)); tu = np.stack([(tp[:, 0] / w + 1) / 2 * bw / N_, 1 - (N_ - bh + (tp[:, 2] / h + 1) / 2 * bh) / N_], 1); P, N, U = (np.concatenate(v) for v in ((tp, A['P']), (tn, A['N']), (tu, A['U']))); size = float(np.abs(P).max()) * 1.0001; qp = np.round(P / size * 32767).astype(np.int16); qn = np.round(N * 127).astype(np.int8); qu = np.round(np.clip(U, 0, 1) * 65535).astype(np.uint16); key = np.concatenate([qp.astype(np.int32), qn.astype(np.int32), qu.astype(np.int32)], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); F = inv.reshape(-1, 3); z = lambda a, t: np.concatenate([a, np.zeros((len(a), 1), t)], 1); area = np.linalg.norm(np.cross(P.reshape(-1, 3, 3)[:, 1] - P.reshape(-1, 3, 3)[:, 0], P.reshape(-1, 3, 3)[:, 2] - P.reshape(-1, 3, 3)[:, 0]), axis=1); F = F[area > 1e-10]
     c = np.load(f(k, 'clear.npz')); cp = np.round(c['P'] / size * 32767).clip(-32767, 32767).astype(np.int16); cq = np.concatenate([cp.astype(np.int32), np.round(c['N'] * 127).astype(np.int32), np.round(c['C'] * 255).astype(np.int32)], 1); _, cf, ci = np.unique(cq, axis=0, return_index=True, return_inverse=True)
     # how high everything stands
-    nx, nz, cell = J['field']; surf = lambda P_, F_: heights(P_, F_, nx, nz, cell); on = T['on']; h1 = np.maximum(surf(pl.P, np.concatenate([pl.I[keep & hi], pl.I[board]])), np.maximum(surf(P, np.arange(len(P)).reshape(-1, 3)[area > 1e-10]), surf(c['P'], np.arange(len(c['P'])).reshape(-1, 3)) if len(c['P']) else 0)); h0 = surf(pl.P, pl.I[hi]); hold = T['h'].reshape(nz, nx) / 1e4; print('old heights: mine differs by %.4f, in %.2f%% of cells more than 6 mm' % (np.abs(h0 - hold).mean(), 100 * (np.abs(h0 - hold) > .006).mean())); new = np.where(np.abs(h1 - h0) < .001, hold, h1); hh = np.round(np.clip(new, 0, 3.2) * 1e4).astype(np.int16)
+    # Build collision from the retained and new meshes only. The parent height
+    # field can include e.g. books and a raised shelf above a now empty desk.
+    nx, nz, cell = J['field']
+    on = T['on']
+    def surface_height(vertices, faces):
+        return heights(vertices, faces, nx, nz, cell)
+    h1 = surface_height(pl.P, np.concatenate([pl.I[keep & hi], pl.I[board]]))
+    h1 = np.maximum(h1, surface_height(P, np.arange(len(P)).reshape(-1, 3)[area > 1e-10]))
+    if len(c['P']):
+        h1 = np.maximum(h1, surface_height(c['P'], np.arange(len(c['P'])).reshape(-1, 3)))
+    hh = np.round(np.clip(h1, 0, 3.2) * 1e4).astype(np.int16)
     # Keep the existing position, normal and UV quantization. WebGL accepts
     # 16-bit index buffers whenever all referenced vertices fit.
     def indices(a):
@@ -196,6 +221,13 @@ def pack(k, q, pl, name=None):
                  clearn=z(cq[cf, 3:6].astype(np.int8), np.int8).ravel(),
                  clearc=cq[cf, 6:].astype(np.uint8).ravel(), cleari=indices(ci),
                  h=hh.ravel(), on=on)
+    if k == 'shelves':
+        # Only the room positions and UVs differ from the original, not the
+        # texture, indices or normals. demo.js reads these overrides first.
+        p, _, uv, _ = pl.far
+        assert np.abs(p).max() <= J['far']['size']
+        parts['farp'] = z(np.round(p / J['far']['size'] * 32767).astype('<i2'), np.int16).ravel()
+        parts['faru'] = np.round(uv * 65535).astype('<u2').ravel()
     out = bytearray()
     tab = {}
     for key, v in parts.items():

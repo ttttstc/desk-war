@@ -125,7 +125,16 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
     async start(o = {}) { running = true; manual = !!o.stepped; onStatus({ state: 'table' }); if (!manual) raf = requestAnimationFrame(loop); else draw(.016); }, async step(dt = 1 / 60) { draw(dt); return f; },
     turn(dx, dy) { hand(); orb.taz = keep(orb.taz + dx * 3.4); orb.tel = clamp(orb.tel + dy * 2.4, blur ? .2 : .72, 1.38); },
     /** the table follows the hand: what lay under (u0, v0) of the screen lies under (u1, v1) afterwards, seen from k times as far */
-    grab(u0, v0, u1, v1, k = 1, speed) { hand(speed); const low = Math.max(0, .5 - Math.tan(orb.tel * .4) / (2 * Math.tan(cam.fov * Math.PI / 360)) - Math.min(v0, v1)), a = under(u0, v0 + low); orb.td = clamp(orb.td * k, .2, 2.4); const b = under(u1, v1 + low); const edge = surface.campaign ? .78 : .6; orb.tx = clamp(orb.tx + a[0] - b[0], -edge, edge); orb.tz = clamp(orb.tz + a[1] - b[1], -.4, .4); },
+    grab(u0, v0, u1, v1, k = 1, speed, twist = 0) {
+      hand(speed);
+      const low = Math.max(0, .5 - Math.tan(orb.tel * .4) / (2 * Math.tan(cam.fov * Math.PI / 360)) - Math.min(v0, v1));
+      const a = under(u0, v0 + low);
+      orb.td = clamp(orb.td * k, .2, 2.4);
+      orb.taz = keep(orb.taz + twist);
+      const b = under(u1, v1 + low), edge = surface.campaign ? .78 : .6;
+      orb.tx = clamp(orb.tx + a[0] - b[0], -edge, edge);
+      orb.tz = clamp(orb.tz + a[1] - b[1], -.4, .4);
+    },
     hitTable() { return null; }, startScan(cb) { cb?.({ progress: 1, keyframes: 12, hint: 'done' }); }, async finishScan() { return surface; }, lockTable() { }, recenter() { orb.speed = 9; orb.taz = blur ? .55 : Math.PI / 2; orb.tel = blur ? .72 : 1.23; orb.td = blur ? 1.12 : 1.44; orb.tx = 0; orb.tz = .02; }, pause() { running = false; cancelAnimationFrame(raf); }, resume() { if (!running && !manual) { running = true; t0 = performance.now(); raf = requestAnimationFrame(loop); } },
     resize(w, h) { W = w; HH = h; rt.setSize(w, h); resize?.(w,h); f.textureSize = [w,h]; }, 
     /** gives all of the room back before the camera or another table starts; the light `env` stays, the game may still use it */

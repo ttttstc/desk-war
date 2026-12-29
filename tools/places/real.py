@@ -391,3 +391,122 @@ def supor():
     parts.append(place(sheet('badge', .052, .013, surface('supor', save(mark, 'supor'), .31)),
                        0, -.1291, 0, .17, lay(pi/2)))
     return parts
+
+
+def packing_post():
+    """22 mm rear tube, matching the front legs of the original shelving desk."""
+    enamel = surface('post_enamel', (39, 42, 43), .38, metal=.45)
+    return [box('rear_tube', (.022, .022, 1.024), enamel, .0011, 2)]
+
+def casio():
+    """MJ-120Da. Moulded two-piece shell, inclined LCD, 35 individual keys."""
+    plastic = surface('casio_body', (55, 55, 60), .44, speck=.025)
+    seam = surface('casio_seam', (23, 23, 25), .55)
+    black = surface('casio_black', (35, 34, 35), .37)
+    red = surface('casio_clear', (197, 53, 91), .37)
+    legends = surface('casio_print', jpg('casio'), .36)
+    glass = surface('casio_lcd', (142, 140, 113), .22, coat=.38)
+    solar = surface('casio_cell', (87, 60, 43), .21, .27)
+    trim = surface('casio_trim', (197, 189, 156), .38, .25)
+
+    def printed(name, size, mat, bevel, at, col, row, span=1):
+        cap = box(name, size, mat, bevel, 2, at, faces={'top': legends})
+        for loop in cap.data.uv_layers['uv'].data:
+            u, v = loop.uv
+            loop.uv = ((col + (.03 + .94*u)*span)/6, 1 - (row + .96 - .92*v)/7)
+        return cap
+
+    body = box('mj_upper', (.123, .140, .007), plastic, .0034, 4, (0, 0, .0055))
+    # The LCD is inclined, but the underside and all the keys sit flat.
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces],
+                           plane_co=(0, .020, 0), plane_no=(0, 1, 0))
+    bm.to_mesh(body.data)
+    bm.free()
+    for v in body.data.vertices:
+        v.co.z += max(0, v.co.y - .020) * .30 * min(1, (v.co.z-.0055)/.0035)
+    parts = [box('mj_lower', (.122, .139, .0054), plastic, .0026, 3),
+             box('mj_joint', (.120, .137, .002), seam, .0006, 1, (0, 0, .004)), body,
+             box('mj_check', (.039, .012, .0006), trim, .00028, 2, (.038, .012, .0124))]
+    lcd = [box('mj_bezel', (.111, .031, .0025), black, .0012, 3, (0, .017, -.001)),
+           box('mj_screen', (.096, .025, .0014), glass, .00066, 2, (0, .017, .0014)),
+           box('mj_solar', (.036, .012, .0013), seam, .0006, 2, (0, .041, 0)),
+           printed('mj_brand', (.026, .0065, .0007), plastic, .00025, (-.039, .041, 0), 0, 6, 3),
+           printed('mj_model', (.021, .005, .0007), plastic, .00025, (.039, .041, 0), 3, 6, 3)]
+    for i in range(4):
+        lcd.append(box('solar', (.0082, .010, .00052), solar, .0002, 1,
+                       ((i-1.5)*.0084, .041, .0012)))
+    parts.extend(place(lcd, 0, .020, 0, .01255, lay(math.atan(.30))))
+    for row, y in enumerate((.012, .001, -.012, -.027, -.042, -.057)):
+        for col in range(6):
+            if row == 5 and col == 4:
+                continue
+            tall = row == 4 and col == 4
+            d = .008 if row < 2 else .027 if tall else .012
+            x = (col-2.5)*.019
+            base = (x, y - .0075*tall, .01248)
+            mat = red if col == 0 and row in (3, 4) else black
+            parts.append(printed('key', (.0156, d, .0043), mat, .00108, base, col, row))
+    return parts
+
+def tomato():
+    """A ripe tomato, with the stem recessed between five rounded shoulders."""
+    skin = surface('tomato_skin', (191, 39, 22), .275, speck=.17, bump=(.0019, .00006))
+    vine = surface('calyx', (56, 92, 24), .61, speck=.28)
+    def lobes(v):
+        a = math.atan2(v.y, v.x)
+        r = 1 + .034 * math.cos(5*a) + .014 * math.sin(3*a)
+        return Vector((v.x*r, v.y*r, v.z))
+    parts = [lathe('tomato', [(0, .001), (.011, 0), (.024, .006), (.034, .019),
+                            (.037, .034), (.033, .048), (.020, .060), (.012, .062),
+                            (.005, .058), (0, .056)], skin, 40, warp=lobes, smooth=60, n=3),
+             tube('stalk', [(0, 0, .056), (.001, 0, .064), (-.004, .003, .075)],
+                  [.0036, .0024, .0017], vine, 9, 2)]
+    for i in range(5):
+        length = .026 + .004*math.sin(i*7)
+        leaf = tube('sepal', [(0, 0, .059), (.009, .001, .063), (.017, .002, .063),
+                              (length, -.001, .068+.008*math.sin(i*5))],
+                    [.003, .0035, .0019, .00025], vine, 6, 2, flat=.28)
+        parts.extend(place([leaf], a=1.257*i))
+    return parts
+
+
+def cucumber():
+    """Mildly curved, narrow highlight along the ribs, blossom scar at the tip."""
+    green = surface('cucumber_skin', (54, 105, 34), .36, speck=.27, grain=.62, bump=(.003, .00022))
+    scar = surface('blossom_scar', (124, 106, 54), .55)
+    def ribs(v):
+        a = math.atan2(v.z-.021, v.y)
+        r = 1 + .027*math.cos(a*10+v.x*6) + .014*math.sin(7*a+v.x*45)
+        return Vector((v.x, v.y*r + .006*(v.x/.09)**2, .021+(v.z-.021)*r))
+    body = tube('cucumber', [(-.093,0,.022), (-.090,0,.022), (-.084,0,.022),
+                (-.064,0,.022), (-.02,0,.021), (.031,0,.021), (.07,0,.021),
+                (.085,0,.021), (.09,0,.022), (.092,0,.023)],
+                [.0025,.011,.017,.021,.0205,.0195,.018,.0125,.007,.002], green, 24, 3)
+    for v in body.data.vertices:
+        v.co = ribs(v.co)
+    parts = [body, tube('scar', [(-.094,.006,.022), (-.092,.006,.022)], .0027, scar, 9, 0)]
+    return place(parts, z=-min(v.co.z for v in body.data.vertices))
+
+
+def carrot():
+    """Washed carrot with trimmed greens, tapered shoulder and thin taproot."""
+    peel = surface('carrot_skin', (219, 82, 16), .5, speck=.23, grain=.54, bump=(.002, .00017))
+    core = surface('carrot_crown', (128, 142, 45), .64, speck=.37)
+    body = tube('carrot', [(-.077,0,.020), (-.074,0,.020), (-.068,0,.020),
+                 (-.052,.001,.020), (-.027,.002,.018), (.016,.003,.013),
+                 (.051,.002,.008), (.068,0,.004), (.078,-.002,.002), (.092,-.001,.001)],
+                [.007,.015,.019,.020,.0175,.012,.008,.004,.0014,.0005], peel, 22, 3)
+    for v in body.data.vertices:
+        v.co.x += .0004*math.sin(v.co.y*260 + v.co.z*210)
+    # Fine transverse root scars, much less regular than rings on a lathe.
+    nodes = peel.node_tree.nodes
+    for node in nodes:
+        if node.type == 'MAPPING':
+            node.inputs['Scale'].default_value = (8, .82, .70)
+    parts = [body]
+    for j in (-1, 0, 1):
+        parts.append(tube('top', [(-.074, j*.003, .020), (-.083, j*.0037, .021),
+                     (-.095-.003*j, j*.006, .022+.003*j)], [.0027,.0022,.0019], core, 8, 2))
+    return place(parts, z=-min(v.co.z for v in body.data.vertices))

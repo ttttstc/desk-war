@@ -124,16 +124,16 @@
   {
    "path": "9/js/army.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/army.js",
-   "bytes": 8416,
-   "sha256": "a3a989ce8c1e184c11688699b08a584b840be8f59936800768e82116fb1066b2",
+   "bytes": 8456,
+   "sha256": "ef6f67d5250abef72822405bde33aa9eb97f61b7e2c2ad28f2bbfad6cafa727e",
    "patched": true,
    "originalSha256": "41aea34ab7894d34824413a76a050f3158f13aa94db4129de3dec58b6a4dea21",
    "patchWhy": "接入六国专属装备商店"
   },
   {
    "path": "9/js/arsenal.js",
-   "bytes": 12047,
-   "sha256": "72c895823fce99e97b0e93a145995315cdd37cbabbad9d60129f86501a781552",
+   "bytes": 12235,
+   "sha256": "e9f8b59b4fab497d0f34e243f3242bfe93ee8afb4cf67464370fc3269609f7d0",
    "local": true
   },
   {
@@ -145,8 +145,8 @@
   {
    "path": "9/js/battle.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/battle.js",
-   "bytes": 109814,
-   "sha256": "c5b24f9ea6c684d4a454caa8e46c0906fe24fa5c2d9b583c2a49e1dab2e28d36",
+   "bytes": 112708,
+   "sha256": "27581ed0a6bc010f147dddda01d575435c7a52ada7525149ad45475575a8f311",
    "patched": true,
    "originalSha256": "9c113e949822eecf6230fdc6b1ab48bc8ac228b3c66193db8675c305e9791831",
    "patchWhy": "接入六国装备、局部指挥与实景动态掩体更新"
@@ -217,8 +217,8 @@
   {
    "path": "9/js/demo.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/demo.js",
-   "bytes": 23073,
-   "sha256": "da735acbabd5d98b910121d09866ef2b1ca4a0137245e1366b398140c2fdaab8",
+   "bytes": 23169,
+   "sha256": "bd916ebac2e686dc613d68f2c07e71011f90d76da247ab1a348a6ff73b096200",
    "originalSha256": "7c220e78f4ce030b3619e0f166642e686c84aa83297442c5269ee6d7a13ec8c7",
    "patched": true,
    "patchWhy": "横屏布局与共享战场、适配历史战役与专属装备演示"
@@ -233,7 +233,7 @@
    "path": "9/js/field.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/field.js",
    "bytes": 21480,
-   "sha256": "af54fd62bc4e155f30d2c7a96b7417f32336119dc75a195cfcabe8972f9a90e2",
+   "sha256": "631b1abdf9522033b40885aa746f9b20c80632cfc11cea3838025f5ee009e03a",
    "patched": true,
    "originalSha256": "faeee463074150bff1e6da89fd22bb1ae8b8b59f857b0159ba5737e13b23533b",
    "patchWhy": "支持历史战役地形与实景动态掩体更新"
@@ -301,8 +301,8 @@
   {
    "path": "9/js/main.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/main.js",
-   "bytes": 61065,
-   "sha256": "370c9fde3d262cc1d508532b5fe15cc291526dccbcc3ac1be1dcfbe3d8a6ba5a",
+   "bytes": 61713,
+   "sha256": "90734cdbb861c9ffecfae97fcf0c1eac96ab64b4e659ff6fb00abaa0f87e3b66",
    "patched": true,
    "originalSha256": "044922dd711a7adcb170f81f19ffd4dbea383826730e985160c6307e05bc8617",
    "patchWhy": "简体中文词表、战斗提示与分享标题、横屏布局与共享战场、历史战役与实景动态掩体及局部指挥入口"
@@ -331,8 +331,8 @@
   {
    "path": "9/js/muster.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/muster.js",
-   "bytes": 22966,
-   "sha256": "7bbd78eff84fe6b42d2ad40d4e6cc25590904e1d66f1c2bda3eb1dabc6658ba8",
+   "bytes": 23161,
+   "sha256": "65d5a2ce50cad0fa28556553b6e2426211eb56aec708fbcdf98f6f028005379d",
    "patched": true,
    "originalSha256": "ef6f19e177bc43c6fa433f2ee3adba68d66748df75940be1c95257de5a04cf52",
    "patchWhy": "兵种能力和技能说明、图鉴与卡片提示、六国专属装备图鉴与编队卡片"
@@ -427,8 +427,8 @@
   {
    "path": "9/js/squads.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/squads.js",
-   "bytes": 58448,
-   "sha256": "fc31b26428978f249e55e790b609464feef0302083e8b86131a17eb9e55ca049",
+   "bytes": 58407,
+   "sha256": "2cafaf576e34aabe46c62719f05b13dc0b3460b97181768f0515adf07acce17e",
    "patched": true,
    "originalSha256": "07020856d48b41ab5beea0f7992dfc857a443aa8c3aa8f70b6fb5767da1af579",
    "patchWhy": "界面重构、地形战术与桌面场景"
@@ -1759,74 +1759,74 @@
   },
   {
    "path": "9/tables/cook/gloss.webp",
-   "bytes": 257926,
-   "sha256": "902e212b116e6e681ba08df093513df237cd8c4be2185133dee6c678d59921ae",
+   "bytes": 262038,
+   "sha256": "64e723284a03c8a4cdef9c9e56c34d952a1f74567d7d4e3cb60fd137f7f93d2b",
    "local": true
   },
   {
    "path": "9/tables/cook/metal.webp",
-   "bytes": 5886,
-   "sha256": "faf532ce0d57aa4b5f05f5c3b2452bbd0319c3e6085d6771d186fb27d424c7c6",
+   "bytes": 5528,
+   "sha256": "82952c0dfc2de89ef42cf706144325f162d7b1b903408c5821b172a93feea5f2",
    "local": true
   },
   {
    "path": "9/tables/cook/near-s.webp",
-   "bytes": 249986,
-   "sha256": "94be990cca59d953000f8b2425a94488cfba12518e885e2502930da58226550a",
+   "bytes": 244158,
+   "sha256": "f261016e9a422a9648f76bf40aed1ac290bb3760c5edf0040c5abaf8edc8fa30",
    "local": true
   },
   {
    "path": "9/tables/cook/near.webp",
-   "bytes": 764468,
-   "sha256": "c44c7db94d3c8c6c820a37a3940c2a54b650c1e4de1a6f0a963bf023d8a8e72c",
+   "bytes": 754908,
+   "sha256": "7f923fe53f4696233597269c97f05344ecd3f989783119b952ebac8dda76a4bf",
    "local": true
   },
   {
    "path": "9/tables/cook/shape.bin",
-   "bytes": 806656,
-   "sha256": "ac370eb43853d9f3465d6edd1a7a6ec5641a4d5af9dd99b4ec6636c033d2eabb",
+   "bytes": 960132,
+   "sha256": "7b3d1af9c193fae35c6a2b4a8785cd78198408712695ea7d3547ea90a182a3c3",
    "local": true
   },
   {
    "path": "9/tables/cook/table.json",
-   "bytes": 821,
-   "sha256": "1f78e3d38f7beee2977148d0052ec43ad65f3de6f98d06d2322506b2a3ee6da2",
+   "bytes": 823,
+   "sha256": "6690e7037daa34db5b13f399ce7147ce2dcbcdcb0a4c7f1b825c5529ca5f21d8",
    "local": true
   },
   {
    "path": "9/tables/dorm/gloss.webp",
-   "bytes": 210048,
-   "sha256": "d455730e6ac8caf58b353360764fb2729a42c15f79457087d8b8cbd53873877a",
+   "bytes": 223190,
+   "sha256": "a5d450db23e3325d90db19834fe1fe345e7a61a4c1db95e9cbf35bf00dab55d1",
    "local": true
   },
   {
    "path": "9/tables/dorm/metal.webp",
-   "bytes": 2918,
-   "sha256": "4c9cbf0d0e6dd818e2973d2b403b4ecb940856311e2f3a7e0bb0023975539b11",
+   "bytes": 11422,
+   "sha256": "ade6bab3e37538f887dab65f0a9698e433d585f8329cd443b180c761cb38dda6",
    "local": true
   },
   {
    "path": "9/tables/dorm/near-s.webp",
-   "bytes": 187860,
-   "sha256": "3e0e2e66dd66d73da65263e9c3b95fcb591beb341c457ccb8c01fb06da0c769d",
+   "bytes": 205060,
+   "sha256": "f23826343cc36653f79f7cbf67ddb1e907213ace23f7953cf8c89f3ab8aa7c06",
    "local": true
   },
   {
    "path": "9/tables/dorm/near.webp",
-   "bytes": 670010,
-   "sha256": "41466b3bd8b8ac52cf0f7649d3fc772bac478b6024de812e8ec2889c22bdd2c0",
+   "bytes": 736748,
+   "sha256": "55ec39d27c663035b16bec4b11cb2c9553205a02ca336cba18cd912dc3b1f3e4",
    "local": true
   },
   {
    "path": "9/tables/dorm/shape.bin",
-   "bytes": 623067,
-   "sha256": "d5a9113e489e8e7c83a6ffbaaba6eba4400899b7ed526ef9aecced89c1abfb50",
+   "bytes": 753160,
+   "sha256": "9df85bf2cb6209a0e1ea52712d0b09d1c7af6098912782f4fa389382c7b86ee8",
    "local": true
   },
   {
    "path": "9/tables/dorm/table.json",
-   "bytes": 837,
-   "sha256": "2eac0a88c14a774db16b12ea5747bb68a40e40541b3f6c08e2d017a5b6e2a5b1",
+   "bytes": 841,
+   "sha256": "736ac7c2fa0a4843ea539be42d30cbc16b7843684ebfa6e865de90e37d26ac0f",
    "local": true
   },
   {
@@ -1939,110 +1939,110 @@
   },
   {
    "path": "9/tables/office/gloss.webp",
-   "bytes": 154132,
-   "sha256": "4eccb62017aba25ca7cf5728ef7ea23b48b5a5153eb677cbf81297f74fc55312",
+   "bytes": 172546,
+   "sha256": "96940ab864638571b9ae061dc7e9f25ace1b8039fb5db996d07ae162a222ff65",
    "local": true
   },
   {
    "path": "9/tables/office/metal.webp",
-   "bytes": 4272,
-   "sha256": "7cd564bc27c4b5b6922bb464901eb3b177edeb691d93815f53cce49d62368df7",
+   "bytes": 4922,
+   "sha256": "1430b58c66b9b70e7c6d33df97cd131adc81bae62ce48c5d5319bab63108d3d6",
    "local": true
   },
   {
    "path": "9/tables/office/near-s.webp",
-   "bytes": 88856,
-   "sha256": "e772a75181badd3bc8d16d644012815f7f9608198adc9f154ba8d809cc03aa2d",
+   "bytes": 94240,
+   "sha256": "ed9e862eedac92b93261a7f7c9b1e49a59d84a119d1d13b3154f7c4bbdd39d65",
    "local": true
   },
   {
    "path": "9/tables/office/near.webp",
-   "bytes": 304724,
-   "sha256": "aba8765c781f8ffb4ae1f20917a9ba20232d43ca6a5ccc2993dff1c4de4697ff",
+   "bytes": 315688,
+   "sha256": "4b2bc687f3fdadb762ce73e51b9f37f3985b6081036670e4c5b06075a42f8927",
    "local": true
   },
   {
    "path": "9/tables/office/shape.bin",
-   "bytes": 242003,
-   "sha256": "e99d60f414ad1466011e46019e42db50fd431d15c77c83119bd2b1acde5e2959",
+   "bytes": 402470,
+   "sha256": "a32e8c54b8497b8a0d6895cfe5c78db6905a690a6db3ce2e1a61e58192b81d40",
    "local": true
   },
   {
    "path": "9/tables/office/table.json",
-   "bytes": 822,
-   "sha256": "a25ef246bd5c5f8178cae9716ced8a7d0773d2af44ee0243e7977df174727c2d",
+   "bytes": 824,
+   "sha256": "afe12561fb522432c479b8890eb1740d9d41d4050a8f5ad099e4e05a6d0e260e",
    "local": true
   },
   {
    "path": "9/tables/parcels/gloss.webp",
-   "bytes": 191626,
-   "sha256": "08a62bf5440cc4660374184052c8f41510073522f8d384d36fcc9c493d6ce3f4",
+   "bytes": 265432,
+   "sha256": "a3d9ac68aefc5e0f1b385dc6925d70125521a1c8a8c4dd265f9829303f1636c6",
    "local": true
   },
   {
    "path": "9/tables/parcels/metal.webp",
-   "bytes": 1926,
-   "sha256": "d2900b3c8d02cbe5299dbf9bd9ac0a6df1f66ce22a3414c5f5da322aa78db63c",
+   "bytes": 2894,
+   "sha256": "1ad1edcb626f68dfc4db6de9efd1304c24bd1f8d9165f8b35bcf62d2dd0f760d",
    "local": true
   },
   {
    "path": "9/tables/parcels/near-s.webp",
-   "bytes": 83452,
-   "sha256": "a13c85eb8e2951bde175c43938df9a07a64a5a9973ee69aea528561e51f1365e",
+   "bytes": 96634,
+   "sha256": "5d395642c893381473497575b8f6d840cf6fc2a54ab426bf4c194ad0660b5100",
    "local": true
   },
   {
    "path": "9/tables/parcels/near.webp",
-   "bytes": 288052,
-   "sha256": "7e2c2e88f55081945ded771a9b8a59de8e9a390b3a21068254ce4fbcfe4cf041",
+   "bytes": 323256,
+   "sha256": "6edd67bd8f50f562d0c24fcf85aad84e9c077f3be1f1b528d7091b527b49e0f3",
    "local": true
   },
   {
    "path": "9/tables/parcels/shape.bin",
-   "bytes": 245176,
-   "sha256": "85b43ac584deb726a34107b06bc61f7963d1c761cc5455f57661f8b92640a3dd",
+   "bytes": 328094,
+   "sha256": "843b5976758e424ef9ff5b80e3a16978db40ad4e4cbcb3551dfa9f46fde01e20",
    "local": true
   },
   {
    "path": "9/tables/parcels/table.json",
-   "bytes": 888,
-   "sha256": "b13be59f3285d7f1625ab1e7d8c500f9a762dbc7f480215de47f9e85143c315d",
+   "bytes": 893,
+   "sha256": "349093a9a5ef57c41d31ba9ce7249d8fb8e313c61eb53da9dc9efe3b9aafcb1b",
    "local": true
   },
   {
    "path": "9/tables/repair/gloss.webp",
-   "bytes": 187074,
-   "sha256": "b63167bd41d7cb5da3d6c0407a477173370088d9af76cc9eb3bb2a5241acce13",
+   "bytes": 185616,
+   "sha256": "6442336416c8027db114c7492a5aaee95228f85b83b101587155089e7c136a42",
    "local": true
   },
   {
    "path": "9/tables/repair/metal.webp",
-   "bytes": 20304,
-   "sha256": "cb0c6ba2a148f6e4bc9221c3b1962714b4417ba6e82035986f5925fe279fbe66",
+   "bytes": 19836,
+   "sha256": "16881b4dd5736013e5932804b8c506967c6855a35ea118f57fb38c3eb6ec3cb5",
    "local": true
   },
   {
    "path": "9/tables/repair/near-s.webp",
-   "bytes": 141468,
-   "sha256": "6d948344d6f4706f9aa7e7f1a465358e64a6282bee63dab2f866d95937d499b5",
+   "bytes": 144190,
+   "sha256": "5dbd5c427d1bd0f36bd901386cdb30911aa5d7850738001a4c54f96309e713f0",
    "local": true
   },
   {
    "path": "9/tables/repair/near.webp",
-   "bytes": 506310,
-   "sha256": "f3b162a695c013d6faef6b7d61068ced00a2102df6c6f358b3e4b185eb29c717",
+   "bytes": 506582,
+   "sha256": "4750cb7c2ecd075f68b0319f6214f1204db2e844634097feea461dd57ea2c81b",
    "local": true
   },
   {
    "path": "9/tables/repair/shape.bin",
-   "bytes": 242227,
-   "sha256": "a7440f26a8478cdcae95bc2061bcfabd6ba0e66c89c55bc3519e1699f1397814",
+   "bytes": 272710,
+   "sha256": "a03472408fe7ccb753f1782e75ef6b8003813205fbe44d3c0cb767fe666e7f63",
    "local": true
   },
   {
    "path": "9/tables/repair/table.json",
    "bytes": 808,
-   "sha256": "bb77fa0f26db928edc855b2ff6499664aafbb52153bb7883443758a6239c2c79",
+   "sha256": "19d8ffe99e32915e3caedc17c9adce40e6c06f21a2564948294055050201dc8d",
    "local": true
   },
   {
@@ -2419,14 +2419,14 @@
   },
   {
    "path": "9/ui/fields/cook.webp",
-   "bytes": 63516,
-   "sha256": "d2852dd575cc516ff8630a17d5a0663758f6ffd69a152fa8a721220d9b94bc8d",
+   "bytes": 69788,
+   "sha256": "7b97ef96eda213eddf6b92eee9a4c6da6c9a213c90c1ebf94549ed0e8141518c",
    "local": true
   },
   {
    "path": "9/ui/fields/dorm.webp",
-   "bytes": 42386,
-   "sha256": "39b45907a4778b4c74a004d259498ac3e8ce27c0abbc655ce15c38b43c0e4f4d",
+   "bytes": 40430,
+   "sha256": "b510ef4fb0729353b51c924dbd052d5085fc5acad281026c8bf9737fa02dd0a8",
    "local": true
   },
   {
@@ -2443,20 +2443,20 @@
   },
   {
    "path": "9/ui/fields/office.webp",
-   "bytes": 33540,
-   "sha256": "2e717396e3bd455ea13a311d204b215800b1eabeb7a7fac14bfe1ae6f845e070",
+   "bytes": 36812,
+   "sha256": "c009bf269484d05712a6095103e3ec83052220de0d0567782e1fe8de7c746e3a",
    "local": true
   },
   {
    "path": "9/ui/fields/parcels.webp",
-   "bytes": 34714,
-   "sha256": "23f669d4b5d80a414c78c01f416c5c7e186c35d5f79d34a2f7ed09510cfe1f46",
+   "bytes": 36908,
+   "sha256": "06c062f962e0586f7e452bda5b4f8e22d1903c359bc2aaec3caed5acb5c114c7",
    "local": true
   },
   {
    "path": "9/ui/fields/repair.webp",
-   "bytes": 53688,
-   "sha256": "107012ffb86d1dff5cbf3ac8e7f74d53715d60325ecf840fe03011ad4284b65a",
+   "bytes": 58924,
+   "sha256": "fa761740bc7697601937d3137f5a8483af9efa680cd1ec4a53c7b6c14d1e10d3",
    "local": true
   },
   {
@@ -2546,8 +2546,8 @@
   {
    "path": "army.html",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/index.html?v=9",
-   "bytes": 19021,
-   "sha256": "e0351eeefcacb77b500415665413fdf3154420f1debd88113c559434ba7e1d62",
+   "bytes": 19030,
+   "sha256": "d79e60570f1d0761665adc23f75f94a289a48d656dbc7b8472f71233d1d023ac",
    "patched": true,
    "originalSha256": "6d93af828357b7add40035e114eccdd8b797f04a33704203e976b1689beb9e6b",
    "patchWhy": "本地 three 引用、简体中文界面与兵种技能图鉴、返回玩法选择页、横屏布局与共享战场、统一转场与宋体控件、历史战役入口与局部指挥界面"
@@ -2588,25 +2588,25 @@
   {
    "path": "fonts/desk-number.woff2",
    "bytes": 7920,
-   "sha256": "50f2ea685e6b3714f5eaaa7835f45f632ab3897b89f1fa802dfae7f47456391d",
+   "sha256": "f51223aea7684ee5e068920d8ff3b9eeadab73755f93e7ff7069d03cc9662420",
    "local": true
   },
   {
    "path": "fonts/desk-sans-500.woff2",
-   "bytes": 140160,
-   "sha256": "dbdef007f949e80254a3bb798ca92ca3d21be2546515025cc5935f7c7f26dc85",
+   "bytes": 140164,
+   "sha256": "1fc9220e7d73cfc852f0a75b1f68af0da6115a4b9a92bd8c94bd436d22ef6982",
    "local": true
   },
   {
    "path": "fonts/desk-sans-800.woff2",
-   "bytes": 141832,
-   "sha256": "039f51b8ce45a718848d7b6fec1a414f3bd1cc6c4b87e367aff8478d453077d5",
+   "bytes": 141972,
+   "sha256": "0be3490528ac520d98abc12491d48849c76797b4116a6da35d67de0014ae0430",
    "local": true
   },
   {
    "path": "fonts/desk-title.woff2",
-   "bytes": 132376,
-   "sha256": "9d6e2257b6abee3c6d1050a81ad2fcfa64d73286c30e30b42478da620e91af3b",
+   "bytes": 132272,
+   "sha256": "e9f3b5a0c07965e9ceab002d7f47bb94c3a8e8d2fd77d6a31d6e1f907716b5ee",
    "local": true
   },
   {
@@ -2630,38 +2630,38 @@
   },
   {
    "path": "scenes/army.webp",
-   "bytes": 107668,
-   "sha256": "555f0de4d2a50a55951263527941ec6d558adbfdd4750c88d24dff16661a5ea8",
+   "bytes": 106802,
+   "sha256": "979b06347aa508e813d7af12a2264796cfbaa8f474e1ffd89731405341b4620c",
    "local": true
   },
   {
    "path": "scenes/campaigns.webp",
-   "bytes": 122434,
-   "sha256": "ac79714659ff2b30a107bf09d9e339f588d5ec89c1f91f0e5b1de535712ed30e",
+   "bytes": 122490,
+   "sha256": "a4f3b59705e448d323b33a88d887a419add1394beaaa69155196de4944f6ca1c",
    "local": true
   },
   {
    "path": "scenes/lobby.webp",
-   "bytes": 106698,
-   "sha256": "bc88db4b43c392fda51b7f112f51dcfec483982de80056e7182bd90b10d5a34d",
+   "bytes": 106400,
+   "sha256": "8db63cfa92b130a5239858d8874adc868fb80789dab9dbaee40f5237d47563ac",
    "local": true
   },
   {
    "path": "scenes/maps.webp",
-   "bytes": 109722,
-   "sha256": "6899b44e46fd79ec7d587b0b6dd5b43e47519c9765e8d8a4a067d0563ccaac45",
+   "bytes": 113114,
+   "sha256": "fbd7d4fd3e3e6feab7a8ec95fd0c42a7103ad503e5aa51f772443dd309c36656",
    "local": true
   },
   {
    "path": "scenes/squad.webp",
-   "bytes": 78184,
-   "sha256": "68b10a9cbe1a4fac284d258747577dea38325d8ce62dc93cb04c1f29a04e12e2",
+   "bytes": 82216,
+   "sha256": "fbba53aabf39555d875c4cf5b9dcd06163ee2979e19acde17435ed968ef03b19",
    "local": true
   }
  ],
  "absent": [],
  "totals": {
   "files": 431,
-  "bytes": 127453306
+  "bytes": 128289749
  }
 }

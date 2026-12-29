@@ -26,7 +26,7 @@ Open Food Facts 条码（可在 `https://world.openfoodfacts.org/product/<条码
 
 ## 本轮实拍素材
 
-以下四张照片的原文件名对应 `household.py` 的输入名。脚本只在本地烘焙时运行。
+以下五张照片的原文件名对应 `household.py` 的输入名。脚本只在本地烘焙时运行。
 
 | 文件 | 原照片和作者 | 授权 | 处理 |
 |---|---|---|---|
@@ -34,8 +34,9 @@ Open Food Facts 条码（可在 `https://world.openfoodfacts.org/product/<条码
 | nanfu1.jpg | [Alkaline battery (leaked) 1](https://commons.wikimedia.org/wiki/File:Alkaline_battery_(leaked)_1.jpg)，Leiem | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | 只用完整的电池外膜，去除两端，展开、匀光和旋转，生成 nanfu.jpg |
 | ship.jpg | [Sticking a label onto a parcel for shipping](https://commons.wikimedia.org/wiki/File:Sticking_a_label_onto_a_parcel_for_shipping.jpg)，Meanwell Packaging | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | 裁取箱体无文字部分，校正透视和光照，生成 kraft.jpg |
 | notepad.jpg | [Blank Notebook](https://commons.wikimedia.org/wiki/File:Blank_Notebook.jpg)，Sfoerster | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | 重编码方格内页，生成 gridpaper.jpg |
+| calculator.jpg | [CALCULATOR](https://commons.wikimedia.org/wiki/File:CALCULATOR.jpg)，Kaviyadharshini Selvakumar | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | 校正角度，分割卡西欧 MJ-120Da 的铭牌与键面，用相邻的 00 键和对称笔画补全被裁的 0、AC，生成 casio.jpg |
 
-上述贴图按各自原照片的许可提供。含南孚电池的维修桌组合图、预览和海报按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供。其他包含 CC BY-SA 3.0 素材的场景沿用 3.0。未采用无再分发授权的图书封面、配送单、外卖袋或洗涤剂标签。
+上述贴图按各自原照片的许可提供。含南孚电池的维修桌和含卡西欧计算器的办公桌的贴图、预览和海报按 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 提供。其他包含 CC BY-SA 3.0 素材的场景沿用 3.0。未采用无再分发授权的图书封面、配送单、外卖袋或洗涤剂标签。
 
 ### 外形对照
 
@@ -44,3 +45,4 @@ Open Food Facts 条码（可在 `https://world.openfoodfacts.org/product/<条码
 - 办公与维修用具参考 [得力 0305](https://wydsmp.sunac.com.cn/goods/16915068)、[透明封箱胶带](https://www.askul.co.jp/p/659341/)。
 - 宿舍参考 [桌扇](https://www.pro-discount-werbeartikel.de/USB-Ventilator-AIRY-34101?number=OCBMO8763-06)、[耳机盒](https://www.t3.com/reviews/apple-airpods-pro-2-review)、[三阶魔方](https://www.livrariascuritiba.com.br/cubo-magico-cuber-pro-3---cuber-brasil-in026809/p)。
 - 厨房参考 [苏泊尔 3 L 电饭煲](https://melkitchensupply.com/products/%E8%8B%8F%E6%B3%8A%E5%B0%94%E7%94%B5%E9%A5%AD%E7%85%B23l-%E7%B1%B3%E7%99%BD%E8%89%B230fc671)、[砧板和刀](https://www.sohu.com/a/253934921_409259)、[竹蒸笼](https://touch.travel.qunar.com/comment/10155656125)、[碗筷摆放](https://www.jocgoods.com/products/chrysanthemum-leaves-dessert-bowl)、[蒜和红椒](https://evoolover.com/products/pressato-extra-virgin-olive-oil-lemon-copy)。电饭煲的按钮和显示是设备面板的简化模型。
+- 备菜区按 [番茄](https://commons.wikimedia.org/wiki/File:Tomato_(1).jpg)（Renee Comet，公有领域）、[刚收获的黄瓜](https://commons.wikimedia.org/wiki/File:Cucumber_fresh_from_harvest.jpg)（Iyinolamercy，CC0）和[胡萝卜](https://commons.wikimedia.org/wiki/File:Carrot_vegetable_on_white_background.jpg)（Titus Tscharntke，公有领域）建模。保留萼片、瓜脐和根须，胡萝卜按切除叶片后的状态摆放。

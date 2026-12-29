@@ -1,27 +1,10 @@
 // Test physical clearance using the packed height map and the actual game grid.
 // Nearest-open and A* both return useful partial answers on a blocked field.
 // Here a lane must connect opposite deployment belts without either fallback.
-import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { gunzipSync } from 'node:zlib';
-import { Field, deskTank } from '../mirror/9/js/field.js';
-import { layout,CAMPAIGNS } from '../mirror/9/js/campaigns.js';
-import { campaignSurface } from '../mirror/9/js/terrain.js';
+import { Field } from '../mirror/9/js/field.js';
+import { battlefields } from './battlefields.mjs';
 
-const desks=['office','dorm','cook','repair','parcels'];
-function table(id){
-  const dir=new URL('../mirror/9/tables/'+id+'/',import.meta.url);
-  const j=JSON.parse(fs.readFileSync(new URL('table.json',dir)));
-  const bytes=fs.readFileSync(new URL('shape.bin',dir));
-  const b=j.compression==='gzip'?gunzipSync(bytes):bytes;
-  const [nx,nz,cell]=j.field;
-  const tris=j.add.tris+j.tab.cleari[1]/3;
-  assert(tris<=60000,id+' has '+tris+' new triangles');
-  const column=(k,T)=>new T(b.buffer,b.byteOffset+j.tab[k][0],j.tab[k][1]);
-  if(j.tab.h[2]!=='<i2'||j.tab.on[2]!=='|u1')throw Error('unexpected field format');
-  return {nx,nz,cell,origin:[(1-nx)*cell/2,(1-nz)*cell/2],table:id,
-    mask:column('on',Uint8Array),height:Float32Array.from(column('h',Int16Array),x=>x/10000)};
-}
 function audit(f,radius){
   const {nx,nz,dist,wall,cell}=f,n=nx*nz;
   const spawns=f.spawns(12,[0,9]), [ax,az]=f.axis;
@@ -68,11 +51,7 @@ function audit(f,radius){
   const good=spawns.map(side=>side.filter(([x,z])=>connected[f.idx(x,z)]).length);
   return {lanes:paths.length,good};
 }
-const selected=process.argv.slice(2);
-for(const id of [...desks,...CAMPAIGNS.map(o=>o.id)]){
-  if(selected.length && !selected.includes(id))continue;
-  const s=desks.includes(id)?table(id):campaignSurface(layout(id));
-  const scale=s.tank??deskTank.get(id);
+for(const {id,s,scale} of battlefields(process.argv.slice(2))){
   const lanes=[];
   for(const k of [.8,1,1.25]){
     const f=new Field(s,scale*k), r=audit(f,.56);
@@ -84,8 +63,13 @@ for(const id of [...desks,...CAMPAIGNS.map(o=>o.id)]){
         const p=f.idx(x/f.tank,z/f.tank);
         assert(f.h[p]>0 && f.roam(.56)[p], 'low surface unreachable at '+[x,z]);
       }
-      for(const [x,z] of [[.099,-.149],[.192,.058],[-.1,-.129]]){
+      for(const [x,z] of [[.099,-.149],[.192,.058],[-.1,-.129],[.416,.245]]){
         assert(f.wall[f.idx(x/f.tank,z/f.tank)],'missing obstruction at '+[x,z]);
+      }
+    }
+    if(id==='cook'){
+      for(const [x,z] of [[-.564,-.131],[-.556,-.062],[.055,.265],[.084,.343]]){
+        assert(f.wall[f.idx(x/f.tank,z/f.tank)],'missing produce obstacle at '+[x,z]);
       }
     }
     lanes.push(r.lanes);

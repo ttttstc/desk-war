@@ -166,6 +166,127 @@ console.log('坚守、推进与自主，车辆和步兵班通过');
 }
 console.log('林草隐蔽、开火暴露和高地增益通过');
 
+// A 35-unit/s tracer covers more than two nav cells in a single tick.
+// Cover must win even when the next target is reached in that same tick.
+function firingRange(friend='ztz99a', foes=['ajax'], men=0, wall=false) {
+  const s={...blank(),table:'office'};
+  const f=new Field(s,tank);
+  if(wall)for(let z=-1;z<1;z+=.1)f.h[f.idx(.05,z)]=1.2;
+  const game=new SquadBattle(f,{seed:100,human:2,men:[0,men],army:[[friend],foes],strikes:0});
+  for(const u of game.units)Object.assign(u,{x:u.team?1:-2,z:0,y:u.air?1.7:0,
+    a:u.team?Math.PI:0,tur:0,v:0,cool:0,cool2:0,think:0,aps:0});
+  game.hash();
+  return game;
+}
+for(const wall of [false,true]){
+  const g=firingRange('ztz99a',['ajax'],5,wall),[by,t]=g.veh,m=g.men[0];
+  t.x=.73;
+  Object.assign(m,{x:.47,z:.25});
+  g.shots.push({x:-.21,y:g.mid(t),z:0,vx:35,vy:0,vz:0,kind:'round',life:2,dmg:10,splash:0,team:0,by,g:0});
+  g.fly_shots(1/60);
+  assert.equal(t.hp<t.max,!wall,'fast projectile vs cover');
+  const hp=t.hp;
+  g.splash(-.26,.16,0,1.65,20,by,0,null);
+  assert.equal(t.hp<hp,!wall,'blast vs covered vehicle');
+  assert.equal(m.hp<m.max,!wall,'blast vs covered soldier');
+}
+for(const wave of [false,true]){
+  const g=firingRange('ztz99a',['ajax'],5),m=g.men[0];
+  g.splash(m.x,3,m.z,1,50,g.veh[0],0,null,wave);
+  assert.equal(m.hp,m.max,'airburst above a squad');
+  g.splash(m.x,.08,m.z,1,50,g.veh[0],0,null,wave);
+  assert(!m.alive,'ground explosion at point blank');
+}
+{
+  const g=firingRange('ztz99a',['abrams']),[by,t]=g.veh;
+  const loss=(dx,dz)=>{t.hp=t.max;g.damage(t,30,by,dx,dz,'shell');return t.max-t.hp;};
+  assert(loss(1,0)<loss(0,1)&&loss(0,1)<loss(-1,0),'front, side and rear armour');
+}
+console.log('同帧掩体碰撞、隔墙爆炸、空爆高度与正侧后装甲通过');
+
+{
+  const g=firingRange('mshorad',['ajax','gj11']);
+  const u=g.veh[0], air=g.veh.find(v=>v.air), tank=g.veh.find(v=>v.type==='ajax');
+  Object.assign(tank,{x:1,z:1});air.x=4;
+  g.brain(u);
+  assert.equal(u.tgt,air,'AA covers the formation even with a closer vehicle');
+  assert(g.command(0,['a',tank.id,together([u.id])]));
+  g.brain(u);
+  assert.equal(u.tgt,tank,'explicit focus fire overrides automatic AA priority');
+  tank.z=0;tank.x=6;air.z=3;u.a=u.tur=0;
+  g.gunner(u,1/60);
+  assert(!u.beam,'outside the ground engagement envelope');
+  tank.z=3;air.z=0;air.x=6;u.tgt=air;
+  g.gunner(u,1/60);
+  assert(u.beam,'can engage an aircraft at the same distance');
+  g.beam(u,1/60);
+  assert(air.hp<air.max,'beam connected');
+  air.alive=false;g.beam(u,1/60);
+  assert.equal(u.beam,null,'beam off when target is gone');
+}
+{
+  const g=firingRange('krasukha',['gj11','heli']);
+  const jam=g.veh[0],drone=g.veh.find(v=>v.type==='gj11'),heli=g.veh.find(v=>v.type==='heli');
+  assert.equal(jam.T.gun.kind,'none');
+  drone.x=jam.x+jam.T.jam+.1;g.jams();
+  assert(!drone.blind,'outside interference radius');
+  drone.x=jam.x+jam.T.jam-.1;
+  g.shoot(drone,drone.T.gun,jam);
+  g.queue.shift().f();
+  g.jams();
+  assert(drone.blind>g.t&&!heli.blind,'interference only affects drones');
+  g.queue.shift().f();
+  assert.equal(g.shots.length,1,'no second guided release after losing lock');
+}
+for(const k of ['phl191','himars']){
+  const g=firingRange(k,['ajax','t90m']),[u,t,other]=g.veh;
+  const min=u.T.gun.standoff;
+  u.tgt=t;t.x=u.x+min-.1;other.x=u.x+8;
+  g.gunner(u,1/60);
+  assert.equal(g.queue.length,0,k+' minimum range');
+  g.brain(u);assert.equal(u.tgt,other,k+' prefer a valid firing solution');
+  g.gunner(u,1/60);
+  assert.equal(g.queue.length,u.T.gun.n);
+  u.tgt=t;g.queue.shift().f();
+  assert(g.shots[0].vx>0,k+' stays on its original salvo');
+  other.x=t.x;g.queue.shift().f();
+  assert.equal(g.shots.length,1,k+' cease fire inside the minimum range');
+}
+{
+  const g=firingRange('t90m'),[u,t]=g.veh;u.tgt=t;
+  g.gunner(u,1/60);
+  assert.deepEqual(g.shots.map(s=>s.kind),['missile']);
+  assert(u.cool>0 && u.cool2>u.cool && g.queue.length===0,'one tube, one reload');
+  u.cool=0;g.gunner(u,1/60);
+  assert.deepEqual(g.shots.map(s=>s.kind),['missile','shell']);
+}
+console.log('防空优先与手动集火、电子干扰、火箭炮最短射程及共用炮管通过');
+
+// In the Ardennes, two vehicles at the same junction must search
+// different sectors after the last visible opponent takes cover.
+{
+  const g=new SquadBattle(makeField('ardennes'),{seed:131,human:2,men:[0,0],
+    army:[['challenger','skyranger'],['ztz100']],strikes:0});
+  g.combing=[true,false];
+  const [a,b]=[0,1].map(()=>g.unseen(0,0,0,.5));
+  assert(Math.hypot(a[0]-b[0],a[1]-b[1])>=4,'spread out to search');
+}
+
+// Search the last exposed position once, even if the sniper has since moved.
+{
+  const g=new SquadBattle(makeField('cassino'),{seed:131,human:2,men:[0,0],
+    snipers:[0,1],army:[['challenger'],[]],strikes:0});
+  const m=g.men[0],{x,z}=m;
+  m.hid=false;
+  g.combs(1);
+  m.hid=true;
+  m.x+=10;
+  g.combs(1);
+  const p=g.unseen(0,0,0,.3);
+  assert(p && Math.hypot(p[0]-x,p[1]-z)<2,'search last exposed position');
+  assert.equal(m.lastSeen,null);
+}
+
 const keys=Object.keys(EQUIPMENT);
 assert(keys.length>=19);
 for(const k of keys){

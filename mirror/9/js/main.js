@@ -88,6 +88,9 @@ function stage(now) {
   ar.frameAll([[F.minx, F.minz], [F.maxx, F.minz], [F.minx, F.maxz], [F.maxx, F.maxz]].map(([x, z]) => new THREE.Vector3(x * .84, 0, z * .84).multiplyScalar(game.tank).applyMatrix4(M)), [Math.min(.46, (L - 40) / W), big ? .1 : .06, .02, .05], big ? [Math.PI / 2] : [.55], now);
 }
 const show = s => { state = s; document.body.dataset.state = s;
+  // The outgoing panel still fades for .3s. A second finger must reach
+  // the same canvas even if it lands over the old map card or army shop.
+  for (const panel of document.querySelectorAll('.ui:not(#hud)')) panel.inert = s === 'fight';
   if (s === 'fight') {
     orders.reset(ar?.virtual); overview.reset();
     toast(TOUCH ? '点选或框选部队，点地面移动，点敌人集火' : '左键选兵，右键移动或集火，Ctrl+数字编队', 'hint', 3300);
@@ -287,8 +290,16 @@ const orders = tacticalControls({
   cancelPower: () => aim(null), message: text => toast(text, 'order', 1700),
   look: units => overview.look(units), base: BASE
 });
-// Drag to select. Camera mode or Alt-drag rotates, pinch and middle drag pan.
-const NEARER = 1.35, grip = () => { const [a, b] = [...P.values()]; return b && { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; }, near = (e, k) => ar.grab(e.clientX / W, e.clientY / H, e.clientX / W, e.clientY / H, k, 22);
+// Left drag selects, right/Alt drag or camera mode orbits the table.
+// Keep the signed vector as well as the span so a twist can cross ±π.
+const NEARER = 1.35;
+function grip() {
+  const [a,b] = P.values();
+  if (!b) return null;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  return {x:(a.x + b.x)/2, y:(a.y + b.y)/2, dx, dy, d:Math.hypot(dx,dy) || 1};
+}
+const near = (e, k) => ar.grab(e.clientX / W, e.clientY / H, e.clientX / W, e.clientY / H, k, 22);
 const at = e => [e.clientX / W, e.clientY / H];
 canvas.addEventListener('pointerdown', e => { if (state === 'fight' && paused) return;
   canvas.setPointerCapture?.(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, shift:e.shiftKey, button:e.button, turn:e.altKey }); if (P.size >= 2) { if (mode === 'lasso') orders.restore(P.values().next().value); mode = 'pinch'; if (held) { held = game.lifted = null; game.sel.clear(); } lasso.classList.remove('on'); pin = grip(); return; } mode = null; if (ar?.virtual && (e.button === 1 || (e.button === 2 && state !== 'fight'))) { mode = 'move'; return; } if (state === 'place') { held = game.pickUnit(e.clientX, e.clientY, W, H, 46, game.me); if (held) { mode = 'carry'; const f = game.foot(held, W, H); held = { u: held, dx: f[0] - e.clientX, dy: f[1] - e.clientY, up: e.pointerType === 'mouse' ? 0 : 46 }; game.sel.clear(); mark(held.u); } return; } if (aiming) { const q = game.pickTable(...at(e)); if (aiming !== 'strike') { mode = 'point'; point(q); } else if (q) { mode = 'aim'; aim0 = q; setAim(q, q); } } });
@@ -296,7 +307,19 @@ let spot = null; function point(q) { spot = q && game.field.solid(q[0], q[1]) > 
 let aim0 = null, aimed = null; function setAim(a, b) { let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz); if (l < .5) { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(game.cam.quaternion), m = Math.hypot(f.x, f.z) || 1; dx = f.x / m; dz = f.z / m; aimed = { x: a[0], z: a[1], dx, dz }; } else aimed = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, dx: dx / l, dz: dz / l }; game.setAim(aimed); }
 canvas.addEventListener('pointermove', e => {
   const p = P.get(e.pointerId); if (!p) { if (state === 'fight' && e.pointerType === 'mouse' && !aiming) orders.hover(e.clientX, e.clientY); if (aiming && aiming !== 'strike' && e.pointerType === 'mouse') point(game.pickTable(...at(e))); return; } const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const far = Math.hypot(p.x - p.x0, p.y - p.y0) > 11;
-  if (mode === 'pinch') { const q = grip(); if (!ar?.virtual || !q || !pin) return; ar.grab(pin.x / W, pin.y / H, q.x / W, q.y / H, (pin.d / q.d) ** NEARER); pin = q; return; } if (mode === 'move') { if (ar?.virtual) ar.grab((p.x - dx) / W, (p.y - dy) / H, p.x / W, p.y / H); return; }
+  if (mode === 'pinch') {
+    const q = grip();
+    if (!ar?.virtual || !q || !pin) return;
+    // Near-coincident fingers give noisy angles. Leave the previous zoom
+    // gesture in place and re-anchor once fingers are separated.
+    if (Math.min(q.d, pin.d) >= 18) {
+      const twist = Math.atan2(pin.dy*q.dx - pin.dx*q.dy, pin.dx*q.dx + pin.dy*q.dy);
+      ar.grab(pin.x/W, pin.y/H, q.x/W, q.y/H, (pin.d/q.d)**NEARER, 45, twist);
+    }
+    pin = q;
+    return;
+  }
+  if (mode === 'move') { if (ar?.virtual) ar.grab((p.x - dx) / W, (p.y - dy) / H, p.x / W, p.y / H); return; }
   if (mode === 'carry') { const s = Math.min(1, Math.hypot(p.x - p.x0, p.y - p.y0) / 70); if (s > .06) game.carry(held.u, (p.x + held.dx) / W, (p.y + held.dy - held.up * s) / H); return; }
   if (mode === 'point') { point(game.pickTable(...at(e))); return; } if (mode === 'aim') { const q = game.pickTable(...at(e)); if (q) setAim(aim0, q); return; } if (!far && !mode) return;
   if (ar?.virtual && (state !== 'fight' || orders.camera || p.turn || p.button === 2)) {

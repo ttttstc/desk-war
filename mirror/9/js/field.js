@@ -12,7 +12,7 @@ export const PACE = [1, 1.18, .8, .5];
 // Playable scale in metres per tank length. The room, shadows and collision
 // mesh stay registered while the table gains room for two flanks.
 export const deskTank = new Map([
-  ['office', .056], ['dorm', .060], ['cook', .056], ['repair', .056], ['parcels', .0576]
+  ['office', .056], ['dorm', .060], ['cook', .056], ['repair', .055], ['parcels', .0576]
 ]);
 
 export class Field {

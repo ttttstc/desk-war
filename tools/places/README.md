@@ -8,7 +8,7 @@
 | 出租屋 | `dorm` | `kids` | `campaigns`（历史战役） |
 | 家常厨房 | `cook` | `kitchen` | `army`（军团对战） |
 | 维修台 | `repair` | `workshop` | `maps`（战场） |
-| 快递角 | `parcels` | `store` | `squad`（小队对战） |
+| 快递角 | `parcels` | `shelves` | `squad`（小队对战） |
 
 ## 环境
 
@@ -30,7 +30,7 @@ export LD_LIBRARY_PATH="$(python -c 'import site; print(site.getsitepackages()[0
 - `real.py`：按实物建模的包装和日用品，贴图来自 `art/`。**新物件加在这里。**
 - `brands.py`：基础物件和旧款日用品；`props.py`：无品牌的物件；`kit.py`：基础形体与材质（`lathe` 旋转体、`clear` 透明材质、`thin` 减面、`place` 摆放）。
 - `photos.py` → `cut.py` / `lift.py` → `packs.py`：下载实拍照片、抠出轮廓、展开校正成 `art/*.jpg`。`art/` 已提交，不加新包装就不用跑。
-- `household.py` 用于校正已授权的纸张、纸箱、喷罐和电池照片，原图及许可见 `art/CREDITS.md`。
+- `household.py` 用于校正已授权的纸张、纸箱、喷罐、电池和计算器照片，原图及许可见 `art/CREDITS.md`。
 - `studio.py` 用于单件出图，先与实拍并排对比再摆入场景。
 - `build.py`：光照、烘焙、打包；`poster.py` + `units.py` + `men.mjs` + `frames.py` + `grade.py`：海报。
 
@@ -41,15 +41,15 @@ export LD_LIBRARY_PATH="$(python -c 'import site; print(site.getsitepackages()[0
 3. 在 `real.py` 按实际尺寸建模，用 `python studio.py out.png 'coke();genki()' 2 1200 700 32` 检查，要像实物照片。
 4. 加进 `sets.py`，再按下节重烘那一张桌子。
 
-## 重烘一张桌子（以 `store` 为例，约十几分钟）
+## 重烘一张桌子（以 `shelves` 为例，约十几分钟）
 
 ```bash
-python build.py store old            # 只在换了房间或首次搭环境时需要：old、light、top 三步
-python build.py store light 1240 24
-python build.py store top
-python build.py store newlight 1240 24
-python build.py store bake 16
-python build.py store pack           # 写入 mirror/9/tables/parcels
+python build.py shelves old            # 只在换了房间或首次搭环境时需要：old、light、top 三步
+python build.py shelves light 1240 24
+python build.py shelves top
+python build.py shelves newlight 1240 24
+python build.py shelves bake 16
+python build.py shelves pack           # 写入 mirror/9/tables/parcels
 ```
 
 只改了物件时从 `newlight` 开始。烘焙完用 `army.html?t=parcels` 看：物件不能悬空，影子要对得上，透明瓶能看到后面，单位不能穿过物件。
