@@ -1,5 +1,6 @@
 // The fight itself, without any drawing: driving, collisions, tactics, weapons, air strikes. 1 unit = one main battle tank.
 // Heading a: forward = (cos a, sin a) in (x, z); three.js draws it with rotation.y = -a.
+import { addEquipment, EQUIPMENT, gunPort } from './arsenal.js';
 import * as SM from './same.js'; import { fly } from './flight.js'; import { copter } from './copter.js';
 
 export const rng = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -42,6 +43,7 @@ export const TYPES = {
   // the drone operator's one drone
   fpv: { name: 'FPV drone', cost: 0, air: 1, size: .34, wide: .9, hp: 2.6, speed: 4.4, turn: 7, alt0: 1.25, range: [0, 40], soft: 1, ram: 1, gun: { kind: 'ram', dmg: 165, splash: .7, area: 22 } },
 };
+addEquipment(TYPES);
 export const FIRE = { r: .56, life: 7, dps: 17, tick: .25, most: 48, mist: .52 };      // mist: so long after the rocket the cloud catches fire, and only then it does harm; a burning patch of ground: who stands in it is hurt, whoever's side he is on
 export const PERKS = ['strike', 'orbital', 'barrage', 'shield'];
 export const bonus = r => r > 5 ? .1 : .01 * r;            // what a rank adds to a unit, to its armour and to the harm it does; the sixth is the hero
@@ -100,7 +102,7 @@ export class Battle {
     this.crowd = new Float32Array(field.nx * field.nz); this.ways = [this.crowd, this.crowd]; this.paths = [null, null]; this._v = []; this._m = [];
     const [A, B] = army || armies(this.rand, count, drones); this.army = [A, B];
     const spots = field.spawns(count, viewer);
-    const order = t => ({ heavy: 1, segol: 0, laser: 1, centauro: 0, flak: 2, rocket: 3, mech: 0, plasma: 1, pickup: 2, biker: 2, mlrs: 4, rail: 3, jammer: 4 }[t] ?? 4);
+    const order = t => ({ heavy: 1, segol: 0, laser: 1, centauro: 0, flak: 2, rocket: 3, mech: 0, plasma: 1, pickup: 2, biker: 2, mlrs: 4, rail: 3, jammer: 4 }[EQUIPMENT[t]?.base || t] ?? 4);
     [A, B].forEach((arm, team) => {
       const other = spots[1 - team], me = spots[team], c = s => s.reduce((a, q) => [a[0] + q[0] / s.length, a[1] + q[1] / s.length], [0, 0]), [ox, oz] = c(other), [mx, mz] = c(me);
       const a0 = SM.atan2(oz - mz, ox - mx);
@@ -124,6 +126,31 @@ export class Battle {
   alive(team) { return this.units.filter(u => u.alive && u.team === team); }
   counts() { return [0, 1].map(t => { let g = 0, a = 0; for (const u of this.units) if (u.alive && u.team === t) u.air ? a++ : g++; return { ground: g, air: a }; }); }
 
+  updateCover(rows) {
+    const f = this.f;
+    if (!f.setCover(rows)) return false;
+    for (const u of this.units) {
+      if (!u.alive || u.air) continue;
+      u.goal = u.path = null; u.think = u.busy = u.pi = 0;
+      if (u.man) {
+        u.own = u.slot = u.hide = null;
+        u.q.path = []; u.q.think = u.q.late = u.q.until = 0; u.q.st = 'wait';
+      }
+      // If a physical object was lowered onto a unit, move to its nearest
+      // free edge. Other pieces keep their positions and their last orders.
+      const p = f.idx(u.x,u.z);
+      if (p < 0 || f.h[p] <= f.baseHeight[p]) continue;
+      const r = u.man ? .16 : this.girth(u.r);
+      const spot = f.nearestOpen(u.x,u.z,r) || f.nearBerth(u.x,u.z,r);
+      if (spot) {
+        [u.x,u.z] = spot; u.y = u.man ? f.foot(...spot) : f.ground(...spot);
+        u.v = u.vx = u.vz = 0;
+      }
+    }
+    this.emit('cover', { rows });
+    return true;
+  }
+
   // ---- orders from the player ----
   orderMove(ids, x, z) {
     const L = this.units.filter(u => u.alive && ids.includes(u.id)); const n = L.length; if (!n) return false;
@@ -132,11 +159,12 @@ export class Battle {
     L.forEach((u, i) => {
       const row = i / cols | 0, inRow = Math.min(cols, n - row * cols), s = (i % cols - (inRow - 1) / 2) * 1.15, d = -row * 1.35;
       const gx = x + SM.cos(a) * d - SM.sin(a) * s, gz = z + SM.sin(a) * d + SM.cos(a) * s;
-      u.order = { kind: 'move', x: gx, z: gz, t: this.t }; u.goal = null; u.path = null; u.think = i * .03; u.hold = 0;
+      const dest = u.air ? null : this.f.nearestOpen(gx, gz, this.girth(u.r), 2);
+      u.order = { kind: 'move', x: dest?.[0] ?? gx, z: dest?.[1] ?? gz, t: this.t }; u.goal = null; u.path = null; u.think = i * .03; u.hold = 0;
     });
     return true;
   }
-  orderAttack(ids, target) { for (const u of this.units) if (u.alive && ids.includes(u.id) && this.able(u, target)) { u.order = { kind: 'attack', target, t: this.t }; u.tgt = this.canHit(u, target) ? target : u.tgt; u.think = 0; u.hold = 0; u.busy = 0; } }
+  orderAttack(ids, target) { for (const u of this.units) if (u.alive && ids.includes(u.id) && this.able(u, target)) { u.order = { kind: 'attack', target, t: this.t }; u.tgt = this.canHit(u, target) ? target : null; u.path = u.goal = null; u.think = 0; u.hold = 0; u.busy = 0; } }
   /** can this unit do the enemy any harm: with its gun, or with the machine gun on the roof */
   able(u, e) { return this.canHit(u, e) && !(u.T.ram && e.air) || (!u.air || !!u.T.copter) && !u.T.noAA && !u.T.ram && (e.air || !!e.T.soft); }
   /** whom the player told it to attack, and nobody else until he is gone. A squad is one enemy: when its man falls, the nearest of the others */
@@ -149,6 +177,7 @@ export class Battle {
       It may come from anybody: only known kinds, places on the table and his own units count */
   command(team, c) {
     if (!Array.isArray(c)) return false; const b = this.f.bounds, X = v => clamp(short(v), b.minx - 2, b.maxx + 2), Z = v => clamp(short(v), b.minz - 2, b.maxz + 2), own = L => { const S = new Set(apart(L)); return this.units.filter(u => u.alive && u.team === team && S.has(u.id)).map(u => u.id); };
+    if (c[0] === 'cover') return team === 0 && this.updateCover(c[1]);
     if (c[0] === 'm') return this.orderMove(own(c[3]), X(c[1]), Z(c[2])); if (c[0] === 'p') return PERKS.includes(c[1]) && this.perk(team, c[1], X(c[2]), Z(c[3]), c[4] == null ? 1 : short(c[4]), c[5] == null ? 0 : short(c[5]));
     if (c[0] === 'a') { const e = this.units.find(e => e.alive && e.team !== team && e.id === c[1]); if (e) this.orderAttack(own(c[2]), e); return !!e; } return false;
   }
@@ -185,7 +214,7 @@ export class Battle {
   /** from where the vehicle stands, or from another place; rockets are tested along their arc */
   warded(u, e, x = u.x, z = u.z) {
     if (!this.shields.length || u.air) return false; const g = x === u.x && z === u.z ? u.y : this.f.ground(x, z), y = g + this.eye(u) - u.y; if (u.T.rod) return !this.lobbed(u, e, x, z); if (u.T.gun.kind !== 'rocket') return this.shut(u.team, x, y, z, e);
-    const dx = e.x - x, dz = e.z - z, T = this.arc(x, y, z, e.x, e.z, .75 + SM.hypot(dx, dz) * .1), vy = -y / T + 2.6 * T; let X = x, Y = y, Z = z; for (let i = 1; i < 11; i++) { const t = i / 10 * T, a = x + dx * i / 10, b = y + vy * t - 2.6 * t * t, c = z + dz * i / 10; if (this.wall(u.team, X, Y, Z, a, b, c)) return true; X = a; Y = b; Z = c; } return false;
+    const dx = e.x - x, dz = e.z - z, T = this.arc(x, y, z, e.x, e.z, .75 + SM.hypot(dx, dz) * .1), vy = (this.rocketHeight(e.x,e.z) - y) / T + 2.6 * T; let X = x, Y = y, Z = z; for (let i = 1; i < 11; i++) { const t = i / 10 * T, a = x + dx * i / 10, b = y + vy * t - 2.6 * t * t, c = z + dz * i / 10; if (this.wall(u.team, X, Y, Z, a, b, c)) return true; X = a; Y = b; Z = c; } return false;
   }
   /** vehicles do not drive through it from the front: they are pushed along it */
   halt(u, x, z) {
@@ -294,7 +323,7 @@ export class Battle {
   }
   /** it goes where most of its own are, a little behind them, out of sight, and away from the next jammer */
   escort(u, E) {
-    if (u.order?.kind === 'move') { if (!u.path && !u.goal) this.go(u, u.order.x, u.order.z); if (SM.hypot(u.order.x - u.x, u.order.z - u.z) < .7 || !u.path && u.goal || this.t - u.order.t > 25) { u.hold = this.t + 9; u.order = null; u.path = null; u.goal = null; } return; }
+    if (u.order?.kind === 'move') { if (!u.path && !u.goal) this.go(u, u.order.x, u.order.z); if (SM.hypot(u.order.x - u.x, u.order.z - u.z) < .7 || !u.path && u.goal || this.t - u.order.t > (this.f.surface.campaign ? 110 : 25)) { u.hold = this.t + 9; u.order = null; u.path = null; u.goal = null; } return; }
     if (u.path && this.t < (u.busy || 0) || this.t < u.hold) return; const w = q => q.man ? .2 : q.T.jam ? 0 : q.T.cost / 10; let x = 0, z = 0, W = 0, ex = 0, ez = 0; for (const q of this.units) if (q.alive && q.team === u.team && !q.air && !q.T.ram && q !== u) { const k = w(q); x += q.x * k; z += q.z * k; W += k; } for (const e of E) { ex += e.x / E.length; ez += e.z / E.length; }
     const f = this.f, foe = E.filter(e => !e.air).sort((a, b) => SM.hypot(a.x - u.x, a.z - u.z) - SM.hypot(b.x - u.x, b.z - u.z)).slice(0, 6); if (W) { x /= W; z /= W; } else { x = u.x; z = u.z; } const l = SM.hypot(x - ex, z - ez) || 1, k = W ? 1.1 : 3; x += (x - ex) / l * k; z += (z - ez) / l * k;
     const seen = (X, Z) => { let n = 0; const y = f.ground(X, Z) + .3; for (const e of foe) if (SM.hypot(e.x - X, e.z - Z) < 11 && f.see(e.x, this.eye(e), e.z, X, y, Z)) n++; return n; }, others = this.veh.filter(q => q !== u && q.alive && q.T.jam && q.team === u.team); if (SM.hypot(x - u.x, z - u.z) < 1.5 && !seen(u.x, u.z) && !others.some(q => SM.hypot(q.x - u.x, q.z - u.z) < 2.5)) { u.path = null; return; }
@@ -330,7 +359,7 @@ export class Battle {
   /** aircraft search as well: over one place after the other */
   scout(u) { u.tgt = null; if (u.order && !(u.order.auto && this.t - u.order.t > (u.T.plane ? 5 : 7))) return; const p = this.unseen(u.team, u.x, u.z, .05); if (p) { u.order = { kind: 'move', x: p[0], z: p[1], t: this.t, auto: 1 }; u.hold = 0; } }
   comb(u) {
-    u.tgt = null; if (u.order?.kind === 'move') { if (!u.path && !u.goal) this.go(u, u.order.x, u.order.z); if (SM.hypot(u.order.x - u.x, u.order.z - u.z) < .7 || !u.path && u.goal || this.t - u.order.t > 25) { u.hold = this.t + 7; u.order = null; u.path = null; u.goal = null; } return; }
+    u.tgt = null; if (u.order?.kind === 'move') { if (!u.path && !u.goal) this.go(u, u.order.x, u.order.z); if (SM.hypot(u.order.x - u.x, u.order.z - u.z) < .7 || !u.path && u.goal || this.t - u.order.t > (this.f.surface.campaign ? 110 : 25)) { u.hold = this.t + 7; u.order = null; u.path = null; u.goal = null; } return; }
     if (u.path && this.t < (u.busy || 0) || this.t < u.hold) return; const p = this.unseen(u.team, u.x, u.z, Math.min(u.r + .06, .55)); if (p) this.go(u, p[0], p[1]); u.busy = this.t + 6;
   }
   /** 0 to 1: how long nobody has hurt anybody. A fight that has gone quiet is brought to an end: everybody goes for the enemy */
@@ -358,7 +387,7 @@ export class Battle {
     // movement
     if (u.order?.kind === 'move') {
       if (!u.path && !u.goal) this.go(u, u.order.x, u.order.z);
-      if (SM.hypot(u.order.x - u.x, u.order.z - u.z) < .7 || (!u.path && u.goal) || this.t - u.order.t > 25) { u.hold = this.t + 7; u.order = null; u.path = null; u.goal = null; }
+      if (SM.hypot(u.order.x - u.x, u.order.z - u.z) < .7 || (!u.path && u.goal) || this.t - u.order.t > (this.f.surface.campaign ? 110 : 25)) { u.hold = this.t + 7; u.order = null; u.path = null; u.goal = null; }
       return;
     }
     if (ot && !aim) { if (SM.hypot(ot.x - u.x, ot.z - u.z) < (ot.hid ? .8 : MGS[u.T.roof || 'light'].range * .7)) u.path = null; else if (!u.path || this.t > (u.busy || 0)) { this.go(u, ot.x, ot.z); u.busy = this.t + 1.5; } return; }      // only its roof gun reaches him: it follows him
@@ -431,7 +460,7 @@ export class Battle {
   /** the biker and the small drone: the most valuable enemy, not the one a mate is already after */
   hunt(u, E) {
     const o = this.marked(u); if (o && !o.air) u.tgt = o; else if (!u.tgt?.alive || this.rand() < .15) { let b = null, bs = 1e9; for (const e of E) { if (e.air) continue; const d = SM.hypot(e.x - u.x, e.z - u.z), mates = this.veh.reduce((n, q) => n + (q !== u && q.alive && q.T.ram && q.tgt === e ? 1 : 0), 0), s = d * .55 - (e.man ? 0 : 3 + e.T.cost * .75) + mates * 6 - (e === u.tgt ? 2 : 0); if (s < bs) { bs = s; b = e; } } u.tgt = b; }
-    if (u.air) return; u.think = .22; if (u.order?.kind === 'move') { if (!u.path && !u.goal) this.go(u, u.order.x, u.order.z); if (SM.hypot(u.order.x - u.x, u.order.z - u.z) < .7 || this.t - u.order.t > 20) { u.order = null; u.hold = this.t + 5; u.path = null; u.goal = null; } return; }
+    if (u.air) return; u.think = .22; if (u.order?.kind === 'move') { if (!u.path && !u.goal) this.go(u, u.order.x, u.order.z); if (SM.hypot(u.order.x - u.x, u.order.z - u.z) < .7 || this.t - u.order.t > (this.f.surface.campaign ? 95 : 20)) { u.order = null; u.hold = this.t + 5; u.path = null; u.goal = null; } return; }
     const t = u.tgt; if (!t || this.t < u.hold) return; const d = SM.hypot(t.x - u.x, t.z - u.z), T = d / u.T.speed * .8, x = t.x + (t.man ? t.vx : SM.cos(t.a) * t.v) * T, z = t.z + (t.man ? t.vz : SM.sin(t.a) * t.v) * T; if (d < 3 && this.f.clear(u.x, u.z, t.x, t.z, .02, this.paths[u.team])) { u.path = [[x, z]]; u.pi = 0; } else if (!u.path || this.t > (u.busy || 0)) { this.go(u, x, z); u.busy = this.t + .9; }
   }
   /** close enough: he goes off */
@@ -494,6 +523,7 @@ export class Battle {
     } else if (u.tgt) {                                                  // turn the thick front plate to the enemy
       const e = wrap(SM.atan2(u.tgt.z - u.z, u.tgt.x - u.x) - u.a); if (Math.abs(e) > (T.fix ? T.fix * .5 : .3)) wantW = clamp(e * 1.4, -T.turn * .5, T.turn * .5);
     }
+    if (this.f.roads?.[this.f.idx(u.x,u.z)]) wantV *= 1.16;
     const acc = 2.4 / Math.sqrt(T.mass); u.v += clamp(wantV - u.v, -acc * 1.8 * dt, acc * dt); u.w += clamp(wantW - u.w, -9 * dt, 9 * dt);
     u.acc = (u.v - (u.pv || 0)) / dt; u.pv = u.v;
     u.a = wrap(u.a + u.w * dt);
@@ -566,7 +596,14 @@ export class Battle {
   }
 
   // ---- weapons ----
-  muzzle(u, side = 0) {                                                    // approximate; the renderer uses the true barrel tip
+  muzzle(u, side = 0, k = 0, missile = false) {
+    if (u.T.mount) {
+      const [tx,gx,y] = u.T.mount, [x,h,z] = gunPort(u.type,k,missile);
+      const a=u.a+u.tur, pitch=u.gp, l=gx+x*SM.cos(pitch)-h*SM.sin(pitch);
+      return [u.x+tx*SM.cos(u.a)+l*SM.cos(a)-z*SM.sin(a),
+        u.y+y+x*SM.sin(pitch)+h*SM.cos(pitch),
+        u.z+tx*SM.sin(u.a)+l*SM.sin(a)+z*SM.cos(a)];
+    }
     if (u.T.plane && !side) { const a = u.a + u.tur, l = .95 * SM.cos(u.gp); return [u.x + SM.cos(a) * l, u.y - .02 + SM.sin(u.gp) * .95, u.z + SM.sin(a) * l]; }
     if (u.T.rod) { const [px, py, len] = u.T.rod, b = u.a + u.tur, l = SM.cos(u.gp) * len; return [u.x + SM.cos(u.a) * px + SM.cos(b) * l, u.y + py + SM.sin(u.gp) * len, u.z + SM.sin(u.a) * px + SM.sin(b) * l]; }
     const a = u.a + u.tur, h = u.T.plane ? -.1 : u.air ? -.1 * u.T.size : u.T.walk ? u.T.high * .72 : .34 * u.T.size, l = u.air ? .42 * u.T.size : u.T.walk ? .3 : .62 * u.T.size;
@@ -576,7 +613,7 @@ export class Battle {
     const T = u.T, g = T.gun; u.cool -= dt; u.cool2 -= dt; if (T.copter) return; const t = (u.blind || 0) > this.t ? null : u.tgt;
     if (T.plane) {                                                          // the gun is the nose: flight.js says when it is on the target
       u.tur = 0; u.gp = u.g ?? 0; const m = u.mark; if (this.over || !m?.alive) return; if (u.aim && u.cool <= 0) this.shoot(u, g, m);
-      if ((u.leg === 'dive' || u.leg === 'hunt') && u.aim && u.cool2 <= 0 && u.racks > 0) { u.cool2 = T.alt.reload * (.8 + this.rand() * .5); u.racks -= T.alt.n; for (let k = 0; k < T.alt.n; k++) this.queue.push({ t: k * T.alt.gap, f: () => u.alive && this.missile(u, T.alt, m, k % 2 ? .22 : -.22) }); } return;
+      if ((u.leg === 'dive' || u.leg === 'hunt') && u.aim && u.cool2 <= 0 && u.racks > 0) { u.cool2 = T.alt.reload * (.8 + this.rand() * .5); u.racks -= T.alt.n; for (let k = 0; k < T.alt.n; k++) this.queue.push({ t: k * T.alt.gap, f: () => u.alive && this.missile(u, T.alt, m, k % 2 ? .22 : -.22, k) }); } return;
     }
     if (u.beam) { this.beam(u, dt); } if (u.charge) this.charging(u, dt);
     let want = 0, wp = 0, ok = false;
@@ -592,7 +629,7 @@ export class Battle {
     else { const e = wrap(want - u.tur), sl = T.slew * (u.beam ? t?.man ? 1.5 : .35 : u.charge ? u.charge.t < .3 ? .04 : .5 : 1), SL = g.kind === 'lob' ? 1.7 : 1.1; u.tur = wrap(u.tur + clamp(e * 7, -sl, sl) * dt); if (T.fix) u.tur = clamp(u.tur, -T.fix, T.fix); u.gp += clamp((clamp(wp, -.3, T.rod ? 1.45 : .62) - u.gp) * 5, -SL, SL) * dt; }
     if (this.over || !ok || Math.abs(wrap(want - u.tur)) > (u.air ? .3 : .05)) return;
     if (u.charge || g.kind === 'rail' && (Math.abs(u.v) > .25 || u.cool <= 0 && this.inLine(u, t.x, t.z)[1])) return; if (u.cool <= 0 && !u.beam) this.shoot(u, g, t);
-    if (T.alt && u.cool2 <= 0 && t && SM.hypot(t.x - u.x, t.z - u.z) > 2.5) { u.cool2 = T.alt.reload * (.8 + this.rand() * .5); for (let k = 0; k < T.alt.n; k++) this.queue.push({ t: k * T.alt.gap, f: () => u.alive && this.missile(u, T.alt, u.tgt || t, k % 2 ? .22 : -.22) }); }
+    if (T.alt && u.cool2 <= 0 && t && SM.hypot(t.x - u.x, t.z - u.z) > 2.5) { u.cool2 = T.alt.reload * (.8 + this.rand() * .5); for (let k = 0; k < T.alt.n; k++) this.queue.push({ t: k * T.alt.gap, f: () => u.alive && this.missile(u, T.alt, u.tgt || t, k % 2 ? .22 : -.22, k) }); }
   }
   // where the roof gun sits: the drawing puts the real spot into T.mg (from the middle of the turret ring)
   mount(u) { const q = u.T.perch, m = u.T.mg || (q ? [0, q[1], 0, q[0], q[2]] : [0, .5, 0, 0, 0]), a = u.a, b = u.a + u.tur; return [u.x + SM.cos(a) * m[3] - SM.sin(a) * m[4] + SM.cos(b) * m[0] - SM.sin(b) * m[2], u.y + m[1], u.z + SM.sin(a) * m[3] + SM.cos(a) * m[4] + SM.sin(b) * m[0] + SM.cos(b) * m[2]]; }
@@ -628,9 +665,9 @@ export class Battle {
       u.vp += kick * SM.cos(u.tur); u.vr += kick * .6 * SM.sin(u.tur); u.vx -= SM.cos(a) * .22 * kick; u.vz -= SM.sin(a) * .22 * kick; u.recoil = 1; this.emit('fire', { u, g, a, p });
     } else if (g.kind === 'round') {
       this.emit('burst', { u, g }); for (let k = 0; k < g.n; k++) this.queue.push({ t: (g.spin || 0) + k * g.gap, f: () => {
-        if (!u.alive || g.nose && u.leg !== 'dive' && u.leg !== 'duel' && u.leg !== 'hunt') return; const side = g.hv ? 0 : (k % 2 ? 1 : -1) * (u.air ? .06 : .2) * u.T.size, [x, y, z] = this.muzzle(u, side); const q = u.tgt; let a = u.a + u.tur + spread(), p = u.gp + spread(); if (q && !g.nose) p = SM.atan2(this.mid(q) - y, SM.hypot(q.x - x, q.z - z)) + spread();
-        const m = g.mini ? q?.air && q : (u.leg === 'hunt' || u.leg === 'duel') && u.mark; if (m?.alive) { const tl = SM.hypot(m.x - x, m.z - z) / g.v, X = m.x + (m.vx || 0) * tl - x, Z = m.z + (m.vz || 0) * tl - z; a += clamp(wrap(SM.atan2(Z, X) - a), -.09, .09); p += clamp(SM.atan2(this.mid(m) - y, SM.hypot(X, Z)) - p, -.09, .09); }   // in the air the gun follows its target a little
-        this.shots.push({ id: ++this.uid, kind: 'round', x, y, z, vx: SM.cos(a) * SM.cos(p) * g.v, vy: SM.sin(p) * g.v, vz: SM.sin(a) * SM.cos(p) * g.v, g: 0, dmg: g.dmg, hv: g.hv, mini: g.mini, air: g.air || 1, plane: g.plane, splash: 0, team: u.team, by: u, life: .9 }); u.recoil = .5; this.emit('round', { u, g, a, p, side });
+        if (!u.alive || g.nose && u.leg !== 'dive' && u.leg !== 'duel' && u.leg !== 'hunt') return; const side = g.hv ? 0 : (k % 2 ? 1 : -1) * (u.air ? .06 : .2) * u.T.size, [x, y, z] = this.muzzle(u, side, k); const q = u.tgt; let a = u.a + u.tur + spread(), p = u.gp + spread(); if (q && !g.nose) p = SM.atan2(this.mid(q) - y, SM.hypot(q.x - x, q.z - z)) + spread();
+        const m = g.mini || u.T.aa ? q?.air && q : (u.leg === 'hunt' || u.leg === 'duel') && u.mark; if (m?.alive) { const tl = SM.hypot(m.x - x, m.z - z) / g.v, X = m.x + (m.vx || 0) * tl - x, Z = m.z + (m.vz || 0) * tl - z; a += clamp(wrap(SM.atan2(Z, X) - a), -.09, .09); p += clamp(SM.atan2(this.mid(m) - y, SM.hypot(X, Z)) - p, -.09, .09); }   // in the air the gun follows its target a little
+        this.shots.push({ id: ++this.uid, kind: 'round', x, y, z, vx: SM.cos(a) * SM.cos(p) * g.v, vy: SM.sin(p) * g.v, vz: SM.sin(a) * SM.cos(p) * g.v, g: 0, dmg: g.dmg, hv: g.hv, mini: g.mini, air: g.air || 1, plane: g.plane, splash: 0, team: u.team, by: u, life: .9 }); u.recoil = .5; this.emit('round', { u, g, a, p, side, k });
       } });
     } else if (g.kind === 'lob') {
       const [x, y, z] = this.muzzle(u), d0 = SM.hypot(t.x - x, t.z - z), [H, T] = this.high(g, d0), go = t.man ? 0 : (t.v || 0) * T * .75, p = this.reach(u.team, x, y, z, [t.x + (t.man ? t.vx * T * .5 : SM.cos(t.a) * go), t.z + (t.man ? t.vz * T * .5 : SM.sin(t.a) * go)], g.wide + d0 * .045, H, T, STEEP); if (!p) { u.cool = .5; u.laid = null; u.fired = 9; return; } u.fired = (u.fired || 0) + 1;      // no way from here: it looks for another place
@@ -643,10 +680,10 @@ export class Battle {
       } });
     } else if (g.kind === 'rocket') {
       for (let k = 0; k < g.n; k++) this.queue.push({ t: k * g.gap, f: () => {
-        const q = u.tgt && u.tgt.alive ? u.tgt : t; if (!u.alive) return; const [x, y, z] = this.muzzle(u, ((k % 3) - 1) * .12), W = g.wide || 1.4, go = q.air || q.man ? 0 : q.v * (.75 + SM.hypot(q.x - x, q.z - z) * .1), sx = q.x + (r() - .5) * W + (q.vx || 0) + SM.cos(q.a) * go, sz = q.z + (r() - .5) * W + SM.sin(q.a) * go, d = SM.hypot(sx - x, sz - z), T = this.arc(x, y, z, sx, sz, .75 + d * .1);   // a high arc over the mug
-        this.shots.push({ id: ++this.uid, kind: 'rocket', x, y, z, vx: (sx - x) / T, vz: (sz - z) / T, vy: (0 - y) / T + .5 * 5.2 * T, g: 5.2, dmg: g.dmg, splash: g.splash, team: u.team, by: u, life: 5 }); u.vp += .5; u.recoil = .6; this.emit('launch', { u, x, y, z, k });
+        const q = u.tgt && u.tgt.alive ? u.tgt : t; if (!u.alive) return; const [x, y, z] = this.muzzle(u, ((k % 3) - 1) * .12, k), W = g.wide || 1.4, go = q.air || q.man ? 0 : q.v * (.75 + SM.hypot(q.x - x, q.z - z) * .1), sx = q.x + (r() - .5) * W + (q.vx || 0) + SM.cos(q.a) * go, sz = q.z + (r() - .5) * W + SM.sin(q.a) * go, d = SM.hypot(sx - x, sz - z), T = this.arc(x, y, z, sx, sz, .75 + d * .1);   // a high arc over the mug
+        this.shots.push({ id: ++this.uid, kind: 'rocket', x, y, z, vx: (sx - x) / T, vz: (sz - z) / T, vy: (this.rocketHeight(sx,sz) - y) / T + .5 * 5.2 * T, g: 5.2, dmg: g.dmg, splash: g.splash, team: u.team, by: u, life: 5 }); u.vp += .5; u.recoil = .6; this.emit('launch', { u, x, y, z, k });
       } });
-    } else if (g.kind === 'missile') { for (let k = 0; k < g.n; k++) this.queue.push({ t: k * g.gap, f: () => u.alive && this.missile(u, g, u.tgt || t, k % 2 ? .3 : -.3) }); }
+    } else if (g.kind === 'missile') { for (let k = 0; k < g.n; k++) this.queue.push({ t: k * g.gap, f: () => u.alive && this.missile(u, g, u.tgt || t, k % 2 ? .3 : -.3, k) }); }
     else if (g.kind === 'plasma') {
       const [x, y, z] = this.muzzle(u), d0 = SM.hypot(t.x - x, t.z - z), T = d0 / g.v, k = Math.min(1, 2.2 / Math.max(T, .1)), X = t.x + (t.man ? t.vx : SM.cos(t.a) * t.v) * T * k, Z = t.z + (t.man ? t.vz : SM.sin(t.a) * t.v) * T * k, Y = this.mid(t) + .06, L = SM.hypot(X - x, Y - y, Z - z) || 1;
       this.shots.push({ id: ++this.uid, kind: 'plasma', x, y, z, vx: (X - x) / L * g.v, vy: (Y - y) / L * g.v, vz: (Z - z) / L * g.v, g: 0, dmg: g.dmg, splash: g.splash, area: g.area, team: u.team, by: u, life: L / g.v + .08, age: 0 }); u.vp += kick * .7 * SM.cos(u.tur); u.recoil = 1; this.emit('plasma', { u });
@@ -660,9 +697,9 @@ export class Battle {
     }
     else if (g.kind === 'beam') { u.beam = { t: g.time, T: g.time, tgt: t, B: null }; this.emit('beam', { u, time: g.time }); }
   }
-  missile(u, g, t, side) {
-    if (!t) return; const [x, y, z] = this.muzzle(u, side * u.T.size * .6), a = u.a + u.tur + side * .5, cv = u.T.plane ? 1 : .5;
-    this.shots.push({ id: ++this.uid, kind: 'missile', x, y, z, vx: SM.cos(a) * g.v * cv, vy: u.air ? -.2 : u.T.aa ? 1.2 : 2.2, vz: SM.sin(a) * g.v * cv, g: 0, v: g.v, air: g.air || 1, tgt: t, tx: t.x, tz: t.z, dmg: g.dmg, splash: g.splash, team: u.team, by: u, life: 4.5, age: 0 }); this.emit('launch', { u, x, y, z, missile: 1 });
+  missile(u, g, t, side, k = 0) {
+    if (!t) return; const [x, y, z] = this.muzzle(u, side * u.T.size * .6, k, true), a = u.a + u.tur + side * .5, cv = u.T.plane ? 1 : .5;
+    this.shots.push({ id: ++this.uid, kind: 'missile', x, y, z, vx: SM.cos(a) * g.v * cv, vy: u.air ? -.2 : u.T.aa ? 1.2 : 2.2, vz: SM.sin(a) * g.v * cv, g: 0, v: g.v, air: g.air || 1, tgt: t, tx: t.x, tz: t.z, dmg: g.dmg, splash: g.splash, team: u.team, by: u, life: 4.5, age: 0 }); this.emit('launch', { u, x, y, z, missile: 1, k, side });
   }
   /** the plane throws burning flares behind it, the walking robot all round from its shoulders: most of the missiles that come for it go after them */
   decoy(u) {
@@ -712,7 +749,8 @@ export class Battle {
     if (!e.air) { const b = e.T.boom; this.f.block(e.x, e.z, .5 * e.T.size); this.queue.push({ t: .05, f: () => this.splash(e.x, e.y + .1, e.z, b ? b.r : .95 * e.T.size, b ? b.dmg : 11, null, e.team, e, b?.big) }); if (b?.big) for (let i = 0; i < 6; i++) this.queue.push({ t: .25 + i * .07, f: () => { const a = i * 1.05 + this.rand(), q = .25 + this.rand() * .95; this.ignite(e.x + SM.cos(a) * q, e.z + SM.sin(a) * q, null, e.team, e.zone ||= { x: e.x, z: e.z, r: 0, t: 0 }, 6); } }); }
   }
   /** how long a rocket has to fly to come over everything between here and there: as low as it can */
-  arc(x, y, z, X, Z, T) { for (const k of [1, 1.25, 1.55, 1.9]) { const t = T * k, vy = -y / t + 2.6 * t; let free = true; for (let i = 1; i < 14 && free; i++) { const q = i / 14, s = q * t; free = this.f.solid(x + (X - x) * q, z + (Z - z) * q) + .08 < y + vy * s - 2.6 * s * s; } if (free) return t; } return T; }
+  rocketHeight(x,z) { return this.f.surface.campaign ? this.f.ground(x,z) : 0; }
+  arc(x, y, z, X, Z, T) { const Y=this.rocketHeight(X,Z); for (const k of [1, 1.25, 1.55, 1.9]) { const t = T * k, vy = (Y - y) / t + 2.6 * t; let free = true; for (let i = 1; i < 14 && free; i++) { const q = i / 14, s = q * t; free = this.f.solid(x + (X - x) * q, z + (Z - z) * q) + .08 < y + vy * s - 2.6 * s * s; } if (free) return t; } return T; }
   splash(x, y, z, R, dmg, by, team, skip, even) {
     const W = this.shields.length && !by?.air && !by?.arty && by?.bombs == null;       // a blast on one side of an enemy wall of light does nothing on the other
     for (const e of this.units) { if (!e.alive || e === skip) continue; if (W && SM.hypot(e.x - x, e.z - z) < R * 3 + .5 && this.wall(team, x, y, z, e.x, this.mid(e), e.z)) continue; const dx = e.x - x, dz = e.z - z, dy = this.mid(e) - y, d = Math.max(0, SM.hypot(dx, dy, dz) - (e.T.hit || e.T.size * .3)); if (e.man) { even ? this.wave(e, x, z, R) : this.blast(e, x, y, z, R, dmg, by, team); continue; } if (d < R) this.damage(e, dmg * (1 - d / R) * (by && e.team === team ? .25 : 1), by, dx, dz, 'splash'); }

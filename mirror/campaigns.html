@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>历史战役 · 桌面战争</title>
+<link rel="stylesheet" href="desk.css">
+<link rel="stylesheet" href="campaigns.css">
+<script src="desk.js"></script>
+</head>
+<body class="atlas">
+<main>
+  <header>
+    <a id="back" href="./" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
+    <h1>历史战役</h1>
+    <span>第二次世界大战　/　陆战</span>
+    <small>战场为缩略地形，装备可自由搭配</small>
+  </header>
+  <nav id="list" aria-label="选择战役"></nav>
+  <article>
+    <div id="heading"><h2></h2><span id="region"></span></div>
+    <div id="preview"><figure id="map"></figure></div>
+    <footer>
+      <p id="brief"></p>
+      <div id="enter">
+        <a id="army" href="army.html">军团对战 <span>→</span></a>
+        <a id="squad" href="desk-battle/">小队对战 <span>→</span></a>
+      </div>
+    </footer>
+  </article>
+</main>
+<script type="module">
+import { layout, campaignById, CAMPAIGNS, WIDTH, DEPTH } from './9/js/campaigns.js';
+import { paint } from './9/js/cartography.js';
+const $=s=>document.querySelector(s), back=$('#back'), target=Desk.params.get('target');
+const mode=target==='army'||target==='squad'?target:'';
+const index=new Map();
+function choose(id, scroll=false){
+  const plan=layout(id);
+  const {title,year,region,sector,tip,labels}=plan;
+  $('h2').textContent=title;
+  $('#region').textContent=year+' · '+region+'　/　'+sector;
+  $('#brief').textContent=tip;
+  const drawing=paint(plan,44);
+  drawing.setAttribute('aria-label',title+'地形示意图');
+  const pins=labels.map(([x,z,name])=>{
+    const el=document.createElement('span');el.className='pin';el.textContent=name;
+    el.style.left=(100*x/WIDTH)+'%';el.style.top=(100*z/DEPTH)+'%';
+    if(x>WIDTH*.8)el.classList.add('left');
+    return el;
+  });
+  $('#map').replaceChildren(drawing,...pins);
+  for(const [key,b] of index)b.setAttribute('aria-pressed',key===id);
+  if(scroll)index.get(id).scrollIntoView({block:'nearest'});
+  $('#army').href=Desk.url('army.html',{battle:id});
+  $('#squad').href=Desk.url('desk-battle/',{battle:id});
+  const link=new URL(location.href);link.searchParams.set('battle',id);history.replaceState(null,'',link);
+}
+for(const m of CAMPAIGNS){
+  const button=document.createElement('button'), name=document.createElement('b'), meta=document.createElement('small');
+  name.textContent=m.title;meta.textContent=m.year+'　'+m.sector;
+  const thumb=paint(layout(m.id),8);
+  thumb.setAttribute('aria-hidden','true');
+  button.append(thumb,name,meta);button.dataset.battle=m.id;
+  button.onclick=()=>choose(m.id,true);index.set(m.id,button);$('#list').append(button);
+}
+if(mode){
+  const chosen=$('#'+mode);
+  back.href=Desk.url(mode==='squad'?'desk-battle/':'army.html',{battle:mode==='army'?campaignById(Desk.params.get('battle'))?.id:null});
+  $('#enter').replaceChildren(chosen);
+}
+choose(campaignById(Desk.params.get('battle'))?.id||CAMPAIGNS[0].id,true);
+</script>
+</body>
+</html>

@@ -713,7 +713,7 @@ document.documentElement.classList.toggle('touch',touchGame);
  <header><button id="nav" title="游戏菜单">
  <svg viewBox="0 0 48 48"><path d="M24 2 45 18 37 43 11 43 3 18Z M24 2 11 43 45 18H3L37 43Z M3 18 24 27 45 18M24 2V27L11 43M24 27 37 43"/></svg><span>菜单</span></button>
  <div id="settings">
- <a href="../maps.html?target=squad">我的战场</a><a href="../">切换玩法</a>
+ <a href="../campaigns.html?target=squad">历史战役</a><a href="../maps.html?target=squad">我的战场</a><a href="../">切换玩法</a>
  <button id="music" title="开关游戏声音" aria-label="游戏声音"><svg viewBox="0 0 32 32"><path d="M3 12H9L17 5V27L9 20H3Z M22 10Q28 16 22 22 M26 6Q36 16 26 26"/><path class="muted" d="M2 3 30 30"/></svg></button>
  <button id="quality" title="切换画质" aria-label="画质"><svg viewBox="0 0 32 32"><path d="M4 25V7 M12 28V4 M20 28V4 M28 25V7 M1 17H7 M9 12H15 M17 21H23 M25 13H31"/></svg></button>
  <button id="expand" title="全屏" aria-label="全屏"><svg viewBox="0 0 32 32"><path d="M4 13V4H13 M19 4H28V13 M28 19V28H19 M13 28H4V19 M6 6 26 26"/></svg></button>
@@ -61098,6 +61098,16 @@ window.mapper=(()=>{
  });
  screen('home');
  if(Desk.params.has('map'))loadSaved(Desk.params.get('map'));
+ else if(Desk.params.has('battle')){
+  const ticket=token;
+  import('../9/js/squad-campaign.js').then(async({squadCampaign})=>{
+    if(ticket!==token||window.game)return;
+    const campaign=squadCampaign(Desk.params.get('battle'),makeBoard);
+    window.Board=campaign.board;
+    projectTable(campaign.canvas,[0,0,1,1],campaign.board);
+    await start(false)
+  }).catch(e=>{console.warn('战役载入失败',e.message);$('homeHint').textContent='战役载入失败，请重新选择。'})
+ }
  else if(target)empty();
  return {open,debug:()=>({board,draft,view,markers:preview.markers(),camera:preview.camera,frames:frames.length,photo,idx,history:history.length,rotated})}
 })();

@@ -46,7 +46,19 @@ export class Scars {
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = -4; this.mesh.visible = false; scene.add(this.mesh);
   }
   /** a new table, or the same one cleaned */
-  reset(shape) { this.shape = shape; this.live = []; this.head = 0; this.top = 0; this.u.uHead.value = 0; this.g.setDrawRange(0, 0); this.mesh.visible = false; }
+  reshape(shape, field) {
+    this.shape = shape;
+    this.live = this.live.filter(mark => {
+      if (!mark.dynamic) return true;
+      const [x,y,z] = mark.p;
+      if (field.solid(x,z) >= y-.12) return true;
+      this.I.array.fill(0,mark.o*6,(mark.o+mark.n)*6);
+      this.I.addUpdateRange(mark.o*6,mark.n*6); this.I.needsUpdate = true;
+      return false;
+    });
+    this.liveField = field;
+  }
+  reset(shape) { this.liveField = null; this.shape = shape; this.live = []; this.head = 0; this.top = 0; this.u.uHead.value = 0; this.g.setDrawRange(0, 0); this.mesh.visible = false; }
   update(dt) { this.u.uNow.value += dt; this.u.uHead.value += (this.head - this.u.uHead.value) * Math.min(1, dt * 1.5); this.u.uSun.value.copy(this.sun.position).sub(this.sun.target.position).normalize(); }
   /** the point of a thing a shot really meets: { p, n } ; null: it met the table */
   meet(x, y, z, dx, dy, dz, side) {
@@ -74,7 +86,9 @@ export class Scars {
     let ux = s0[1] * n[2] - s0[2] * n[1], uy = s0[2] * n[0] - s0[0] * n[2], uz = s0[0] * n[1] - s0[1] * n[0]; const ul = Math.hypot(ux, uy, uz); ux /= ul; uy /= ul; uz /= ul; const wx = n[1] * uz - n[2] * uy, wy = n[2] * ux - n[0] * uz, wz = n[0] * uy - n[1] * ux, ca = Math.cos(a), sa = Math.sin(a);
     const nv = id.size; if (nv * 2 > CAP || tri.length > nv * 6) return;
     let o = this.head % CAP; if (o + nv > CAP) { this.head += CAP - o; o = 0; } const seq = this.head; this.head += nv; this.top = Math.max(this.top, o + nv);
-    this.live = this.live.filter((q) => { if (q.o >= o + nv || q.o + q.n <= o) return true; this.I.array.fill(0, q.o * 6, (q.o + q.n) * 6); this.I.addUpdateRange(q.o * 6, q.n * 6); return false; }); this.live.push({ o, n: nv });
+    this.live = this.live.filter((q) => { if (q.o >= o + nv || q.o + q.n <= o) return true; this.I.array.fill(0, q.o * 6, (q.o + q.n) * 6); this.I.addUpdateRange(q.o * 6, q.n * 6); return false; }); const field = this.liveField, cell = field?.idx(p[0],p[2]);
+    const dynamic = cell >= 0 && field.h[cell] > field.baseHeight[cell];
+    this.live.push({ o, n: nv, dynamic, p: dynamic ? [...p] : null });
     const { position: AP, normal: AN, q: AQ, m: AM } = this.A, kind = (Math.random() * 4 | 0) + (hole ? 0 : 4) + (hot ? 8 : 0), t0 = this.u.uNow.value;
     for (const [v, k] of id) {
       const j = o + k, x = P[v * 3] - p[0], y = P[v * 3 + 1] - p[1], z = P[v * 3 + 2] - p[2], u = x * ux + y * uy + z * uz, w = x * wx + y * wy + z * wz, flat = Math.hypot(u, w), f = flat > 1e-6 ? Math.hypot(x, y, z) / flat / r : 0;      // measured along the skin, so nothing is drawn out round a corner

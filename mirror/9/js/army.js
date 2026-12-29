@@ -2,6 +2,7 @@
 // An army is { type: how many }. `squad` is five soldiers, `operator` is a soldier with one drone, `mortar` a soldier with a mortar, `sam` one with an anti-aircraft missile; strikes are bought like units.
 // A veteran is a unit that came home from a fight: { id, k: type, xp: what the enemies it has destroyed were worth, n: how many, f: how many fights, name }; in an army he may stand with a lower rank r than he has by now.
 // A build is what was bought for a fight: { b: points, a: army, v: [[type, rank, id]] }. The one that keeps winning has a streak, and from two wins on it may have a name.
+import { EQUIPMENT } from './arsenal.js';
 import { TYPES, PERKS } from './battle.js';
 
 export const BUDGETS = [50, 100, 150];
@@ -13,6 +14,7 @@ export const SHOP = {
   mlrs: { cost: 11, max: 1, as: 's' }, sau: { cost: 13, max: 2, as: 's' }, tos: { cost: 11, max: 1, as: 's' }, rail: { cost: 15, max: 1, as: 's' }, jammer: { cost: 4, max: 1, as: 'j' }, hornet: { cost: 8, max: 2, as: 'u' }, manta: { cost: 8, max: 2, as: 'u' }, heli: { cost: 14, max: 2, as: 'u' }, warthog: { cost: 18, max: 1, as: 'u' },
   strike: { cost: 4, max: 2, as: 'p' }, orbital: { cost: 4, max: 2, as: 'p' }, barrage: { cost: 4, max: 2, as: 'p' }, shield: { cost: 4, max: 2, as: 'p' },
 };
+for (const [id, { base, cost }] of Object.entries(EQUIPMENT)) SHOP[id] = { ...SHOP[base], cost };
 export const ALL = Object.keys(SHOP), KINDS = ALL.filter(k => !PERKS.includes(k));
 for (const k of KINDS) if (TYPES[k]) TYPES[k].cost = SHOP[k].cost;   // the tactics weigh a target by the same number
 

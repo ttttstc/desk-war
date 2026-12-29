@@ -255,14 +255,21 @@ export class FX {
 // ---------- rigid pieces: turrets, hull halves, wheels, jets; eight-corner contact against the real table ----------
 export class Rigid {
   constructor(field, fx) { this.f = field; this.fx = fx; this.L = []; this.q = new THREE.Quaternion(); this.v = new V3(); this.r = new V3(); }
-  add(obj, half, vel, spin, o = {}) { const b = { obj, half: half.clone(), v: vel.clone(), w: spin.clone(), m: o.m || 1, I: Math.max(.004, (half.x * half.x + half.y * half.y + half.z * half.z) * .42), t: 0, rest: 0, hits: 0, smoke: o.smoke || 0, fire: o.fire || 0, onHit: o.onHit, life: o.life || 1e9, e: o.e ?? .28, soft: o.soft, center: o.center || null }; this.L.push(b); return b; }
+  add(obj, half, vel, spin, o = {}) { const b = { obj, points:o.points, half: half.clone(), v: vel.clone(), w: spin.clone(), m: o.m || 1, I: Math.max(.004, (half.x * half.x + half.y * half.y + half.z * half.z) * .42), t: 0, rest: 0, hits: 0, smoke: o.smoke || 0, fire: o.fire || 0, onHit: o.onHit, life: o.life || 1e9, e: o.e ?? .28, soft: o.soft, center: o.center || null }; this.L.push(b); return b; }
   step(dt) {
+    // Keep fast fragments on the correct side of thin cover at low FPS.
+    const steps = Math.max(1, Math.min(8, Math.ceil(dt*72)));
+    for (let i=0; i<steps; i++) this.integrate(dt/steps);
+  }
+  integrate(dt) {
     const { f, r, v } = this, g = 5.2;
     for (let i = this.L.length - 1; i >= 0; i--) {
       const b = this.L[i], o = b.obj; b.t += dt; if (b.rest > 1.2) { if ((b.life -= dt) < 0) { o.parent?.remove(o); this.L.splice(i, 1); } this.trail(b, dt); continue; }
       b.v.y -= g * dt; o.position.addScaledVector(b.v, dt); const wl = b.w.length(); if (wl > 1e-3) { this.q.setFromAxisAngle(v.copy(b.w).divideScalar(wl), wl * dt); o.quaternion.premultiply(this.q).normalize(); } b.w.multiplyScalar(Math.exp(-.25 * dt)); let deep = 0, touch = 0;
-      for (let c = 0; c < 8; c++) {
-        r.set((c & 1 ? 1 : -1) * b.half.x, (c & 2 ? 1 : -1) * b.half.y, (c & 4 ? 1 : -1) * b.half.z).applyQuaternion(o.quaternion); const x = o.position.x + r.x, y = o.position.y + r.y, z = o.position.z + r.z, h = f.solid(x, z); if (h === -Infinity || y >= h) continue; const pen = h - y; let nx = 0, ny = 1, nz = 0, p = pen;
+      for (let c = 0; c < (b.points?.length || 8); c++) {
+        if (b.points?.length) r.copy(b.points[c]);
+        else r.set((c & 1 ? 1 : -1) * b.half.x, (c & 2 ? 1 : -1) * b.half.y, (c & 4 ? 1 : -1) * b.half.z);
+        r.applyQuaternion(o.quaternion); const x = o.position.x + r.x, y = o.position.y + r.y, z = o.position.z + r.z, h = f.solid(x, z); if (h === -Infinity || y >= h) continue; const pen = h - y; let nx = 0, ny = 1, nz = 0, p = pen;
         if (pen > .22 && f.solid(o.position.x, o.position.z) < h - .2) { const dx = o.position.x - x, dz = o.position.z - z; if (Math.abs(dx) > Math.abs(dz)) { nx = Math.sign(dx); } else nz = Math.sign(dz); ny = 0; p = .03; } else if (pen > .5) p = .5;
         touch++; const vx = b.v.x + b.w.y * r.z - b.w.z * r.y, vy = b.v.y + b.w.z * r.x - b.w.x * r.z, vz = b.v.z + b.w.x * r.y - b.w.y * r.x, vn = vx * nx + vy * ny + vz * nz; if (ny) deep = Math.max(deep, p); else { o.position.x += nx * p; o.position.z += nz * p; } if (vn >= 0) continue;
         const cx = r.y * nz - r.z * ny, cy = r.z * nx - r.x * nz, cz = r.x * ny - r.y * nx, k = 1 + (cx * cx + cy * cy + cz * cz) / b.I, j = -(1 + (vn < -.5 ? b.e : 0)) * vn / k; b.v.x += nx * j; b.v.y += ny * j; b.v.z += nz * j; b.w.x += cx * j / b.I; b.w.y += cy * j / b.I; b.w.z += cz * j / b.I;

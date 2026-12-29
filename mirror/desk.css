@@ -373,3 +373,10 @@
   .dw-squad #editor .top button {padding-inline:4px}
   .dw-squad #menu.over #sheet[data-view=pause] {padding:12px}
 }
+
+.dw-lobby nav {display:flex;gap:8px}
+@media (max-width:700px) {
+  .dw-squad #menu #settings a {font-size:12px;padding-inline:7px}
+  .dw-squad.touch #menu #settings button {width:32px}
+  .dw-lobby header nav a.dw-action {font-size:13px;padding-inline:10px}
+}

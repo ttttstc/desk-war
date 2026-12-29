@@ -45,9 +45,10 @@ export async function createDemo({ renderer, base, table = 'table', onStatus = (
   });
 }
 
-export async function createPhotoDemo({ renderer: r, base, record, table }) {
-  const { photoScene } = await import('./photo-field.js');
-  const { scene, surface, dispose } = await photoScene(record);
+export async function createCustomDemo({ renderer: r, base, record, table }) {
+  const { scene, surface, dispose } = table.startsWith('campaign-')
+    ? (await import('./landscape.js')).campaignScene(table.slice('campaign-'.length))
+    : await (await import('./photo-field.js')).photoScene(record);
   const sky = await light(base + 'tables/table/env.webp');
   const pm = new THREE.PMREMGenerator(r), envT = pm.fromEquirectangular(sky);
   pm.dispose(); sky.dispose();
@@ -79,7 +80,7 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
       }
       if (ok) { best = o; break; }
     }
-    if (best) { orb.speed = 9; let t = best.az; while (!J.limits && t - orb.taz > Math.PI) t -= 2 * Math.PI; while (!J.limits && t - orb.taz < -Math.PI) t += 2 * Math.PI; orb.taz = t; orb.tel = best.el; orb.td = best.d; orb.tx = best.x; orb.tz = best.z; if (now || !blur) { orb.az = orb.taz; orb.el = orb.tel; orb.d = orb.td; orb.x = orb.tx; orb.z = orb.tz; } } return best;
+    if (best) { orb.speed = 9; let t = best.az; while (!J.limits && t - orb.taz > Math.PI) t -= 2 * Math.PI; while (!J.limits && t - orb.taz < -Math.PI) t += 2 * Math.PI; orb.taz = t; orb.tel = best.el; orb.td = best.d; orb.tx = best.x; orb.tz = best.z; if (now || (!blur && !surface.campaign)) { orb.az = orb.taz; orb.el = orb.tel; orb.d = orb.td; orb.x = orb.tx; orb.z = orb.tz; } } return best;
   }
   function draw(dt) {
     orb.idle += dt; if (blur && orb.idle > 3 && !manual && api.drift) orb.taz += dt * .035; orb.taz = keep(orb.taz); const k = 1 - Math.exp(-dt * orb.speed); orb.az += (orb.taz - orb.az) * k; orb.el += (orb.tel - orb.el) * k; orb.d += (orb.td - orb.d) * k; orb.x += (orb.tx - orb.x) * k; orb.z += (orb.tz - orb.z) * k;
@@ -93,7 +94,7 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
     async start(o = {}) { running = true; manual = !!o.stepped; onStatus({ state: 'table' }); if (!manual) raf = requestAnimationFrame(loop); else draw(.016); }, async step(dt = 1 / 60) { draw(dt); return f; },
     turn(dx, dy) { hand(); orb.taz = keep(orb.taz + dx * 3.4); orb.tel = clamp(orb.tel + dy * 2.4, blur ? .2 : .72, 1.38); },
     /** the table follows the hand: what lay under (u0, v0) of the screen lies under (u1, v1) afterwards, seen from k times as far */
-    grab(u0, v0, u1, v1, k = 1, speed) { hand(speed); const low = Math.max(0, .5 - Math.tan(orb.tel * .4) / (2 * Math.tan(cam.fov * Math.PI / 360)) - Math.min(v0, v1)), a = under(u0, v0 + low); orb.td = clamp(orb.td * k, .2, 2.4); const b = under(u1, v1 + low); orb.tx = clamp(orb.tx + a[0] - b[0], -.6, .6); orb.tz = clamp(orb.tz + a[1] - b[1], -.4, .4); },
+    grab(u0, v0, u1, v1, k = 1, speed) { hand(speed); const low = Math.max(0, .5 - Math.tan(orb.tel * .4) / (2 * Math.tan(cam.fov * Math.PI / 360)) - Math.min(v0, v1)), a = under(u0, v0 + low); orb.td = clamp(orb.td * k, .2, 2.4); const b = under(u1, v1 + low); const edge = surface.campaign ? .78 : .6; orb.tx = clamp(orb.tx + a[0] - b[0], -edge, edge); orb.tz = clamp(orb.tz + a[1] - b[1], -.4, .4); },
     hitTable() { return null; }, startScan(cb) { cb?.({ progress: 1, keyframes: 12, hint: 'done' }); }, async finishScan() { return surface; }, lockTable() { }, recenter() { orb.speed = 9; orb.taz = blur ? .55 : Math.PI / 2; orb.tel = blur ? .72 : 1.23; orb.td = blur ? 1.12 : 1.44; orb.tx = 0; orb.tz = .02; }, pause() { running = false; cancelAnimationFrame(raf); }, resume() { if (!running && !manual) { running = true; t0 = performance.now(); raf = requestAnimationFrame(loop); } },
     resize(w, h) { W = w; HH = h; rt.setSize(w, h); resize?.(w,h); f.textureSize = [w,h]; }, 
     /** gives all of the room back before the camera or another table starts; the light `env` stays, the game may still use it */

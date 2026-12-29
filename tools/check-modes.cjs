@@ -113,9 +113,10 @@ async function check() {
     await click('a[href="army.html"]');
     await page.waitForFunction(() => window.twReady);
     await click('#virtual');
-    assert.equal(await page.locator('#shop .unit').count(), 28);
+    assert.equal(await page.locator('#shop .unit:not([data-country])').count(), 28);
+    assert.equal(await page.locator('#shop .unit[data-country]').count(), 19);
     await click('#leaveArmy');
-    await click('#links a');
+    await click('#links a[href="../"]');
     await page.waitForURL(root);
     await click('a[href="army.html"]');
     await page.waitForFunction(() => window.twReady);

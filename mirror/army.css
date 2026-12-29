@@ -1,0 +1,98 @@
+/* Army screens inherit the common desk palette and type. */
+.dw-army #lasso {
+  border-radius:3px; border:1.5px solid #92d7ff; background:#5bb8ff26;
+  box-shadow:0 0 0 1px #00192355,inset 0 0 18px #5bb8ff33;
+}
+#commandTools, #selection {
+  display:flex; position:absolute; align-items:center; gap:3px; padding:4px;
+  color:var(--dw-text); background:#10191ee8; border:1px solid #dce9ec38;
+  box-shadow:0 3px 10px #0003; border-radius:12px; pointer-events:auto;
+}
+#commandTools {left:var(--dw-left);bottom:max(16px,env(safe-area-inset-bottom))}
+#selection {top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
+#commandTools button, #selection button, #commandTools #all {
+  position:static; width:auto; height:40px; padding:0 13px; border-radius:8px;
+  background:#ffffff0b; color:var(--dw-text); font-size:15px; font-weight:700;
+}
+#commandTools button[aria-pressed=true], #selection button[aria-pressed=true] {
+  color:var(--dw-bg); background:var(--dw-amber)
+}
+#selection [data-order=focus][aria-pressed=true] { background:var(--dw-red) }
+#selection #clearSelection {font:22px/1 var(--dw-font);min-width:38px;padding:0 8px}
+#selectedCount {font-size:14px; padding:0 10px; color:var(--dw-blue);font-weight:800;white-space:nowrap}
+.dw-army #hud #perks { bottom:max(16px,env(safe-area-inset-bottom)); right:var(--dw-right) }
+@media (max-width:720px) {
+  #commandTools button, #selection button, #commandTools #all {padding:0 9px;font-size:14px}
+  .dw-army #hud #perks {--w:43px;gap:5px}
+}
+
+/* The shop keeps separate rosters; the country selector only filters cards. */
+#armyUi :is(#armySide,#budgets) {max-width:none}
+#armySide button {min-width:62px}
+#armyUi #country {
+  pointer-events:auto; appearance:auto; padding:0 12px; height:44px; border:1px solid var(--dw-line);
+  background:var(--dw-panel); color:var(--dw-text); border-radius:10px; font-size:15px; font-weight:700
+}
+#armyUi #foeStatus { color:#ffab9e; font:600 14px/1.2 var(--dw-font); margin-left:12px;white-space:nowrap }
+[data-duo] :is(#armySide,#foeStatus) { display:none }
+#armyUi[data-side=foe] #purse b {color:var(--dw-red)}
+.dw-army #armySide [data-side="0"][aria-pressed=true] {background:var(--dw-blue)}
+.dw-army #armySide [data-side="1"][aria-pressed=true] {background:var(--dw-red)}
+.dw-army #armyUi[data-side=foe] #shop .unit.has .add {background:#3c2626;box-shadow:inset 0 0 0 2px var(--dw-red)}
+#armyUi .unit[data-country] .countryTag {
+  position:absolute; left:7px; top:6px; color:var(--dw-amber); font:700 12px/1.3 var(--dw-font);
+  letter-spacing:.03em; text-shadow:0 1px 3px #000; z-index:1
+}
+#armyUi .unit.has .countryTag { display:none }
+#armyUi .unit[data-country] i {top:44%;width:95%;height:61%;aspect-ratio:1.5}
+#armyUi #shop.armory {grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:none; grid-auto-rows:clamp(136px,23vh,210px);align-content:start}
+#armyUi #shop.armory .unit i {width:100%;height:70%}
+#armyUi #shop.armory .unit span {font-size:clamp(13px,1.45vw,18px)}
+#armyUi #shop.armory .unit .add {padding-bottom:7px}
+#armyUi #shop.armory .unit em {position:absolute; bottom:7px; right:10px}
+#armyUi #shop.armory .unit span {max-width:calc(100% - 22px)}
+#armyUi header {align-items:center}
+@media (max-height:520px) {
+  #armyUi #country {height:41px}
+  #armyUi #shop.armory {grid-auto-rows:max(106px,calc((100svh - 165px)/2))}
+  #armyUi #shop.armory .unit i {height:66%}
+  #armyUi #shop.armory .unit span {font-size:13px}
+}
+@media (max-width:740px) {
+  #armyUi #foeStatus {font-size:12px;margin-left:4px}
+  #armyUi header {gap:6px}
+  #armySide button {min-width:48px;padding-inline:6px}
+  #armyUi #country {padding:0 6px;font-size:13px}
+  #armyUi #shop {grid-template-columns:repeat(6,minmax(0,1fr))}
+  #armyUi #shop.armory {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+.dw-army #battles {text-decoration:none}
+.dw-army[data-state=fight] #toast[data-kind=hint] {
+  bottom:auto;top:max(8px,env(safe-area-inset-top));font-size:14px;pointer-events:none;
+  white-space:nowrap;font-family:var(--dw-font)
+}
+.dw-army[data-state=fight]:has(#selection:not([hidden])) #toast[data-kind=hint] {display:none}
+#armyUi #shop:not(.armory) .unit[data-country] i {top:39%;height:52%;width:94%}
+#armyUi #shop:not(.armory) .unit[data-country] .add span {
+  font-size:clamp(12px,1.29vw,17px);line-height:1.22;white-space:nowrap
+}
+@media(max-width:670px){
+  .dw-army #homeUi #links .link {padding-inline:8px;font-size:12px}
+  .dw-army[data-state=fight] #toast[data-kind=hint] {font-size:12px;padding:10px 8px}
+}
+@media(max-width:1100px) {
+  #armyUi #shop:not(.armory) .unit[data-country] .add span {font-size:0}
+  #armyUi #shop:not(.armory) .unit[data-country] .add span::before {
+    content:attr(data-short);font-size:clamp(11px,1.55vw,14px)
+  }
+}
+
+#hud #tactics {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dw-army[data-state=fight] #toast[data-kind=order] {
+  bottom:max(5px,env(safe-area-inset-bottom));pointer-events:none;
+  font:700 14px/1.4 var(--dw-font);padding:6px 11px
+}
+@media (max-width:750px) {
+  .dw-army[data-state=fight] #toast[data-kind=order] {bottom:68px;font-size:13px}
+}

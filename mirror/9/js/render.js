@@ -31,13 +31,26 @@ export class World {
   setField(field, surface, tank) {
     this.f = field; if (this.table) { this.scene.remove(this.table); this.table.geometry.dispose(); }
     const M = this.shape = this.shape?.of === surface && this.shape.tank === tank ? this.shape : Object.assign((surface.real ? realShape : shapeOf)(surface, tank, field), { of: surface, tank });      // a rematch: the same table
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(M.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(M.N, 3)); g.setAttribute('tall', new THREE.BufferAttribute(M.tall, 1)); g.setIndex(new THREE.BufferAttribute(M.I, 1)); g.computeBoundingSphere();
-    this.table = new THREE.Mesh(g, this.tableMat ||= this.tableMaterial()); this.table.receiveShadow = true; this.table.renderOrder = -5; this.scene.add(this.table); this.tris = M.I.length / 3;
+    this.installShape(M);
     // soot map over the table
     const b = field.bounds, m = 1.5, w = b.maxx - b.minx + 2 * m, d = b.maxz - b.minz + 2 * m, px = 2048 / Math.max(w, d); this.box = [b.minx - m, b.minz - m, w, d]; this.u.uBox.value.set(...this.box);
     this.soot?.dispose(); this.soot = new THREE.WebGLRenderTarget(Math.round(w * px), Math.round(d * px), { type: THREE.UnsignedByteType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter }); this.u.uSoot.value = this.soot.texture; this.stamps = []; this.cleared = false; this.scars.reset(M);
     const R = Math.hypot(w, d) / 2, cx = b.minx + (b.maxx - b.minx) / 2, cz = b.minz + (b.maxz - b.minz) / 2; this.center = new V3(cx, 0, cz); const sc = this.sun.shadow.camera; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = R * 4 + 10; sc.updateProjectionMatrix(); this.u.uSoft.value = .19 / (2 * R); this.room(surface.light, field); this.sun.position.copy(this.toSun).multiplyScalar(R * 1.8 + 4).add(this.center); this.sun.target.position.copy(this.center); this.sun.target.updateMatrixWorld();
   }
+  installShape(M) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(M.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(M.N, 3)); g.setAttribute('tall', new THREE.BufferAttribute(M.tall, 1)); g.setIndex(new THREE.BufferAttribute(M.I, 1)); g.computeBoundingSphere();
+    this.table = new THREE.Mesh(g, this.tableMat ||= this.tableMaterial()); this.table.receiveShadow = true; this.table.renderOrder = -5; this.scene.add(this.table); this.tris = M.I.length / 3;
+  }
+
+  updateCover() {
+    const field = this.f, s = field.coverSurface();
+    const shape = s === field.surface ? this.shape : shapeOf(s,field.tank,field);
+    this.scene.remove(this.table); this.table.geometry.dispose();
+    this.installShape(shape);
+    // Remove decals from lifted objects, preserve the ground's soot texture.
+    this.scars.reshape(shape, field);
+  }
+
   tableMaterial() {
     const m = new THREE.ShadowMaterial({ transparent: false, opacity: 1 }); m.blending = THREE.NoBlending; m.onBeforeCompile = s => {
       Object.assign(s.uniforms, this.u); s.vertexShader = s.vertexShader.replace('void main() {', 'attribute float tall; varying vec3 vW; varying vec3 vNw; varying float vTall; void main() { vW = (modelMatrix * vec4(position, 1.)).xyz; vNw = normal; vTall = tall;');

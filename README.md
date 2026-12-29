@@ -41,7 +41,7 @@ node tools/serve.mjs            # 默认 8787；也可 node tools/serve.mjs 9000
 
 ### 验收
 
-运行 `node tools/verify.mjs` 校验文件。已安装 Playwright 和 Chromium 时，在服务运行期间执行 `node tools/check-modes.cjs`，可复验两个入口、图片和视频生成障碍物、跨玩法地图读取、军团地形采样与阻挡、部署、实战及扫描恢复。军团测试使用项目已有的 TW_TEST 跳过首页演示。真机摄像头需要另行验收。
+运行 `node tools/verify.mjs` 校验文件，并运行 `node tools/check-armory.mjs` 与 `node tools/check-tactics.mjs` 校验六国装备解码和战术/战役/动态掩体回归。已安装 Playwright 和 Chromium 时，在服务运行期间执行 `node tools/check-modes.cjs`，可复验两个入口、图片和视频生成障碍物、跨玩法地图读取、军团地形采样与阻挡、部署、实战及扫描恢复。军团测试使用项目已有的 TW_TEST 跳过首页演示。真机摄像头需要另行验收。
 
 
 - 必须经 HTTP 提供；直接双击 `mirror/index.html`（`file://`）不行（ES Module + `fetch` 受浏览器限制）。
@@ -52,46 +52,53 @@ node tools/serve.mjs            # 默认 8787；也可 node tools/serve.mjs 9000
 
 ```
 mirror/            离线站点根（也可整个拿去做静态托管）
-  index.html       双玩法首页
+  index.html       双玩法首页（含历史战役、我的战场入口）
+  campaigns.html / campaigns.css  12 张二战历史战役选择页
   maps.html        本机战场库
   desk-song.woff2  思源宋体简体中文可变字体子集，授权见 desk-song-LICENSE.txt
   desk.js/desk.css 共用存储、横屏提示和界面样式
+  army.css         军团编队、六国装备与局部指挥样式
   army.html        军团对战，含本地 importmap 和图鉴布局
   desk-battle/     六国小队，含内联游戏、图像识别、地图编辑和分享图
-  9/js/            39 个 ES 模块，含自定义地形转换 photo-field.js
-  9/models/        21 个模型 = 20 个载具/飞机 + soldier（每个 <name>.json + _a/_n/_m.webp 三张 PBR 贴图）
+  9/js/            51 个 ES 模块，含历史战役、局部指挥、实景动态掩体与装备解码模块
+  9/models/        22 个原有/派生模型（含由 hornet 缩放派生的 fpv）+ 19 款六国专属装备 .bin 及 PBR 贴图
   9/tables/        6 张虚拟桌面（table/store/kitchen/shelves/kids/workshop），每张 9 个文件（table.json、shape.bin、near/near-s/gloss/metal/far/env/grain.webp）
   9/fx/            fx.json + 16 张序列帧/运动矢量贴图
   9/snd/           21 个音效 mp3
   9/lib/           深度模型 depth.json + depth-0.bin + depth-1.bin（30.7 MB）
-  9/ui/            logo.webp、fight.mp4、fight.webp、tables.webp、units.webp
+  9/ui/            logo.webp、fight.mp4、fight.webp、tables.webp、units.webp 及 armory/ 下 19 张装备缩略图
   9/vendor/        three.module.min.js + three.core.min.js（three@0.183.0 原样）
                    xr.js + xr-slam.js（@8thwall/engine-binary@1.0.0 原样；xr.js 运行时会 import 同目录的 xr-slam.js）
+docs/              六国装备外观参考与挂接说明
 original/          原始入口和修改前的脚本备份
 original/table-war2/   六国小队源文件、启动脚本、原说明和存档压缩包
-manifest.json      235 个文件：path / url / bytes / sha256；被改文件带 patched、originalSha256
+manifest.json      349 个文件：path / bytes / sha256；被改文件带 patched/originalSha256，派生文件带 derived/derivedFrom，新增本地文件带 local
 tools/mirror.mjs   下载器（增量、幂等；资源清单从代码与清单自动推导）
+tools/derive-fpv.mjs  补齐源站缺失的 4 个 FPV 资源：从 hornet 派生 fpv.json + fpv_{a,n,m}.webp，更新 manifest（幂等）
+tools/armory/      六国专属装备程序化建模、烘焙与缩略图生成脚本
+tools/check-armory.mjs   六国装备解码与体积预算校验
+tools/check-tactics.mjs  12 张历史战役、动态掩体、局部指挥与 19 款装备射击回归
 tools/patch.mjs    打最小离线补丁（幂等）
 tools/verify.mjs   静态校验：sha256、多余文件、CDN 残留、importmap/ENGINE 指向
 tools/serve.mjs    本地静态服务器（127.0.0.1:8787）
 ```
 
-镜像体量（`manifest.json` 的 totals）：**235 个文件 / 104.53 MiB**
+镜像体量（`manifest.json` 的 totals）：**349 个文件 / 110.85 MiB**
 
 | 目录 | 文件数 | 大小 |
 |---|---:|---:|
 | `9/lib`（深度模型权重） | 3 | 30.74 MB |
 | `9/tables`（6 张虚拟桌面） | 54 | 29.81 MB |
-| `9/models`（21 个模型 + 贴图） | 82 | 19.69 MB |
+| `9/models`（22 个模型 + 19 款专属装备与贴图） | 162 | 25.47 MB |
 | `9/fx` | 17 | 11.21 MB |
 | `9/vendor`（CDN 依赖本地化） | 4 | 6.98 MB |
-| `9/ui` | 5 | 2.41 MB |
-| `9/js` | 38 | 0.78 MB |
+| `9/ui`（含 `armory/` 19 张缩略图） | 24 | 2.85 MB |
+| `9/js` | 51 | 0.87 MB |
 | `9/snd` | 21 | 0.55 MB |
 | `army.html` | 1 | 0.05 MB |
-| 双玩法首页及 `desk-battle/` | 3 | 1.83 MB |
+| 首页、公共页面样式及 `desk-battle/` | 12 | 2.32 MB |
 
-原站即缺失、本镜像同样登记在 `manifest.absent`（4 条）：`9/models/fpv.{json,_a,_m,_n}.webp`（`TYPES` 里有 `fpv` 条目但线上无模型文件）；另 `9/js/replay.js` 在原站也是 404（只在 `TW_TEST.src` 回放模式被 `import()`，正常流程不加载）。
+FPV 无人机的 4 个资源（`9/models/fpv.{json,_a,_m,_n}.webp`）在源站各版本都是 404：`TYPES` 里有 `fpv` 条目，但源站不给它单独建模——`game.js` 用 `{ ...lib.hornet, k: TYPES.fpv.size / TYPES.hornet.size }` 把 hornet 整体缩放来画 FPV 无人机。本镜像按源站同一条规则从 hornet 资源**派生补齐**（`tools/derive-fpv.mjs`）：`fpv_{a,n,m}.webp` 与 `hornet_{a,n,m}.webp` 逐字节相同；`fpv.json` 几何同 `hornet.json`，`size` / `pivots` / 各部件 `ext` 乘 k = 0.34 / 0.72 = 0.4722（`loadModels` 不读 `k`，所以比例预先乘进元数据，单独加载即 `TYPES.fpv.size` 的大小）。`manifest.json` 里这 4 条带 `derived: true`、`derivedFrom`，`manifest.absent` 现为 0 条。另 `9/js/replay.js` 在原站也是 404（只在 `TW_TEST.src` 回放模式被 `import()`，正常流程不加载，不纳入镜像）。
 
 ## 3. 离线化和汉化改动
 
@@ -162,7 +169,8 @@ OK   游戏自身文件无 CDN 残留引用
 ```powershell
 # 在项目根目录执行
 $env:NODE_USE_ENV_PROXY=1      # 走系统代理时需要；直连可省略
-node tools/mirror.mjs          # 增量下载 → manifest.json（已存在且 sha256 一致的文件跳过）
+node tools/mirror.mjs          # 增量下载 → manifest.json（已存在且 sha256 一致的文件跳过；已派生的 4 个 fpv 条目会被保留）
+node tools/derive-fpv.mjs      # FPV 4 个资源从 hornet 派生补齐（幂等；源站 404，从零重抓后需再跑一次）
 node tools/patch.mjs           # 两处离线补丁（幂等），原版存 original/
 node tools/verify.mjs          # 静态校验，期望 exit 0
 node tools/serve.mjs           # http://localhost:8787/
