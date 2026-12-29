@@ -1,5 +1,6 @@
 // Screen gestures only choose recipients. Local and network battles share the same orders.
 import { short, together } from './battle.js';
+import { called, place } from './muster.js';
 
 const $ = id => document.getElementById(id);
 const members = u => u.man ? u.q.men : [u];
@@ -7,30 +8,98 @@ const alive = G => G.battle.units.filter(u => u.team === G.me && u.alive);
 const setGroup = (G, u, on) => {
   for (const m of members(u)) if (m.alive) on ? G.sel.add(m.id) : G.sel.delete(m.id);
 };
+const typing = e => e.target.matches?.('input,select,textarea') || document.querySelector('dialog[open]');
 
-export function tacticalControls({ getGame, active, cancelPower, message }) {
-  const bar = $('selection'), count = $('selectedCount'), box = $('lasso');
-  const multi = $('multi'), orbit = $('orbit'), all = $('all');
-  let action = '', additive = false, camera = false, last = null, size = -1;
+/** what the place itself does for whoever stands there; only the campaign boards have such ground */
+export function ground(F, x, z) {
+  if (!F?.terrain) return null;
+  const kind = F.kind(x, z), high = F.solid(x, z) > .85;
+  if (kind === 3) return ['浅滩', '通行缓慢'];
+  if (kind === 2) return high ? ['高地草丛', '射程更远，不易被发现'] : ['草丛', '不开火时隐蔽'];
+  if (high) return ['高地', '射程和伤害提高'];
+  return kind === 1 ? ['道路', '行进更快'] : null;
+}
+
+export function tacticalControls({ getGame, active, cancelPower, message, look, base }) {
+  const panel = $('command'), bar = $('selection'), count = $('selectedCount'), box = $('lasso'), land = $('land');
+  const multi = $('multi'), orbit = $('orbit'), all = $('all'), chips = $('squads'), slots = [...document.querySelectorAll('#groups button')];
+  let action = '', additive = false, camera = false, last = null, size = -1, shown = '', turn = 0;
+  const groups = new Map(), cards = new Map();
+
   function arm(k) {
     action = k;
     for (const b of bar.querySelectorAll('[data-order]')) b.setAttribute('aria-pressed', k === b.dataset.order);
+    document.body.dataset.order = k;
   }
-  function toggleAdd(on) {
-    additive = on;
-    multi.setAttribute('aria-pressed', on);
+  function toggleAdd(on) { additive = on; multi.setAttribute('aria-pressed', on); }
+  function toggleCamera(on) { camera = on; orbit.setAttribute('aria-pressed', on); }
+  const chosen = () => { const G = getGame(); return alive(G).filter(u => G.sel.has(u.id)); };
+  const pick = (units, add) => {
+    const G = getGame();
+    if (!add) G.sel.clear();
+    for (const u of units) if (u.alive) G.sel.add(u.id);
+    last = null; arm(''); sync();
+  };
+
+  // ---- the army as a row of cards: one for each kind, with its number and its health ----
+  function army() {
+    const G = getGame(), kinds = new Map();
+    for (const { k, L } of G.battle.roster(G.me)) {
+      const q = kinds.get(k) || { units:[], n:0, hp:0, max:0 };
+      q.units.push(...L); q.n += L.some(u => u.alive);
+      for (const u of L) { q.hp += Math.max(0, u.alive ? u.hp : 0); q.max += u.max; }
+      kinds.set(k, q);
+    }
+    return kinds;
   }
-  function toggleCamera(on) {
-    camera = on;
-    orbit.setAttribute('aria-pressed', on);
+  function squads() {
+    const G = getGame();
+    if (!G.battle?.roster) return;
+    const kinds = army(), key = [...kinds.keys()].join();
+    if (key !== shown) {
+      shown = key; cards.clear();
+      chips.replaceChildren(...[...kinds].map(([k]) => {
+        const b = document.createElement('button'), i = document.createElement('i'), n = document.createElement('b'), hp = document.createElement('u');
+        i.style.cssText = place(k, base);
+        b.title = called(k) + '：点击选中，双击查看';
+        b.append(i, n, hp);
+        b.dataset.kind = k;
+        let before = 0;
+        b.onclick = e => {
+          cancelPower();
+          const units = army().get(k)?.units.filter(u => u.alive) || [], now = performance.now();
+          if (!units.length) return;
+          if (now - before < 340) look(units);
+          before = now;
+          const G = getGame(), add = additive || e.shiftKey;
+          if (add && units.every(u => G.sel.has(u.id))) { for (const u of units) G.sel.delete(u.id); sync(); }
+          else pick(units, add);
+        };
+        cards.set(k, { b, n, hp });
+        return b;
+      }));
+    }
+    for (const [k, q] of kinds) {
+      const c = cards.get(k), on = q.n > 0 && q.units.some(u => u.alive && G.sel.has(u.id));
+      if (c.n.textContent !== String(q.n)) c.n.textContent = q.n;
+      c.hp.style.setProperty('--hp', (q.hp / (q.max || 1)).toFixed(2));
+      c.b.disabled = !q.n; c.b.setAttribute('aria-pressed', on);
+      c.b.setAttribute('aria-label', called(k) + '，剩余 ' + q.n);
+    }
+    slots.forEach((b, i) => {
+      const n = [...groups.get(i + 1) || []].filter(id => G.battle.units.some(u => u.id === id && u.alive)).length;
+      b.classList.toggle('set', n > 0);
+    });
   }
   function sync() {
     const n = getGame().sel.size;
+    if (!(turn++ % 10) || n !== size) squads();
     if (size === n) return;
     size = n;
     bar.hidden = !n;
+    panel.classList.toggle('open', n > 0);
     count.textContent = '已选 ' + n;
-    if (!n) arm('');
+    if (!n) { arm(''); land.hidden = true; }
   }
   function clear() {
     getGame().sel.clear();
@@ -38,28 +107,65 @@ export function tacticalControls({ getGame, active, cancelPower, message }) {
     arm(''); toggleAdd(false); sync();
   }
   function reset(virtual) {
+    groups.clear(); shown = ''; size = -1; turn = 0;
     clear(); toggleCamera(false); orbit.hidden = !virtual;
     box.classList.remove('on');
   }
+
+  // ---- control groups ----
+  function store(n) {
+    const G = getGame();
+    if (!G.sel.size) return;
+    groups.set(n, new Set(G.sel)); squads();
+    message('已编为 ' + n + ' 队');
+  }
+  let latest = [0, 0];
+  function recall(n) {
+    const units = alive(getGame()).filter(u => groups.get(n)?.has(u.id)), now = performance.now();
+    if (!units.length) { getGame().sel.size ? store(n) : message('先选中部队，再点编号编队'); return; }
+    if (latest[0] === n && now - latest[1] < 380) look(units);
+    latest = [n, now];
+    cancelPower(); pick(units, false);
+  }
+  slots.forEach((b, i) => {
+    let held = 0;
+    b.onpointerdown = () => { held = setTimeout(() => { held = -1; store(i + 1); }, 480); };
+    b.onpointerup = b.onpointerleave = () => { if (held > 0) { clearTimeout(held); held = 0; } };
+    b.onclick = e => {
+      if (held === -1) { held = 0; return; }
+      e.ctrlKey || e.metaKey ? store(i + 1) : recall(i + 1);
+    };
+  });
+
   $('clearSelection').onclick = () => { cancelPower(); clear(); };
   all.onclick = () => {
     cancelPower();
     const G = getGame(), list = alive(G);
     if (G.sel.size === list.length) return clear();
-    for (const u of list) G.sel.add(u.id);
-    arm(''); toggleAdd(false); sync();
+    toggleAdd(false); pick(list, false);
   };
   multi.onclick = () => { cancelPower(); arm(''); toggleAdd(!additive); toggleCamera(false); };
   orbit.onclick = () => { cancelPower(); arm(''); toggleCamera(!camera); toggleAdd(false); };
-  for (const b of bar.querySelectorAll('[data-order]')) b.onclick = () => {
+  const ids = units => together(units.map(u => u.id));
+  /** orders that need no place on the table are given at once, the others wait for a tap */
+  function order(k) {
     cancelPower(); toggleAdd(false); toggleCamera(false);
-    arm(b.dataset.order === action ? '' : b.dataset.order);
-  };
+    if (!getGame().sel.size) return;
+    if (k !== 'hold' && k !== 'free') return arm(k === action ? '' : k);
+    if (!getGame().command([k === 'hold' ? 'h' : 'f', ids(chosen())])) return;
+    arm(''); message(k === 'hold' ? '原地坚守，只还击' : '自行选择目标作战');
+  }
+  for (const b of bar.querySelectorAll('[data-order]')) b.onclick = () => order(b.dataset.order);
+  const KEYS = { m:'move', g:'advance', f:'focus', h:'hold', r:'free' };
   addEventListener('keydown', e => {
-    if (!active() || e.target.matches('input,select,textarea') || document.querySelector('dialog[open]')) return;
-    if (e.key === 'Escape') { cancelPower(); clear(); toggleCamera(false); }
-    if (e.key.toLowerCase() === 'a' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); all.click(); }
+    if (!active() || typing(e)) return;
+    const k = e.key.toLowerCase(), digit = /^Digit([1-9])$/.exec(e.code)?.[1];
+    if (e.key === 'Escape') { cancelPower(); action ? arm('') : clear(); toggleCamera(false); }
+    else if (digit) { e.preventDefault(); e.ctrlKey || e.metaKey ? store(+digit) : recall(+digit); }
+    else if (k === 'a' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); all.click(); }
+    else if (KEYS[k] && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) order(KEYS[k]);
   });
+
   function restore(p) {
     if (!p?.before) return;
     const G = getGame();
@@ -81,11 +187,19 @@ export function tacticalControls({ getGame, active, cancelPower, message }) {
     }
     sync();
   }
+  /** the mouse over the board with troops in hand: what the ground there is good for */
+  function hover(x, y) {
+    const G = getGame(), hit = G.sel.size && G.pickTable(x / innerWidth, y / innerHeight), what = hit && ground(G.field, ...hit);
+    land.hidden = !what;
+    if (!what) return;
+    land.firstChild.textContent = what[0]; land.lastChild.textContent = what[1];
+    land.style.transform = `translate(${Math.min(x + 18, innerWidth - 190)}px,${Math.min(y + 20, innerHeight - 60)}px)`;
+  }
   function tap(x, y, { pointerType, shiftKey = false, button = 0 } = {}) {
     const G = getGame(), B = G.battle;
     if (!B || !active()) return;
-    const W = innerWidth, H = innerHeight, exact = pointerType === 'mouse';
-    const enemy = action === 'move' ? null : G.pickUnit(x,y,W,H,action === 'focus' ? 35 : exact ? 7 : 15,1-G.me);
+    const W = innerWidth, H = innerHeight, exact = pointerType === 'mouse', going = action === 'move' || action === 'advance';
+    const enemy = going ? null : G.pickUnit(x,y,W,H,action === 'focus' ? 35 : exact ? 7 : 15,1-G.me);
     const distance = G.beside;
     const own = button === 2 || action ? null : G.pickUnit(x,y,W,H,exact ? 7 : 15,G.me);
     if (own && (!enemy || G.beside <= distance || additive || shiftKey)) {
@@ -103,9 +217,8 @@ export function tacticalControls({ getGame, active, cancelPower, message }) {
       sync(); return;
     }
     last = null;
-    const selected = alive(G).filter(u => G.sel.has(u.id));
-    if (!selected.length) { if (enemy) message('先点选或拖框选择我方部队'); return; }
-    const ids = units => together(units.map(u => u.id));
+    const selected = chosen();
+    if (!selected.length) { if (enemy) message('先点选或框选我方部队'); return; }
     if (enemy) {
       const can = selected.filter(u => B.able(u,enemy));
       if (!can.length) { message('所选部队无法攻击这个目标'); return; }
@@ -120,14 +233,16 @@ export function tacticalControls({ getGame, active, cancelPower, message }) {
     if (additive && button !== 2 && !action) { message('多选中，点「移动」指定目的地'); return; }
     const hit = G.pickTable(x/W,y/H);
     if (!hit || G.field.idx(...hit) < 0) { message('请点选战场内的位置'); return; }
-    const ground = selected.filter(u => !u.air);
-    const radius = ground.reduce((r,u) => Math.max(r,u.r || .15),.15);
-    const dest = ground.length && !G.field.open(...hit,radius) ? G.field.nearestOpen(...hit,radius,1.6) : hit;
+    const walkers = selected.filter(u => !u.air);
+    const radius = walkers.reduce((r,u) => Math.max(r,u.r || .15),.15);
+    const dest = walkers.length && !G.field.open(...hit,radius) ? G.field.nearestOpen(...hit,radius,1.6) : hit;
     if (!dest) { message('这里无法通行，请选择附近空地'); return; }
-    if (G.command(['m',short(dest[0]),short(dest[1]),ids(selected)])) {
-      G.ping(...dest,0); arm(''); toggleAdd(false);
-      message(dest === hit ? '移动到标记位置' : '已调整到附近可通行位置');
+    const advance = action === 'advance';
+    if (G.command([advance ? 'g' : 'm',short(dest[0]),short(dest[1]),ids(selected)])) {
+      G.ping(...dest,advance ? 1 : 0); arm(''); toggleAdd(false);
+      const what = walkers.length && ground(G.field, ...dest);
+      message((advance ? '推进' : '移动') + (what ? '到' + what[0] + '，' + what[1] : dest === hit ? '到标记位置' : '到附近可通行位置'));
     }
   }
-  return { tap, drag, restore, sync, reset, disarm:() => arm(''), get camera(){return camera;} };
+  return { tap, drag, hover, restore, sync, reset, disarm:() => arm(''), get camera(){return camera;}, get armed(){return !!action;} };
 }

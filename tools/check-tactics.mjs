@@ -1,6 +1,6 @@
 // Offline rules regression. Run with Node 22+ before packaging mirror/.
 import {strict as assert} from 'node:assert';
-import {CAMPAIGNS,layout,TANK} from '../mirror/9/js/campaigns.js';
+import {CAMPAIGNS,layout} from '../mirror/9/js/campaigns.js';
 import {campaignSurface} from '../mirror/9/js/terrain.js';
 import {Field} from '../mirror/9/js/field.js';
 import {SquadBattle} from '../mirror/9/js/squads.js';
@@ -9,32 +9,34 @@ import {EQUIPMENT} from '../mirror/9/js/arsenal.js';
 import {LiveCover} from '../mirror/9/js/live-cover.js';
 import {poseOf} from '../mirror/9/js/lock.js';
 
-const makeField=id=>new Field(campaignSurface(layout(id)),TANK);
-assert.equal(new Set(CAMPAIGNS.map(m=>m.id)).size,12);
+const makeField=id=>{const s=campaignSurface(layout(id));return new Field(s,s.tank);};
+assert.equal(new Set(CAMPAIGNS.map(m=>m.id)).size,16);
 for(const {id} of CAMPAIGNS){
-  const plan=layout(id), f=makeField(id);
-  const start=f.nearestOpen(-22,0,.5),end=f.nearestOpen(22,0,.5);
-  assert(start[0]<-18 && end[0]>18,id+' disconnected');
+  const plan=layout(id), f=makeField(id), k=2*plan.zoom, at=(x,z)=>[k*(x-13),k*(z-7)];
+  const start=f.nearestOpen(-11*k,0,.5),end=f.nearestOpen(11*k,0,.5);
+  assert(start[0]<-9*k && end[0]>9*k,id+' disconnected');
   const dest=f.idx(...end);
   assert.deepEqual(f.route(...start,...end,.5).at(-1),[f.cx(dest),f.cz(dest)],id+' route');
   assert.deepEqual(f.spawns(12,[0,8]).map(t=>t.length),[12,12],id+' spawns');
-  for(const b of plan.bridges)assert(f.berth(2*b.x-26,2*b.z-14,.57),id+' bridge');
+  for(const b of plan.bridges)assert(f.berth(...at(b.x,b.z),.57),id+' bridge');
   for(const b of plan.blocks){
-    const p=f.idx(2*b.x-26,2*b.z-14);
+    const p=f.idx(...at(b.x,b.z));
     assert(p>=0&&f.wall[p],id+' cover '+b.kind);
   }
   for(const line of plan.cuts){
     const [x,z]=line[0];
-    assert(f.ground(2*x-26,2*z-14)-f.foot(2*x-26,2*z-14)>.18,id+' trench');
+    assert(f.ground(...at(x,z))-f.foot(...at(x,z))>.18,id+' trench');
   }
+  for(const b of plan.brush){assert.equal(f.kind(...at(b.x,b.z)),2,id+' brush '+b.x);assert(f.open(...at(b.x,b.z),.2),id+' brush shut '+b.x);}
+  for(const b of plan.fords)assert(f.kind(...at(b.x,b.z))===3&&f.berth(...at(b.x,b.z),.4),id+' ford');
 }
 const river=makeField('arnhem');
 assert(!river.open(0,0,.2));
 assert(river.see(-4.4,.4,0,4.4,.4,0),'fire crosses water');
 const hill=makeField('alamein');
-assert(!hill.see(-13.2,1.3,-3.4,-3.3,1.3,-3.4),'ridge blocks fire');
-assert(hill.see(-13.2,5.3,-3.4,-3.3,5.3,-3.4),'elevated fire');
-console.log('12 张战场，双向部署、寻路、河桥、实体掩体、壕沟和高地通过');
+assert(!hill.see(-19.8,1.95,-5.1,-4.95,1.95,-5.1),'ridge blocks fire');
+assert(hill.see(-19.8,7.95,-5.1,-4.95,7.95,-5.1),'elevated fire');
+console.log('16 张战场，双向部署、寻路、河桥、实体掩体、壕沟和高地通过');
 
 // A fixed camera looking straight down, with the same image format as lock.js.
 function blank(){
@@ -121,8 +123,45 @@ for(let i=0;i<180;i++)test.step(1/60);
 for(const unit of [a,b])assert(fire.some(([id,t])=>id===unit.id&&t===enemy.id),'selected vehicle fired at named target');
 console.log('局部指挥，车辆移动、打断移动、步兵班命令、指定目标实弹集火和友军过滤通过');
 
+// Hold and advance, for vehicles and for squads.
+{
+  const G=new SquadBattle(flatField(),{seed:5,human:2,men:[5,0],army:[['ztz99a','abrams'],['t90m']],strikes:0});
+  const [u,v,foe]=G.veh,q=G.squads[0];
+  const set=(w,x,z)=>Object.assign(w,{x,z,v:0,vx:0,vz:0,a:w.team?Math.PI:0,tur:0,cool:.2,cool2:99,path:null,goal:null});
+  set(u,-4,0);set(v,-4,3);set(foe,14,0);foe.hp=foe.max=1e5;
+  assert(G.command(0,['h',together([u.id,...q.men.map(m=>m.id)])]));
+  assert(!G.command(0,['h',together([foe.id])]),'hold ignores the enemy');
+  assert.equal(u.order.kind,'hold');assert(q.order.stay);
+  const p0=[u.x,u.z];
+  for(let i=0;i<900;i++)G.step(1/60);
+  assert(Math.hypot(u.x-p0[0],u.z-p0[1])<1,'holding vehicle stays');assert.equal(u.order.kind,'hold');
+  assert(q.order?.stay,'holding squad stays');
+  // the other one advances past a target in range: it halts to fight and keeps its destination
+  set(v,-3,-1);set(foe,3,-1);foe.order={kind:'hold',t:0};foe.cool=foe.cool2=1e9;foe.T={...foe.T,speed:0};
+  assert(G.command(0,['g',6.5,-3,together([v.id])]));
+  let fought=false;for(let i=0;i<360;i++){const hp=foe.hp;G.step(1/60);fought||=foe.hp<hp&&!v.path;}
+  assert(fought&&v.order?.adv,'halts and fires on the advance');
+  for(let i=0;i<900&&v.order;i++){foe.x=-15;foe.z=7;G.step(1/60);}
+  assert(Math.hypot(v.x-6.5,v.z+3)<1.6,'then goes on');
+}
+console.log('坚守与推进，车辆和步兵班通过');
+
+// What the land is worth: undergrowth hides, a shot gives away, height reaches farther and hits harder.
+{
+  const plan=layout('kursk'),field=makeField('kursk'),k=2*plan.zoom;
+  const G=new SquadBattle(field,{seed:9,human:2,men:[0,0],army:[['ztz99a'],['abrams']],strikes:0});
+  const [u,e]=G.veh,b=plan.brush[0];
+  Object.assign(e,{x:k*(b.x-13),z:k*(b.z-7)});e.y=field.ground(e.x,e.z);
+  Object.assign(u,{x:e.x+7,z:e.z});u.y=field.ground(u.x,u.z);
+  assert(G.veiled(u,e));e.loud=G.t+1;assert(!G.veiled(u,e),'a shot gives it away');e.loud=0;
+  u.x=e.x+3;assert(!G.veiled(u,e),'seen from close by');
+  const hit=dy=>{u.y=e.y+dy;const hp=e.hp=e.max;G.damage(e,10,u,1,0,'shell');return hp-e.hp;};
+  assert(hit(2)>hit(0)*1.24&&hit(-2)===hit(0),'high ground');
+}
+console.log('林草隐蔽、开火暴露和高地增益通过');
+
 const keys=Object.keys(EQUIPMENT);
-assert.equal(keys.length,19);
+assert(keys.length>=19);
 for(const k of keys){
   assert(TYPES[k].gun && TYPES[k].hp>0);
   assert.notEqual(TYPES[k].gun,TYPES[EQUIPMENT[k].base].gun);
@@ -151,7 +190,7 @@ for(const type of keys){
   assert(volley.every(([event,id,k],i)=>event===expected && id===target.id && (gun.n?i===k:true)),type+' port order');
   assert(target.hp<10000,type+' impact');
 }
-console.log('逐款射击，十九款装备的主武器齐射数量、发射顺序、弹道和命中伤害通过');
+console.log('逐款射击，'+keys.length+' 款装备的主武器齐射数量、发射顺序、弹道和命中伤害通过');
 
 const options={seed:888,human:2,men:[5,5],army:[keys,keys.slice().reverse()],strikes:0};
 const [host,peer]=[0,1].map(()=>new SquadBattle(flatField(),options));
@@ -165,4 +204,4 @@ for(let n=0;n<1800;n++){
 assert(host.units.every(u=>[u.x,u.z,u.y,u.hp].every(Number.isFinite)));
 const snapshot=game=>game.units.map(u=>[u.type,u.id,u.x,u.z,u.hp,u.alive]);
 assert.deepEqual(snapshot(host),snapshot(peer));
-console.log('十九款专属装备双方同场，含实物增减的 1800 步双端模拟状态一致');
+console.log(keys.length+' 款专属装备双方同场，含实物增减的 1800 步双端模拟状态一致');

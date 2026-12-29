@@ -62,15 +62,32 @@ export function paint(plan,scale=48, flat=true){
     const x=rand()*WIDTH,z=rand()*DEPTH,r=rand()**2*1.5+.06;
     dot(x,z,r,r*(sand?.12:.53),i%2?'#2b21120c':'#fbdfae14',sand?-.17:rand()*TAU);
   }
-  // Shade relief in small tiles, then overprint contours at fixed height intervals.
+  // Relief: light from the north-west, warm bare tops, cool shaded flanks and the shadow a height
+  // throws on the ground behind it. Drawn coarsely and stretched, so that it stays soft.
   if(plan.hills.length){
-    const k=Math.max(2,Math.round(scale/10)), step=k/scale;
-    for(let z=0;z<14;z+=step)for(let x=0;x<26;x+=step){
-      const y=elevation(plan,x,z);if(!y)continue;
-      const n=(elevation(plan,x+.08,z+.045)-y)*5+y*.033;
-      g.fillStyle=n>0?'rgba(251,227,169,'+n+')':'rgba(26,29,19,'+(-n*1.8)+')';
-      g.fillRect(x,z,step+.002,step+.002);
+    const res=scale<12?6:12,w=WIDTH*res,h=DEPTH*res,sheet=document.createElement('canvas');
+    sheet.width=w;sheet.height=h;
+    const s=sheet.getContext('2d'),im=s.createImageData(w,h),px=im.data;
+    const Y=new Float32Array((w+2)*(h+2)),W2=w+2;
+    for(let b=0;b<h+2;b++)for(let a=0;a<W2;a++)Y[b*W2+a]=elevation(plan,(a-.5)/res,(b-.5)/res);
+    for(let b=0,p=0;b<h;b++)for(let a=0;a<w;a++,p+=4){
+      const q=(b+1)*W2+a+1,y=Y[q],gx=(Y[q+1]-Y[q-1])*res/2,gz=(Y[q+W2]-Y[q-W2])*res/2;
+      let shade=(gx*.74+gz*.56)*.62;                       // > 0: turned to the light
+      let cast=0;
+      for(let n=1;n<14;n++){
+        const u=a+1-n*res*.14,v=b+1-n*res*.1;if(u<0||v<0)break;
+        cast=Math.max(cast,Y[(v|0)*W2+(u|0)]-y-n*.115);
+      }
+      shade-=Math.min(.34,cast*.9);
+      if(!y&&shade>-.01)continue;
+      const top=Math.min(1,Math.max(0,(y-.7)/1.1)),light=shade>0;
+      const k=Math.min(.62,Math.abs(shade)*(light?.78:1.05));
+      px[p]=light?255:18;px[p+1]=light?236:25;px[p+2]=light?188:34;
+      px[p+3]=255*Math.min(.7,k+(light?top*.13:0));
     }
+    s.putImageData(im,0,0);
+    g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+    g.drawImage(sheet,0,0,WIDTH,DEPTH);
     // March level crossings. A shared isoline runs continuously over joined hills.
     const stepX=.105,cols=Math.ceil(WIDTH/stepX)+1;
     let prev=new Float32Array(cols),row=new Float32Array(cols);
@@ -100,6 +117,9 @@ export function paint(plan,scale=48, flat=true){
       box(x,mid,w,z-v,'#ac7354');g.strokeStyle='#e0c7a1';g.lineWidth=.045;
       g.strokeRect(x-w*.47,v+.08,w*.94,z-v-.16);
       line([[x,v],[x,z]],.06,'#513421');line([[x-.95,mid],[x+.95,mid]],.03,'#f2e1bb');
+    }else if(kind==='strip'){
+      g.lineCap='butt';line(points,w+.16,'#2f2a2455');line(points,w,'#8a8479');line(points,w*.9,'#989184');
+      line(points,w*.88,'#6f695f26',[.05,.3]);line(points,.045,'#efe7d2a0',[.36,.3]);g.lineCap='round';
     }else if(kind==='rail'){
       line(points,w+.12,'#41301f4c');
       g.lineCap='butt';
@@ -131,6 +151,28 @@ export function paint(plan,scale=48, flat=true){
       }
     }
   }
+  for(const {x,z,w,d} of plan.fords){
+    // Shallows: the bed shows through, stones, tracks down to both banks.
+    g.save();g.translate(x,z);
+    const along=w>d,l=Math.max(w,d),b=Math.min(w,d);if(!along)g.rotate(Math.PI/2);
+    for(let i=0;i<26;i++)dot((rand()-.5)*l*.92,(rand()-.5)*b*.86,.2+rand()*.34,.1+rand()*.16,snow?'#e4edf02e':'#d9c69434',rand()-.5);
+    for(let i=0;i<l*b*17;i++){
+      const u=(rand()-.5)*l*.94,v=(rand()-.5)*b*.9,r=.03+rand()*.062;
+      dot(u+.03,v+.035,r,r*.8,'#1a2f3570');dot(u,v,r,r*.78,i%3?c.stone:'#8b8a7c');
+    }
+    line([[-l*.5,-b*.16],[l*.5,-b*.16]],.055,'#4b3b2650',[.16,.11]);
+    line([[-l*.5,b*.16],[l*.5,b*.16]],.055,'#4b3b2650',[.16,.11]);
+    g.restore();
+  }
+  for(const {x,z,w,d} of plan.brush){
+    // Undergrowth, seen on both the printed map and the ground under the 3D tufts.
+    const dry=sand||plan.palette==='wheat'||scar;
+    dot(x,z,w*.5,d*.5,(dry?'#6d6a35':c.tree)+'66');dot(x,z,w*.42,d*.41,(dry?'#7f7a3c':c.leaf)+'55');
+    for(let i=0;i<w*d*24;i++){
+      const a=rand()*TAU,r=Math.sqrt(rand())*.49,u=x+Math.cos(a)*r*w,v=z+Math.sin(a)*r*d,l=.07+rand()*.1;
+      line([[u,v],[u+(rand()-.5)*.09,v-l]],.026,[c.tree,c.leaf,dry?'#c8b568':'#a9b56a',snow?'#eef2ef':'#4d5c34'][rand()*4|0]+'d8');
+    }
+  }
   for(const {x,z,w,d} of plan.bridges){
     g.save();g.translate(x,z);if(d>w)g.rotate(Math.PI/2);
     const l=Math.max(w,d),b=Math.min(w,d);
@@ -153,8 +195,9 @@ export function paint(plan,scale=48, flat=true){
     g.restore();
   }
   for(const p of plan.cuts){
-    line(p,.68,'#40281350');line(p,.55,'#c2a16c');line(p,.43,'#513a26');
-    line(p,.39,'#231d16aa',[.08,.14]);line(p,.24,'#302519');
+    const q=1/plan.zoom;
+    line(p,.68*q,'#40281350');line(p,.55*q,'#c2a16c');line(p,.43*q,'#513a26');
+    line(p,.39*q,'#231d16aa',[.08,.14]);line(p,.24*q,'#302519');
   }
   for(const {kind,x,z,w,d,h} of plan.blocks){
     const forest=kind==='wood'||kind==='hedge', rock=kind==='rock', rubble=kind==='ruin';

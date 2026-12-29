@@ -1,8 +1,8 @@
 // Screens, camera session, touch control. The fight itself lives in game.js.
 import { campaignHud } from './campaign-hud.js';
 import { tacticalControls } from './commands.js';
-import { SCALE, TANK, WIDTH, DEPTH, campaignById } from './campaigns.js';
-import { TABLES } from './table.js';
+import { SCALE, WIDTH, DEPTH, campaignById } from './campaigns.js';
+import { TABLES, TABLE_NAMES } from './table.js';
 import * as THREE from 'three';
 import { Game } from './game.js';
 import { Field } from './field.js';
@@ -13,13 +13,12 @@ import { Audio3 } from './audio.js';
 
 const $ = s => document.querySelector(s), clamp = (v, a, b) => v < a ? a : v > b ? b : v, nap = ms => new Promise(r => setTimeout(r, ms));
 const T = {
-  play: '在我的桌上玩', virtual: '不用相机，直接玩', here1: '开始游戏', sub: '', mp: '自选部队', mq: '快速开局',
+  play: '用相机在我的桌上玩', virtual: '在这个战场玩', here1: '开始', mp: '自选部队', mq: '快速开局',
   ma: '百人迎战三辆坦克', mb: '100 对 100', mc: '大规模会战', mr: '随机对战',
-  table: '选择战场', tables: ['书桌', '储藏室', '厨房', '置物架', '儿童桌', '工作台'],
   go: '开战', take: '自动编队', wipe: '清空编队', less: '移除', hands: '部署方式', h0: '自动', h1: '手动',
   auto: '自动部署', edit: '调整编队', budget: '可用点数', vet: '老兵', hero: '英雄', fell: '阵亡',
   units: ['步兵班', '无人机手', '迫击炮手', '防空兵', '狙击手', '自爆摩托', '导弹皮卡', '轮式坦克', '自行高炮', '主战坦克', '激光坦克', '等离子坦克', '重型坦克', '步行机甲', '火箭炮车', '多管火箭炮', '自行榴弹炮', '燃烧火箭炮', '电磁轨道炮', '电子干扰车', '黄蜂无人机', '蝠鲼无人机', '武装直升机', '攻击机'],
-  mine1: '在自己的桌上开战', qr: '用手机相机扫码', you: '我方', foes: '敌方', copy: '复制链接', copied: '已复制链接',
+  you: '我方', foes: '敌方', copy: '复制链接', copied: '已复制链接',
   load: '正在加载', credits: '制作与鸣谢', camera: '正在启动相机', find: '请将相机对准桌面', move: '请围绕桌面缓慢移动手机',
   more: '快好了，请从另一侧拍摄桌面', ready: '桌面已就绪', down: '请向下倾斜手机，对准桌面', slower: '请再慢一点',
   done: '开始战斗', build: '正在生成战场',
@@ -29,7 +28,7 @@ const T = {
   row: '连胜', nameIt: '给编队命名', what: '编队名称', whose: '单位名称', give: '命名', save: '保存', rename: '重命名', builds: '我的编队',
   rescan: '重新扫描', resume: '继续战斗', sound: '声音', size: '坦克大小', s: '小', m: '中', l: '大', exit: '退出',
   left: '个单位存活', lost: '未找到桌面，请重新对准', close: '关闭', on: '开', off: '关', full: '全屏', unfull: '退出全屏', nofull: '当前环境不支持全屏', restart: '重新开始',
-  allowed: '已获得权限，请点击“在我的桌上玩”', denied: '无法访问相机', deniedT: '请允许本页面使用相机和动作传感器，然后重试。',
+  allowed: '已获得权限，请点击“用相机在我的桌上玩”', denied: '无法访问相机', deniedT: '请允许本页面使用相机和动作传感器，然后重试。',
   nosup: '当前环境无法使用相机', nosupT: '请复制链接，粘贴到 Safari 地址栏中打开。当前应用内无法使用相机。',
   fail: '相机启动失败', broke: '加载失败', gone: '设备已停止图形渲染', retry: '重试', here: '在这里开战', back: '返回',
   small: '桌面空间不足', smallT: '请腾出一些空间，或让整个桌面进入画面。', bare: '未识别出桌面物体', bareT: '无法判断桌面物体的形状。',
@@ -44,11 +43,11 @@ const T = {
   wait2: '等待对手', catch2: '正在同步战况', net2: '网络连接失败', away2: '对手掉线，电脑已接管', left2: '对手退出，电脑已接管',
   gone2: '对手已退出', back2: '对手已重新连接', again2: '对手想再战一局', re2: '再战一局', split2: '对战不同步', split2T: '两台设备的战况不一致，请重新开始。',
 };
-const LINK = 'https://greenlightdash.pro/table-wars/', TOUCH = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+const LINK = location.origin + location.pathname, TOUCH = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 async function copyLink(link = LINK) { try { await navigator.clipboard.writeText(link); toast(T.copied, 'msg', 2500); } catch { const a = document.createElement('textarea'); a.value = link; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); ok ? toast(T.copied, 'msg', 2500) : link === LINK ? panel(T.nosup, LINK, [[T.virtual, () => virtual(true), 'main']]) : $('#panel p').textContent = link; } }
 function speak() {
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = T[e.dataset.t]; $('#mine').dataset.name = T.you; $('#foe').dataset.name = T.foes; for (const b of document.querySelectorAll('.back')) b.setAttribute('aria-label', T.back); $('#wipe').setAttribute('aria-label', T.wipe); $('#wipe').title = T.wipe; $('#budgets').setAttribute('aria-label', T.budget); for (const b of document.querySelectorAll('#perks button')) { b.setAttribute('aria-label', T[b.dataset.p]); b.title = T[b.dataset.p]; }
-  if (!TOUCH) { $('#play').hidden = true; $('#mob').hidden = false; $('#virtual').textContent = T.here1; $('#virtual').classList.add('main'); }
+  if (!TOUCH) { $('#play').hidden = true; $('#virtual').textContent = T.here1; $('#virtual').classList.add('main'); }
 }
 speak();
 const BASE = window.TW_BASE || './', TEST = window.TW_TEST || null; buildMuster(T, BASE);
@@ -80,21 +79,19 @@ const P3 = { t: 0, n: 0, last: 0, wait: 0, done: false }; function pace(now) {
 }
 
 // ---------- screens ----------
-// the phone on the first screen of a computer: the film is only fetched where it can be seen, and only runs there
-const wide = matchMedia('(min-width: 860px)'), still = matchMedia('(prefers-reduced-motion: reduce)');
-function reel() { const v = $('#mob video'); if (TOUCH || !wide.matches) { v.pause(); return; } if (!v.style.backgroundImage) v.style.backgroundImage = `url(${BASE}ui/fight.webp)`; if (state !== 'home' || document.hidden || still.matches) { v.pause(); return; } if (!v.src) v.src = BASE + 'ui/fight.mp4'; v.play().catch(() => { }); }
-wide.addEventListener('change', reel); still.addEventListener('change', reel);
-// and the table stands in the free place between the buttons and that phone
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+/** the first screen is the chosen table with a fight on it, in the free place beside the buttons */
 function stage(now) {
-  if (!ar?.frameAll || !demoMode || state !== 'home' || !game?.field) return; if (TOUCH) return; if (!wide.matches || W < H) { ar.recenter(); return; }
-  const M = new THREE.Matrix4(), F = game.field.bounds; if (surface.toWorld) M.fromArray(surface.toWorld); const L = $('#homeUi .acts').getBoundingClientRect().right + 10, R = W - $('#mob').getBoundingClientRect().left;
-  ar.frameAll([[F.minx, F.minz], [F.maxx, F.minz], [F.minx, F.maxz], [F.maxx, F.maxz]].map(([x, z]) => new THREE.Vector3(x * .84, 0, z * .84).multiplyScalar(game.tank).applyMatrix4(M)), [Math.min(.33, L / W), .08, Math.min(.3, R / W), .08], [.55], now);
+  if (!ar?.frameAll || !demoMode || state !== 'home' || !game?.field) return;
+  if (W < H) { ar.recenter(); return; }
+  const M = new THREE.Matrix4(), F = game.field.bounds, big = surface.table === 'campaign'; if (surface.toWorld) M.fromArray(surface.toWorld); const L = $('#homeUi .acts').getBoundingClientRect().right;
+  ar.frameAll([[F.minx, F.minz], [F.maxx, F.minz], [F.minx, F.maxz], [F.maxx, F.maxz]].map(([x, z]) => new THREE.Vector3(x * .84, 0, z * .84).multiplyScalar(game.tank).applyMatrix4(M)), [Math.min(.46, (L - 40) / W), big ? .1 : .06, .02, .05], big ? [Math.PI / 2] : [.55], now);
 }
 const show = s => { state = s; document.body.dataset.state = s;
   if (s === 'fight') {
     orders.reset(ar?.virtual); overview.reset();
-    toast(TOUCH ? '点选或拖框选兵，点地移动，点敌集火' : '左键框选，右键移动或集火，Shift 加选', 'hint', 3300);
-  } reel(); }; let toastK = null;
+    toast(TOUCH ? '点选或框选部队，点地面移动，点敌人集火' : '左键选兵，右键移动或集火，Ctrl+数字编队', 'hint', 3300);
+  } }; let toastK = null;
 function toast(t, key = 'msg', ms = 0) { const e = $('#toast'); if (t == null) { if (toastK === key) { e.classList.remove('on'); toastK = null; } return; } if (toastK === key && e.textContent === t) return; toastK = key; e.dataset.kind = key; e.textContent = t; e.classList.add('on'); clearTimeout(e._t); if (ms) e._t = setTimeout(() => toast(null, key), ms); }
 function panel(title, text, buttons, code = '') { const p = $('#panel'); p.querySelector('.code').innerHTML = code && svg(code); p.querySelector('h2').textContent = title; p.querySelector('p').textContent = text || ''; const b = p.querySelector('.acts'); b.replaceChildren(...buttons.map(([t, f, cls, stay]) => { const e = document.createElement('button'); e.className = 'btn ' + (cls || ''); e.textContent = t; e.onclick = () => { if (!stay) p.classList.remove('on'); f(); }; return e; })); p.classList.add('on'); }
 let shown = ''; const wrapPips = [$('#mine'), $('#foe')];
@@ -106,7 +103,7 @@ let left = ''; function perkBar() { const Q = game.battle?.perks?.[game.me]; if 
 // ---------- battle ----------
 const open = F => { let n = 0; for (let i = 0; i < F.wall.length; i++) if (!F.wall[i]) n++; return n * F.cell * F.cell; };
 function plan(surface, want = 0, own = sizeK) {
-  if (surface.table === 'campaign') return {size:TANK*own, count:TANKS, area:WIDTH*DEPTH*4};
+  if (surface.table === 'campaign') return {size:surface.tank*own, count:TANKS, area:WIDTH*DEPTH*4};
   const u = surface.unitsPerMetre || 1; let size = .06 * u, F = new Field(surface, size), a = open(F); size = clamp(size * Math.sqrt(a / clamp(want, 135, 230)), .040 * u, .074 * u) * own; F = new Field(surface, size); a = open(F); return { size, count: clamp(Math.round(a / 16), 3, TANKS), area: a };
 }
 const VROOM = 150;      // how much army the drawn table takes before the units get smaller
@@ -132,22 +129,31 @@ const ONE = Object.fromEntries(PERKS.map(k => [k, 1])), EACH = ['segol', 'mech',
 let customMap = null;
 const mapId = Desk.params.get('map');
 const campaign = !Desk.params.has('r') && !Desk.params.has('a') && !mapId && campaignById(Desk.params.get('battle'));
+/** the card on the first screen: which battlefield it will be. It is chosen on one page only, maps.html */
+function fieldCard(kind, name, shot, at) {
+  $('#fieldKind').textContent = kind; $('#tableT').textContent = name;
+  const box = $('#fieldShot');
+  if (shot instanceof HTMLCanvasElement) box.replaceChildren(shot); else box.style.background = shot;
+  $('#fieldCard').href = Desk.url('maps.html', { target: 'army', ...at });
+}
 async function loadBattlefield() {
   if (campaign) {
-    $('#battles').href = Desk.url('campaigns.html', {target:'army',battle:campaign.id});
-    $('#tableT').textContent = campaign.title + ' · ' + campaign.sector;
+    const [{ layout }, { paint }] = await Promise.all([import('./campaigns.js'), import('./cartography.js')]);
+    fieldCard('历史战役 · ' + campaign.year, campaign.title, paint(layout(campaign.id), 12), { battle: campaign.id });
   } else {
-    if (!mapId || Desk.params.has('r') || Desk.params.has('a')) return;
-    try { customMap = await Desk.load(mapId); } catch { /* leave the preset picker available */ }
-    if (!customMap) { toast('未找到本机战场，请重新选择', 'msg', 5000); return; }
-    $('#tableT').textContent = customMap.name;
+    if (mapId && !Desk.params.has('r') && !Desk.params.has('a')) try { customMap = await Desk.load(mapId); } catch { /* the preset table stays */ }
+    if (!customMap) {
+      if (mapId) toast('未找到这个战场，请重新选择', 'msg', 5000);
+      fieldCard('预设桌面', TABLE_NAMES[plateK], photo(plateK), { t: plateK });
+      return;
+    }
+    fieldCard('我的桌面', customMap.name, `url("${customMap.photo}") center / cover`, { map: customMap.id });
   }
-  $('#plates').hidden = true;
-  $('#resetTable').hidden = false;
-  $('#virtual').textContent = '使用此战场';
-  $('#duo').textContent = '双人对战（预设）';
+  $('#homeUi').classList.add('picked');
+  $('#virtual').classList.add('main'); $('#play').classList.remove('main');
+  $('#duo').textContent = T.duo + '（' + TABLE_NAMES[plateK] + '）';
 }
-let plateK = new URLSearchParams(location.search).get('t') || TEST?.table || (() => { try { return localStorage.getItem('tw-table'); } catch { } })() || '', roomT = null; if (!TABLES.includes(plateK)) plateK = TABLES[0];
+let plateK = new URLSearchParams(location.search).get('t') || TEST?.table || (() => { try { return localStorage.getItem('tw-table'); } catch { } })() || '', roomT = null; if (!TABLES.includes(plateK)) plateK = TABLES[0]; try { localStorage.setItem('tw-table', plateK); } catch { }
 const MODES = { a: { men: [100, 0], army: [[], ['segol', 'segol', 'heavy']], hp: [1, 4.8], size: .072 }, b: { men: [100, 100], army: [[], []], size: .066 }, c: { men: [20, 20], pilots: [2, 2], mortars: [2, 2], sams: [2, 2], snipers: [1, 1], army: [EACH, EACH], size: .072 } }; let modeK = TEST?.mode || new URLSearchParams(location.search).get('m') || 'p'; if (!MODES[modeK] && modeK !== 'r') modeK = 'p';
 const SHOWN = [{ squad: 2, segol: 1, pickup: 1, hornet: 1, mlrs: 1 }, { mech: 1, squad: 2, warthog: 1, operator: 1 }], pair = (a, b) => ({ men: [a.men, b.men], pilots: [a.pilots, b.pilots], mortars: [a.mortars, b.mortars], sams: [a.sams, b.sams], snipers: [a.snipers, b.snipers], army: [a.army, b.army], perks: [a.perks, b.perks], vets: a.vets, size: .072, fit: true }), any = () => ({ ...forces(autoTake(Math.random, 100, {}, false)), perks: ONE });
 /** who fights: a fixed battle, two random armies, or the player's army for points against a random one of the same worth */
@@ -214,8 +220,7 @@ async function virtual(play) {
     const a = await create({ renderer, base: BASE, table: name, record: customMap }); if (my !== run) { a.stop(); a.envT.dispose(); return; } old = roomT; roomT = a.envT; ar = a; ar.onFrame = tick; resize(); await ar.start(TEST?.stepped ? { stepped: true } : {}); surface = await ar.finishScan(); toast(null, 'load'); }
   demoMode = !play; audio.hush = demoMode; audio.quiet(); ar.recenter(); if (play) show('wait'); await deploy(); if (old && game.world.scene.environment !== old.texture) old.dispose();
 }
-const photo = k => `url(${BASE}ui/tables.webp) ${TABLES.indexOf(k) / (TABLES.length - 1) * 100}% 0 / ${TABLES.length * 100}% 100%`;
-function plate(k) { plateK = k; for (const b of $('#plates').children) { const on = b.dataset.k === k; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; } }
+const photo = k => `url(${BASE}ui/fields/${k}.webp) center / cover`;
 // On claude.ai the page has to ask for the camera and the gyroscope once; allowing them reloads the page, so the next tap starts the game.
 let perm = null; const permReady = window.claude?.use ? window.claude.use('permissions').then(p => { perm = p; }, () => { }) : null, MARK = 'tw-allowed';
 async function allowed() {
@@ -279,7 +284,8 @@ const overview = campaignHud({
 });
 const orders = tacticalControls({
   getGame: () => game, active: () => state === 'fight' && !paused,
-  cancelPower: () => aim(null), message: text => toast(text, 'order', 1400)
+  cancelPower: () => aim(null), message: text => toast(text, 'order', 1700),
+  look: units => overview.look(units), base: BASE
 });
 // Drag to select. Camera mode or Alt-drag rotates, pinch and middle drag pan.
 const NEARER = 1.35, grip = () => { const [a, b] = [...P.values()]; return b && { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; }, near = (e, k) => ar.grab(e.clientX / W, e.clientY / H, e.clientX / W, e.clientY / H, k, 22);
@@ -289,7 +295,7 @@ canvas.addEventListener('pointerdown', e => { if (state === 'fight' && paused) r
 let spot = null; function point(q) { spot = q && game.field.solid(q[0], q[1]) > -1e3 ? { x: q[0], z: q[1], r: REACH[aiming] } : null; game.setPoint(spot); }
 let aim0 = null, aimed = null; function setAim(a, b) { let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz); if (l < .5) { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(game.cam.quaternion), m = Math.hypot(f.x, f.z) || 1; dx = f.x / m; dz = f.z / m; aimed = { x: a[0], z: a[1], dx, dz }; } else aimed = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, dx: dx / l, dz: dz / l }; game.setAim(aimed); }
 canvas.addEventListener('pointermove', e => {
-  const p = P.get(e.pointerId); if (!p) { if (aiming && aiming !== 'strike' && e.pointerType === 'mouse') point(game.pickTable(...at(e))); return; } const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const far = Math.hypot(p.x - p.x0, p.y - p.y0) > 11;
+  const p = P.get(e.pointerId); if (!p) { if (state === 'fight' && e.pointerType === 'mouse' && !aiming) orders.hover(e.clientX, e.clientY); if (aiming && aiming !== 'strike' && e.pointerType === 'mouse') point(game.pickTable(...at(e))); return; } const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; const far = Math.hypot(p.x - p.x0, p.y - p.y0) > 11;
   if (mode === 'pinch') { const q = grip(); if (!ar?.virtual || !q || !pin) return; ar.grab(pin.x / W, pin.y / H, q.x / W, q.y / H, (pin.d / q.d) ** NEARER); pin = q; return; } if (mode === 'move') { if (ar?.virtual) ar.grab((p.x - dx) / W, (p.y - dy) / H, p.x / W, p.y / H); return; }
   if (mode === 'carry') { const s = Math.min(1, Math.hypot(p.x - p.x0, p.y - p.y0) / 70); if (s > .06) game.carry(held.u, (p.x + held.dx) / W, (p.y + held.dy - held.up * s) / H); return; }
   if (mode === 'point') { point(game.pickTable(...at(e))); return; } if (mode === 'aim') { const q = game.pickTable(...at(e)); if (q) setAim(aim0, q); return; } if (!far && !mode) return;
@@ -313,8 +319,6 @@ function aim(k) { if (k) orders.disarm(); aiming = k; for (const b of document.q
 for (const b of document.querySelectorAll('#perks button')) b.onclick = () => aim(aiming === b.dataset.p ? null : b.dataset.p);
 const setMode = k => { drop(false); if (k === modeK) return; choose(k); if (state === 'home' && ar?.virtual) deploy(); }, quicks = [...document.querySelectorAll('#quicks button')]; $('#own').onclick = () => setMode('p'); for (const b of quicks) b.onclick = () => { setMode(b.dataset.m); $('#quick').focus({ preventScroll: true }); }; choose(modeK);
 $('#quick').onclick = () => { const on = !$('#modes').classList.contains('open'); drop(on); if (on) (quicks.find(b => b.dataset.m === modeK) || quicks[0]).focus({ preventScroll: true }); }; addEventListener('pointerdown', e => { if (!e.target.closest?.('#quicks, #quick')) drop(false); }, true);
-for (const [i, k] of TABLES.entries()) { const b = document.createElement('button'), p = document.createElement('i'); b.dataset.k = k; b.setAttribute('role', 'radio'); p.style.background = photo(k); b.append(p, T.tables[i]); b.onclick = () => { if (k === plateK) return; plate(k); try { localStorage.setItem('tw-table', k); } catch { } if (state === 'home' && ar?.virtual) virtual(false).catch(e => console.warn('table', e?.message)); }; $('#plates').append(b); } plate(plateK);
-$('#plates').onkeydown = e => { const L = [...$('#plates').children], i = L.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d || i < 0) return; const b = L[(i + d + L.length) % L.length]; b.focus(); b.click(); e.preventDefault(); };
 $('#modes').onkeydown = e => { const i = quicks.indexOf(document.activeElement), d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (e.key === 'Escape' && i >= 0) { drop(false); $('#quick').focus(); } else if (d && i >= 0) quicks[(i + d + quicks.length) % quicks.length].focus(); else if (d && document.activeElement === $('#quick')) $('#quick').click(); else if (e.key === 'Tab') { drop(false); return; } else return; e.preventDefault(); };
 for (const i of document.querySelectorAll('#quicks i')) i.style.cssText = place(i.dataset.u, BASE);
  const start_ = f => () => modeK === 'p' ? army(f) : f(); $('#play').onclick = start_(camera); $('#virtual').onclick = start_(() => virtual(true)); $('#edit').onclick = () => army(() => { show('wait'); deploy(); });
@@ -333,7 +337,7 @@ async function goHome() { part(); paused = false; audio.quiet(); aim(null); game
 let up = false, late = false; const lost = () => panel(T.gone, '', [[T.retry, () => location.reload(), 'main']]);
 canvas.addEventListener('webglcontextlost', () => { if (up) return lost(); try { if (!sessionStorage.getItem('tw-gl')) { sessionStorage.setItem('tw-gl', '1'); location.reload(); return; } } catch { } late = true; });
 const ready = () => { up = true; if (late) lost(); else try { sessionStorage.removeItem('tw-gl'); } catch { } };
-document.addEventListener('visibilitychange', () => { reel(); if (document.hidden) { audio.quiet(); ar?.pause?.(); } else { last = performance.now(); ar?.resume?.(); audio.ctx?.resume?.(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { audio.quiet(); ar?.pause?.(); } else { last = performance.now(); ar?.resume?.(); audio.ctx?.resume?.(); } });
 
 // ---------- two players ----------
 // Both have this page open; net.js finds the other one and keeps the two fights the same. On the drawn table, which is the same on every phone, or on a real one that both stand at (twin): the first one's scan is the ground for both.

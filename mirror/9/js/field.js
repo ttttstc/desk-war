@@ -4,6 +4,10 @@
 import * as SM from './same.js';
 const SQ2 = Math.SQRT2;
 
+// how dear a step is on each kind of ground, and how fast a vehicle or a man gets along there
+const WAY = [1.16, 1, 1.32, 1.9];
+export const PACE = [1, 1.18, .8, .5];
+
 export class Field {
   // surface: { cell, nx, nz, origin:[x,z], height: Float32Array, mask: Uint8Array } in metres-like units; tank: tank length in the same units
   constructor(surface, tank) {
@@ -19,14 +23,15 @@ export class Field {
     this.h = new Float32Array(n);                       // true height
     this.on = new Uint8Array(n);                        // 1 = table (or a thing on it)
     const s = surface;
-    if (s.roads) this.roads = new Uint8Array(n);
+    // what the ground is made of on a campaign board: 0 open, 1 road, 2 undergrowth, 3 ford
+    if (s.terrain) this.terrain = new Uint8Array(n);
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
       const sx = Math.min(s.nx - 1, Math.floor(((i + .5) * cell) * tank / s.cell));
       const sz = Math.min(s.nz - 1, Math.floor(((j + .5) * cell) * tank / s.cell));
       const q = sz * s.nx + sx, p = j * this.nx + i;
       this.h[p] = Math.max(0, s.height[q]) * k;
       this.on[p] = s.mask[q];
-      if (s.roads) this.roads[p] = s.roads[q];
+      if (s.terrain) this.terrain[p] = s.terrain[q];
     }
     this.dyn = new Uint8Array(n);                       // wrecks that block the way
     // trenches: only men go down into them. For everything else (tracks, shells, sight) the ground runs on over them at the height of their rim
@@ -47,6 +52,8 @@ export class Field {
   /** what a fallen man comes to lie on */
   floor(x, z) { const g = this.solid(x, z); return this.dug && g > -1e3 ? g - this.deep * this.inPit(x, z) : g; }
 
+  /** the kind of ground at a place; tables without a terrain layer are open everywhere */
+  kind(x, z) { if (!this.terrain) return 0; const p = this.idx(x, z); return p < 0 ? 0 : this.terrain[p]; }
   idx(x, z) {
     const i = Math.floor((x - this.x0) / this.cell), j = Math.floor((z - this.z0) / this.cell);
     return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i;
@@ -274,7 +281,7 @@ export class Field {
         const cl = dist[q]; if (cl < r * .72 && dist[p] >= cl) continue;
         let c = (a && b ? SQ2 : 1) * cell;
         c *= 1 + (cl < r ? 6 : cl < r * 1.8 ? .8 : 0);
-        if (this.roads && !this.roads[q]) c *= 1.16;
+        if (this.terrain) c *= WAY[this.terrain[q]];
         c += Math.abs(dh[q] - dh[p]) * 3; if (crowd) c += crowd[q] * cell;
         const ng = g[p] + c;
         if (stamp[q] !== T || ng < g[q] - 1e-5) { stamp[q] = T; g[q] = ng; from[q] = p; push(q, ng + H(q)); }

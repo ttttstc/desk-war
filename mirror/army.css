@@ -1,98 +1,204 @@
-/* Army screens inherit the common desk palette and type. */
-.dw-army #lasso {
-  border-radius:3px; border:1.5px solid #92d7ff; background:#5bb8ff26;
-  box-shadow:0 0 0 1px #00192355,inset 0 0 18px #5bb8ff33;
-}
-#commandTools, #selection {
-  display:flex; position:absolute; align-items:center; gap:3px; padding:4px;
-  color:var(--dw-text); background:#10191ee8; border:1px solid #dce9ec38;
-  box-shadow:0 3px 10px #0003; border-radius:12px; pointer-events:auto;
-}
-#commandTools {left:var(--dw-left);bottom:max(16px,env(safe-area-inset-bottom))}
-#selection {top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%)}
-#commandTools button, #selection button, #commandTools #all {
-  position:static; width:auto; height:40px; padding:0 13px; border-radius:8px;
-  background:#ffffff0b; color:var(--dw-text); font-size:15px; font-weight:700;
-}
-#commandTools button[aria-pressed=true], #selection button[aria-pressed=true] {
-  color:var(--dw-bg); background:var(--dw-amber)
-}
-#selection [data-order=focus][aria-pressed=true] { background:var(--dw-red) }
-#selection #clearSelection {font:22px/1 var(--dw-font);min-width:38px;padding:0 8px}
-#selectedCount {font-size:14px; padding:0 10px; color:var(--dw-blue);font-weight:800;white-space:nowrap}
-.dw-army #hud #perks { bottom:max(16px,env(safe-area-inset-bottom)); right:var(--dw-right) }
-@media (max-width:720px) {
-  #commandTools button, #selection button, #commandTools #all {padding:0 9px;font-size:14px}
-  .dw-army #hud #perks {--w:43px;gap:5px}
-}
+/* The army mode: first screen, roster, placing, fight, result. Tokens come from desk.css. */
+* { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent }
+html,body { height:100%; overflow:hidden; background:var(--bg); color:var(--text); font:500 16px/1.45 var(--sans); overscroll-behavior:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+body { position:fixed; inset:0 }
+@supports (overflow:clip) { html,body { overflow:clip } }
+@property --k { syntax:"<number>"; inherits:true; initial-value:0 }
+@property --p { syntax:"<integer>"; inherits:true; initial-value:0 }
+[hidden] { display:none!important }
+canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none }
+button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; touch-action:manipulation }
+button:disabled { cursor:default }
+.ui { position:absolute; inset:0; pointer-events:none; opacity:0; visibility:hidden; transition:opacity .3s,visibility 0s .3s }
+.ui :is(button,a) { pointer-events:auto; visibility:inherit }
+[data-state=home] #homeUi,[data-state=find] #findUi,[data-state=scan] :is(#findUi,#scanUi),[data-state=fight] #hud,[data-state=over] #result,[data-state=army] #armyUi,[data-state=place] #placeUi { opacity:1; visibility:visible; transition:opacity .35s }
 
-/* The shop keeps separate rosters; the country selector only filters cards. */
-#armyUi :is(#armySide,#budgets) {max-width:none}
-#armySide button {min-width:62px}
-#armyUi #country {
-  pointer-events:auto; appearance:auto; padding:0 12px; height:44px; border:1px solid var(--dw-line);
-  background:var(--dw-panel); color:var(--dw-text); border-radius:10px; font-size:15px; font-weight:700
+/* ---- controls ---- */
+.btn { display:block; width:100%; min-height:52px; padding:10px 20px; background:var(--veil); box-shadow:inset 0 0 0 1px var(--line-2); font-weight:800; font-size:16px; white-space:nowrap }
+.btn.main { background:var(--mark); color:var(--ink); box-shadow:none; font:400 clamp(20px,3.2vh,26px)/1.1 var(--title) }
+.btn:disabled,.pill:disabled { opacity:.35 }
+.acts { display:grid; gap:8px; width:100%; max-width:430px }
+.pill { min-height:44px; padding:0 18px; background:var(--raise); font-weight:800; font-size:15px; white-space:nowrap }
+.seg { display:flex; background:var(--raise) }
+.seg button { min-width:60px; min-height:40px; padding:0 14px; font-weight:800; font-size:15px; color:var(--muted); white-space:nowrap }
+.seg button[aria-pressed=true] { background:var(--mark); color:var(--ink) }
+.round { display:grid; place-items:center; width:44px; height:44px; background:var(--veil) } .round svg { fill:currentColor }
+.back svg { fill:none }
+.field { display:flex; align-items:center; gap:10px } .field small { color:var(--muted); font-size:14px; white-space:nowrap }
+@media (hover:hover) { :is(.btn,.pill,.round,.seg button):enabled:hover { filter:brightness(1.14) } }
+:is(.btn,.pill,.round):enabled:active { filter:brightness(.86) }
+#full { position:absolute; z-index:4; top:max(10px,env(safe-area-inset-top)); right:var(--r) }
+#full path+path,#full.on path { display:none } #full.on path+path { display:inline }
+[data-state=army] #full,[data-state=home] #full { display:none }
+#toast { position:absolute; z-index:5; left:50%; bottom:max(96px,env(safe-area-inset-bottom)); max-width:min(86vw,520px); padding:9px 16px; background:var(--bg); box-shadow:inset 0 -2px var(--mark); font-weight:800; font-size:15px; text-align:center; text-wrap:balance; opacity:0; transform:translate(-50%,8px); transition:opacity .2s,transform .3s var(--out); pointer-events:none }
+#toast.on { opacity:1; transform:translate(-50%,0) }
+[data-state=fight] #toast { bottom:auto; top:max(64px,calc(env(safe-area-inset-top) + 56px)) }
+
+/* ---- first screen: the chosen battlefield is the picture ---- */
+#homeUi { display:flex; flex-direction:column; justify-content:space-between; padding:var(--t) max(4vw,var(--r)) max(5vh,var(--b)) max(4vw,var(--l)); background:linear-gradient(90deg,#080d0bf5,#080d0bd0 27%,#080d0b00 54%) }
+.dw-top { display:flex; align-items:center; justify-content:space-between }
+#homeUi a { color:inherit; text-decoration:none } #homeUi .dw-back { padding:10px 0 }
+#links { display:flex; gap:8px } #links button { min-height:40px; padding:0 16px; background:var(--veil); font-weight:800; font-size:14px }
+#homeUi h1 { margin-bottom:clamp(6px,2vh,18px); font:400 clamp(46px,min(7.4vw,17vh),112px)/1 var(--title); white-space:nowrap }
+#modes { position:relative; display:grid; grid-template-columns:4fr 5fr; background:var(--veil); box-shadow:inset 0 0 0 1px var(--line-2); pointer-events:auto }
+#modes>button { min-width:0; min-height:48px; padding:0 14px; font-weight:800; font-size:15px; white-space:nowrap; color:var(--muted) }
+#modes>[aria-pressed=true] { color:var(--text); box-shadow:inset 0 -3px var(--mark) }
+#quick { display:flex; align-items:center; justify-content:center; gap:10px } #quick em { font-style:normal }
+#quick[aria-pressed=true] em { display:none } #quick b { font-weight:800 } #quick b:empty { display:none }
+#quick svg { flex:none; transform:rotate(180deg); transition:transform .2s } .open>#quick svg { transform:none }
+#quicks { position:absolute; z-index:6; left:0; right:0; bottom:calc(100% + 6px); display:grid; background:var(--sheet); box-shadow:inset 0 0 0 1px var(--line-2),0 18px 44px #000a; opacity:0; visibility:hidden; transition:opacity .16s,visibility 0s .16s }
+.open>#quicks { opacity:1; visibility:visible; transition:opacity .16s }
+#quicks button { display:flex; align-items:center; gap:14px; height:58px; padding:0 16px 0 10px; font-weight:800; font-size:15px; text-align:left; white-space:nowrap; border-bottom:1px solid var(--line) } #quicks button:is(:hover,:focus-visible) { background:var(--raise) }
+#quicks .duo { display:flex; flex:none; justify-content:center; width:96px } #quicks i { width:50px; height:50px; background-size:400% 600% } #quicks i+i { transform:scaleX(-1) }
+#quicks .tick { margin-left:auto; opacity:0; color:var(--mark) } #quicks [aria-selected=true] .tick { opacity:1 }
+
+/* ---- roster ---- */
+#armyUi { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; background:var(--grid) 0 0 / 28px 28px,var(--bg) }
+[data-state=army] #armyUi { pointer-events:auto }
+#armyUi>* { padding-left:var(--l); padding-right:var(--r) }
+#armyUi header { display:flex; align-items:center; gap:clamp(10px,1.6vw,24px); padding-top:max(12px,env(safe-area-inset-top)); padding-bottom:12px; background:var(--bg) }
+#armyUi header .back { background:var(--raise); flex:none }
+#armyUi h2 { font:400 30px/1 var(--title); white-space:nowrap }
+#armySide [data-side="0"][aria-pressed=true] { background:var(--blue) } #armySide [data-side="1"][aria-pressed=true] { background:var(--red) }
+#purse { --spent:0; flex:1; display:flex; align-items:center; gap:16px; min-width:0 }
+#purse p { display:flex; align-items:baseline; gap:8px; white-space:nowrap } #purse b { font:400 44px/1 var(--num) } #purse span { font:400 24px/1 var(--num); color:var(--muted) }
+#purse>i { flex:1; min-width:40px; height:16px; background:linear-gradient(var(--mark),var(--mark)) 0 100% / calc(var(--spent) * 100%) 8px no-repeat,repeating-linear-gradient(90deg,var(--line-2) 0 1px,transparent 1px 10%) 0 0 / 100% 100%,linear-gradient(var(--line),var(--line)) 0 100% / 100% 8px no-repeat; transition:background-size .3s var(--out) }
+#armyUi[data-side=foe] #purse>i { background-image:linear-gradient(var(--red),var(--red)),repeating-linear-gradient(90deg,var(--line-2) 0 1px,transparent 1px 10%),linear-gradient(var(--line),var(--line)) }
+#purse.no p { animation:no .34s; color:var(--red) }
+#country { display:flex; overflow-x:auto; scrollbar-width:none; background:var(--bg); border-bottom:1px solid var(--line-2) } #country::-webkit-scrollbar { display:none }
+#country button { position:relative; flex:none; min-height:44px; padding:0 18px; font-weight:800; font-size:15px; color:var(--muted) }
+#country button:first-child { margin-left:-18px }
+#country [aria-pressed=true] { color:var(--text) } #country [aria-pressed=true]::before { content:""; position:absolute; inset:auto 0 0; height:4px; background:var(--mark) }
+#country button::after { content:attr(data-n); margin-left:6px; color:var(--mark); font:400 17px/1 var(--num) }
+.floor { display:grid; grid-template-columns:minmax(0,1fr); min-height:0 }
+#shop { overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; padding:2px 0 20px; scrollbar-width:thin; scrollbar-color:#4a5a50 transparent }
+#shop h3 { padding:14px 0 8px; font:800 15px/1.2 var(--sans); color:var(--muted) }
+.cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(134px,1fr)); gap:6px }
+.unit { position:relative; min-width:0 }
+.unit .add { position:relative; display:grid; grid-template:minmax(0,1fr) auto / minmax(0,1fr) auto; align-items:end; gap:0 6px; width:100%; height:128px; padding:0 9px 8px 10px; background:var(--sheet); box-shadow:inset 0 0 0 1px var(--line); text-align:left; overflow:hidden; touch-action:pan-y; transition:background .14s }
+.unit i { grid-column:1/-1; justify-self:center; align-self:center; height:94px; aspect-ratio:1; background-size:400% 600%; transition:opacity .2s,transform .3s var(--out) }
+.unit[data-country] i { width:100%; aspect-ratio:auto; height:80px }
+.unit span { font-weight:800; font-size:14px; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.unit em { font:400 22px/1 var(--num); color:var(--muted) }
+.unit.has .add { background:var(--raise); box-shadow:inset 0 0 0 2px var(--mark) }
+[data-side=foe] .unit.has .add { box-shadow:inset 0 0 0 2px var(--red) } [data-side=foe] .unit>b { background:var(--red) }
+.unit.full:not(.has) i { opacity:.45 } .unit.full:not(.has) :is(span,em) { opacity:.6 } .unit.no .add { animation:no .34s }
+.unit>b { position:absolute; left:0; top:0; min-width:28px; height:28px; padding:0 7px; background:var(--mark); color:var(--ink); font:400 21px/28px var(--num); text-align:center; pointer-events:none } .unit>b:empty { display:none }
+.unit .less { position:absolute; right:0; top:0; width:40px; height:40px; font:800 22px/1 var(--sans); display:grid; place-items:center }
+.unit .less::before { content:""; position:absolute; inset:5px; z-index:-1; background:#0b110fcc }
+.unit .less { isolation:isolate }
+@media (hover:hover) { .unit .add:hover { background:var(--raise) } .unit .add:hover i { transform:scale(1.07) } }
+[data-group=perks] .cards { grid-template-columns:repeat(auto-fill,minmax(196px,1fr)) }
+.perk .add { grid-template:1fr / 30px minmax(0,1fr) auto; align-items:center; gap:12px; height:52px; padding:0 14px } .perk.has .add { padding-right:46px }
+.perk svg { width:26px; height:26px; fill:currentColor } .unit.perk.has .add { padding-left:44px } .unit.perk>b { height:52px; line-height:52px } .unit.perk .less { height:52px }
+#extra { display:grid; gap:8px } #extra:has(:not([hidden])) { padding-top:12px }
+:is(#vets,#builds,#honours) { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain } :is(#vets,#builds,#honours)::-webkit-scrollbar { display:none }
+#vets .unit { flex:0 0 134px } #vets .add { touch-action:pan-x pan-y } .vet u { position:absolute; left:9px; top:8px; line-height:0; text-decoration:none }
+.vet u path { fill:none; stroke:var(--mark); stroke-width:2.6; stroke-linecap:square } .vet u path.star { fill:var(--mark); stroke-width:1 }
+.vet small { position:absolute; right:9px; top:8px; display:flex; align-items:center; gap:4px; font:400 17px/1 var(--num) } .vet small svg { fill:none; stroke:currentColor; stroke-width:1.6; opacity:.7 }
+.pen { display:grid; place-items:center } .pen svg { fill:none; stroke:currentColor; stroke-width:1.6 } .unit .pen { position:absolute; right:0; bottom:26px; width:36px; height:36px; opacity:.75 }
+.build { flex:none; display:flex; height:42px; background:var(--raise) } .build.has { box-shadow:inset 0 0 0 2px var(--mark) } .build .pick { display:flex; align-items:center; gap:10px; padding:0 14px; font-weight:800; font-size:15px; white-space:nowrap; touch-action:pan-x pan-y } .build em { font:400 20px/1 var(--num); color:var(--mark) } .build .pen { width:38px }
+#intel { display:none }
+#armyUi footer { display:flex; align-items:center; gap:10px; padding-top:10px; padding-bottom:max(12px,env(safe-area-inset-bottom)); background:var(--bg); border-top:1px solid var(--line-2) }
+#armyUi footer .line { margin-left:clamp(4px,1.4vw,22px) }
+#foeStatus { margin-left:auto; color:var(--muted); font-size:14px; font-weight:800; white-space:nowrap }
+#armyUi #go { width:clamp(150px,20vw,270px); flex:none }
+#rival { display:none; font-weight:800; color:var(--muted) } #rival.on { color:var(--blue) } [data-duo] #rival { display:block; margin-left:auto } [data-duo] :is(#armySide,#foeStatus) { display:none }
+#armyUi.set :is(.floor,#country,#purse,#budgets,.line) { opacity:.45; pointer-events:none } #budgets button:disabled:not([aria-pressed=true]) { opacity:.35 }
+@keyframes no { 25% { transform:translateX(-5px) } 60% { transform:translateX(4px) } }
+@media (min-width:1080px) and (min-height:600px) {
+  .floor { grid-template-columns:minmax(0,1fr) clamp(290px,24vw,370px); gap:26px; padding-right:0!important }
+  #shop { padding-right:10px }
+  #intel { display:flex; flex-direction:column; gap:14px; padding:0 var(--r) 20px 0; background:var(--sheet); border-left:1px solid var(--line-2); overflow:hidden }
+  #intel>:not(.pic) { margin-left:22px }
+  #intel .pic { display:grid; place-items:center; flex:0 1 270px; min-height:150px; margin-right:calc(-1 * var(--r)); background:radial-gradient(ellipse at 50% 62%,#33453d,transparent 68%),linear-gradient(#e2f0d614 1px,transparent 1px) 50% 50% / 24px 24px,linear-gradient(90deg,#e2f0d614 1px,transparent 1px) 50% 50% / 24px 24px }
+  #intel .pic i { width:88%; height:88%; max-width:300px; background-position:center; } #intel .pic i:not([style*=armory]) { width:auto; height:min(100%,250px); aspect-ratio:1; background-size:400% 600% } #intel .pic svg { width:96px; height:96px; fill:var(--mark) }
+  #intel header { display:grid; grid-template-columns:1fr auto; align-items:end; padding:0; background:none } #intel header>small { grid-column:1/-1; color:var(--mark); font-weight:800; font-size:14px }
+  #intel h3 { font:400 28px/1.15 var(--title) } #intel header b { font:400 40px/.95 var(--num) } #intel header b small { margin-left:3px; font:500 14px/1 var(--sans); color:var(--muted) }
+  #intel dl { display:grid; grid-template-columns:auto 1fr; gap:9px 14px; align-items:center; font-size:14px } #intel dt { color:var(--muted) }
+  #intel dd { height:10px; background:linear-gradient(90deg,var(--text),var(--text)) 0 / calc(var(--v) * 100%) 100% no-repeat,repeating-linear-gradient(90deg,var(--line-2) 0 1px,var(--line) 1px 10%); transition:background-size .3s var(--out) }
+  #intel p { font-size:15px; line-height:1.7; color:#d3dacb } #intel .tag { align-self:flex-start; padding:3px 10px; background:var(--raise); font-size:13px; font-weight:800 }
 }
-#armyUi #foeStatus { color:#ffab9e; font:600 14px/1.2 var(--dw-font); margin-left:12px;white-space:nowrap }
-[data-duo] :is(#armySide,#foeStatus) { display:none }
-#armyUi[data-side=foe] #purse b {color:var(--dw-red)}
-.dw-army #armySide [data-side="0"][aria-pressed=true] {background:var(--dw-blue)}
-.dw-army #armySide [data-side="1"][aria-pressed=true] {background:var(--dw-red)}
-.dw-army #armyUi[data-side=foe] #shop .unit.has .add {background:#3c2626;box-shadow:inset 0 0 0 2px var(--dw-red)}
-#armyUi .unit[data-country] .countryTag {
-  position:absolute; left:7px; top:6px; color:var(--dw-amber); font:700 12px/1.3 var(--dw-font);
-  letter-spacing:.03em; text-shadow:0 1px 3px #000; z-index:1
+@media (max-width:1079px),(max-height:599px) {
+  #armyUi header { padding-top:max(8px,env(safe-area-inset-top)); padding-bottom:8px; gap:10px } #armyUi h2 { display:none }
+  #purse b { font-size:32px } #purse span { font-size:19px } #purse { gap:10px }
+  .seg button { min-width:48px; min-height:36px; padding:0 10px; font-size:14px } .round { width:40px; height:40px }
+  #country button { min-height:36px; padding:0 13px; font-size:14px } #country button:first-child { margin-left:-13px }
+  .cards { grid-template-columns:repeat(auto-fill,minmax(108px,1fr)) } [data-group=perks] .cards { grid-template-columns:repeat(auto-fill,minmax(164px,1fr)) } .unit .add { height:98px; padding:0 8px 6px } .unit i { height:70px } .unit[data-country] i { height:58px } .unit span { font-size:13px } .unit em { font-size:19px } #vets .unit { flex-basis:112px }
+  .perk .add { height:44px; grid-template-columns:22px minmax(0,1fr) auto; gap:8px; padding:0 10px } .unit.perk.has .add { padding-left:34px; padding-right:38px } .perk svg { width:21px; height:21px } .unit.perk>b,.unit.perk .less { height:44px; line-height:44px }
+  #armyUi footer { padding-top:7px; padding-bottom:max(7px,env(safe-area-inset-bottom)); gap:7px } .pill { min-height:40px; padding:0 13px; font-size:14px } #armyUi #go { min-height:44px; padding:4px 14px }
 }
-#armyUi .unit.has .countryTag { display:none }
-#armyUi .unit[data-country] i {top:44%;width:95%;height:61%;aspect-ratio:1.5}
-#armyUi #shop.armory {grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:none; grid-auto-rows:clamp(136px,23vh,210px);align-content:start}
-#armyUi #shop.armory .unit i {width:100%;height:70%}
-#armyUi #shop.armory .unit span {font-size:clamp(13px,1.45vw,18px)}
-#armyUi #shop.armory .unit .add {padding-bottom:7px}
-#armyUi #shop.armory .unit em {position:absolute; bottom:7px; right:10px}
-#armyUi #shop.armory .unit span {max-width:calc(100% - 22px)}
-#armyUi header {align-items:center}
+@media (max-width:760px) { .field small,#foeStatus { display:none } #armyUi #go { margin-left:auto } #purse>i { display:none } #armyUi footer .line { margin-left:0 } }
+
+/* ---- table by camera, placing by hand ---- */
+:is(#scanUi,#findUi,#placeUi) { display:flex; flex-direction:column; justify-content:flex-end; align-items:center; padding:0 var(--r) max(20px,env(safe-area-inset-bottom)) var(--l) } :is(#scanUi,#findUi) .btn { max-width:430px }
+:is(#back,#leavePlace,#leaveDuo) { position:absolute; top:max(10px,env(safe-area-inset-top)); left:var(--l) } #leaveDuo { display:none; z-index:6 } [data-duo][data-state=wait] #leaveDuo { display:grid }
+#placeUi .acts { grid-template-columns:1fr 1fr }
+#ring { --k:0; position:absolute; top:max(20px,env(safe-area-inset-top)); left:50%; width:58px; height:58px; margin-left:-29px; border-radius:50%; background:conic-gradient(var(--mark) calc(var(--k) * 360deg),#ffffff38 0); mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px)) }
+#turns { position:absolute; z-index:5; left:50%; top:calc(env(safe-area-inset-top,0px) + 90px); width:max-content; max-width:min(86vw,400px); padding:14px 20px; background:var(--veil); text-align:center; text-wrap:balance; opacity:0; visibility:hidden; transform:translate(-50%,-8px); transition:opacity .22s,transform .3s var(--out),visibility 0s .3s; pointer-events:none } #turns b { display:block; font:400 24px/1.2 var(--title) } #turns span { display:block; margin-top:4px; font-size:15px; color:var(--muted) }
+:is([data-state=find],[data-state=scan],[data-state=wait]) #turns.on { opacity:1; visibility:visible; transform:translate(-50%,0); transition:opacity .22s,transform .3s var(--out) }
+[data-duo] :is(#leavePlace,#sizeRow,#restart,#rescan,#edit,#next,#streak) { display:none!important }
+
+/* ---- the fight ---- */
+#tactics { pointer-events:none }
+#lasso { position:absolute; border:1.5px solid var(--mark); background:#d8ff3a1c; opacity:0; pointer-events:none; transition:opacity .15s } #lasso.on { opacity:1; transition:none }
+#score { position:absolute; top:max(10px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); display:grid; grid-template-columns:1fr 1fr; gap:3px; min-width:min(400px,58vw) }
+.side { display:flex; flex-wrap:wrap; align-items:center; gap:4px 5px; min-height:40px; padding:5px 14px; background:var(--veil) } #mine { color:var(--blue); justify-content:flex-end; box-shadow:inset 0 -3px var(--blue) } #foe { color:var(--red); flex-direction:row-reverse; justify-content:flex-end; box-shadow:inset 0 -3px var(--red) }
+.side::before { content:attr(data-name); font-weight:800; font-size:13px; margin-right:auto } #foe::before { margin:0 0 0 auto }
+.side b { font:400 26px/1 var(--num) } .side b.lot { display:flex; align-items:center; gap:5px }
+.side i { width:8px; height:14px; background:currentColor; transition:opacity .5s } .side i.air { width:10px; height:10px; border-radius:50% } .side i.off { opacity:.22 }
+#pause { position:absolute; top:max(10px,env(safe-area-inset-top)); right:var(--r) } [data-state=fight] #full { right:calc(var(--r) + 50px) }
+#viewTools { position:absolute; top:max(10px,env(safe-area-inset-top)); left:var(--l); display:flex; gap:3px }
+:is(#viewTools,#picks,#groups) button { min-height:40px; padding:0 14px; background:var(--veil); font-weight:800; font-size:14px; white-space:nowrap }
+:is(#viewTools,#picks) [aria-pressed=true] { background:var(--mark); color:var(--ink) }
+#command { position:absolute; left:var(--l); bottom:max(14px,env(safe-area-inset-bottom)); display:grid; gap:3px; justify-items:start; max-width:calc(100vw - var(--l) - var(--r) - 262px) }
+#selection { display:flex; background:var(--veil); max-width:100% }
+#selectedCount { align-self:center; padding:0 14px; font-weight:800; font-size:14px; white-space:nowrap }
+#selection button { display:flex; align-items:center; gap:7px; min-height:44px; padding:0 14px; font-weight:800; font-size:15px; white-space:nowrap; border-left:1px solid var(--line) } #selection svg { width:19px; fill:none; stroke:currentColor; stroke-width:2 }
+#selection [aria-pressed=true] { background:var(--mark); color:var(--ink) } #selection [data-order=focus][aria-pressed=true] { background:var(--red); color:#1b0703 } #selection #clearSelection { font-size:24px }
+@media (hover:hover) { :is(#selection,#viewTools,#picks,#groups) button:not([aria-pressed=true]):hover { background:var(--raise) } }
+#forces { display:flex; gap:3px; max-width:100%; align-items:stretch }
+#picks { display:grid; gap:3px } #picks button { min-height:0; padding:0 12px }
+#squads { display:flex; gap:3px; overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain } #squads::-webkit-scrollbar { display:none }
+#squads button { position:relative; flex:none; width:66px; height:66px; background:var(--veil); overflow:hidden } #squads i { position:absolute; inset:2px 2px 6px; background-size:400% 600% }
+#squads b { position:absolute; right:5px; top:3px; font:400 21px/1 var(--num); text-shadow:0 0 4px #000,0 0 4px #000 }
+#squads u { --hp:1; position:absolute; inset:auto 0 0; height:5px; background:linear-gradient(var(--blue),var(--blue)) 0 / calc(var(--hp) * 100%) 100% no-repeat,#ffffff24 }
+#squads [aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--mark) } #squads [aria-pressed=true] u { background-image:linear-gradient(var(--mark),var(--mark)) } #squads button:disabled { opacity:.32; filter:grayscale(1) }
+#groups { display:grid; gap:3px } #groups button { min-height:0; padding:0 9px; font:400 17px/1 var(--num); color:var(--muted) } #groups .set { color:var(--ink); background:var(--mark) }
+#land { position:absolute; left:0; top:0; padding:5px 10px 6px; background:var(--veil); box-shadow:inset 3px 0 var(--mark); font-size:13px; white-space:nowrap; pointer-events:none } #land b { margin-right:8px; font-weight:800 } #land span { color:var(--muted) }
+#perks { position:absolute; right:var(--r); bottom:max(14px,env(safe-area-inset-bottom)); display:flex; gap:4px }
+#perks button { position:relative; width:58px; height:58px } #perks b { position:absolute; right:5px; top:4px; font:400 18px/1 var(--num) } #perks .live { background:var(--mark); color:var(--ink) } #perks button:disabled { opacity:.32 }
 @media (max-height:520px) {
-  #armyUi #country {height:41px}
-  #armyUi #shop.armory {grid-auto-rows:max(106px,calc((100svh - 165px)/2))}
-  #armyUi #shop.armory .unit i {height:66%}
-  #armyUi #shop.armory .unit span {font-size:13px}
+  #squads button { width:52px; height:52px } #squads b { font-size:18px } #selection button { min-height:40px; padding:0 11px; font-size:14px } #selection svg { display:none } #selectedCount { padding:0 10px; font-size:13px }
+  #perks button { width:46px; height:46px } #perks svg { width:22px } .side { min-height:36px; padding:3px 10px } #score { min-width:300px } #picks button { font-size:13px; padding:0 10px }
+  #command { max-width:calc(100vw - var(--l) - var(--r) - 206px) }
 }
-@media (max-width:740px) {
-  #armyUi #foeStatus {font-size:12px;margin-left:4px}
-  #armyUi header {gap:6px}
-  #armySide button {min-width:48px;padding-inline:6px}
-  #armyUi #country {padding:0 6px;font-size:13px}
-  #armyUi #shop {grid-template-columns:repeat(6,minmax(0,1fr))}
-  #armyUi #shop.armory {grid-template-columns:repeat(3,minmax(0,1fr))}
-}
+@media (max-width:700px) { #score { min-width:236px } .side::before { display:none } #selection button { padding:0 9px } #selectedCount { display:none } }
 
-.dw-army #battles {text-decoration:none}
-.dw-army[data-state=fight] #toast[data-kind=hint] {
-  bottom:auto;top:max(8px,env(safe-area-inset-top));font-size:14px;pointer-events:none;
-  white-space:nowrap;font-family:var(--dw-font)
-}
-.dw-army[data-state=fight]:has(#selection:not([hidden])) #toast[data-kind=hint] {display:none}
-#armyUi #shop:not(.armory) .unit[data-country] i {top:39%;height:52%;width:94%}
-#armyUi #shop:not(.armory) .unit[data-country] .add span {
-  font-size:clamp(12px,1.29vw,17px);line-height:1.22;white-space:nowrap
-}
-@media(max-width:670px){
-  .dw-army #homeUi #links .link {padding-inline:8px;font-size:12px}
-  .dw-army[data-state=fight] #toast[data-kind=hint] {font-size:12px;padding:10px 8px}
-}
-@media(max-width:1100px) {
-  #armyUi #shop:not(.armory) .unit[data-country] .add span {font-size:0}
-  #armyUi #shop:not(.armory) .unit[data-country] .add span::before {
-    content:attr(data-short);font-size:clamp(11px,1.55vw,14px)
-  }
-}
+/* ---- the end of a fight ---- */
+#result { display:flex; flex-direction:column; justify-content:flex-end; padding:0 max(4vw,var(--r)) max(5vh,var(--b)) max(4vw,var(--l)); background:linear-gradient(90deg,#080d0bf0,#080d0ba8 34%,#080d0b00 68%) }
+#result h2 { font:400 clamp(70px,min(13vw,30vh),200px)/1 var(--title) } #result[data-win="0"] h2 { color:var(--mark) } #result[data-win="1"] h2 { color:var(--red) }
+#result>p { margin:4px 0 18px; font-size:18px }
+#honours { max-width:min(680px,100%); margin-bottom:20px } #honours .unit { flex:0 0 88px; height:88px; background:var(--sheet); overflow:hidden; display:grid; place-items:center; animation:come .4s calc(.25s + var(--i) * 60ms) backwards } #honours i { width:80px; height:80px } #honours .won { box-shadow:inset 0 0 0 2px var(--mark) } #honours .fell { opacity:.5 } #honours .fell i { filter:grayscale(1) brightness(.7) }
+#honours span { position:absolute; left:4px; right:4px; bottom:4px; font-size:12px; text-align:center } #honours .new { animation:earn .5s cubic-bezier(.3,1.5,.5,1) calc(.65s + var(--i) * 60ms) backwards }
+@keyframes come { from { opacity:0; transform:translateY(14px) } } @keyframes earn { from { opacity:0; transform:translateY(-9px) } }
+#streak { display:flex; align-items:center; gap:10px; margin:-6px 0 16px; font-weight:800 } #streak b { font:400 34px/1 var(--num); color:var(--mark) } #streak .pill { max-width:200px; overflow:hidden; text-overflow:ellipsis }
+#result .own { grid-template-columns:1fr 1fr } #result .own :is(.main,#home),#result .own #next[hidden]~#edit { grid-column:1/-1 }
 
-#hud #tactics {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.dw-army[data-state=fight] #toast[data-kind=order] {
-  bottom:max(5px,env(safe-area-inset-bottom));pointer-events:none;
-  font:700 14px/1.4 var(--dw-font);padding:6px 11px
+/* ---- sheets ---- */
+.modal { position:absolute; inset:0; z-index:10; display:grid; place-items:center; opacity:0; visibility:hidden; transition:opacity .2s,visibility 0s .2s } .modal.on { opacity:1; visibility:visible; transition:opacity .2s } .shade { position:absolute; inset:0; background:#060a08b8 }
+.card { position:relative; width:min(100% - 20px,460px); max-height:calc(100% - 20px); overflow:auto; padding:24px; background:var(--sheet); box-shadow:inset 0 0 0 1px var(--line-2) } .card h2 { font:400 28px/1.2 var(--title) } .card p { margin:8px 0 20px; color:var(--muted); user-select:text; -webkit-user-select:text; overflow-wrap:anywhere } .card p:empty { margin:0 0 16px }
+.row { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:52px; border-bottom:1px solid var(--line-2); font-weight:800; text-align:left } .row span { color:var(--mark) } #sizes { display:flex; background:var(--raise) } #sizes button { width:46px; height:38px; font-weight:800 } #sizes [aria-pressed=true] { background:var(--mark); color:var(--ink) } #sheet .acts { margin-top:20px; grid-template-columns:1fr 1fr } #sheet #resume { grid-column:1/-1 }
+#panel .code:empty { display:none } #panel .code { display:grid; place-items:center; margin-bottom:20px } #panel .code svg { width:min(232px,44vh); height:auto; background:#fff }
+#about dl { margin:14px 0 18px; font-size:14px; line-height:1.5 } #about dt { margin-top:12px; font-weight:800 } #about dd { margin:0; color:var(--muted) } #about a { color:var(--text) }
+#who { margin:14px 0 } #who:empty { display:none } #who .unit { width:104px; height:104px; background:var(--raise); display:grid; place-items:center; overflow:hidden } #who i { width:96px; height:96px } #name { width:100%; height:52px; margin:14px 0 10px; padding:0 14px; border:1px solid var(--line-2); background:var(--bg); color:var(--text); font:800 18px/1 var(--sans); user-select:text; -webkit-user-select:text }
+#guide { margin:auto; width:min(94vw,760px); max-height:min(88vh,820px); padding:0; border:1px solid var(--line-2); background:var(--sheet); color:var(--text) } #guide[open] { display:flex; flex-direction:column } #guide::backdrop { background:#060a08cc }
+#guide header { display:flex; align-items:center; justify-content:space-between; padding:14px 22px; border-bottom:1px solid var(--line-2) } #guide h2 { font:400 28px/1 var(--title) }
+#guideList { overflow-y:auto; overscroll-behavior:contain; padding:16px 22px 24px; font-size:15px; line-height:1.7; scrollbar-width:thin; scrollbar-color:#4a5a50 transparent } #guideList h3 { margin:22px 0 4px; font:800 17px/1.4 var(--sans); color:var(--mark) } #guideList p { color:#c9d1c2 }
+#guideList article { display:grid; grid-template-columns:92px 1fr; align-items:center; gap:16px; padding:10px 0; border-bottom:1px solid var(--line) } #guideList i { width:92px; height:68px; justify-self:center } #guideList i:not([style*=armory]) { width:68px; background-size:400% 600% } #guideList svg { width:34px; height:34px; justify-self:center; fill:var(--mark) } #guideList small { margin-left:10px; color:var(--muted); font-size:14px } #guideList strong { font-weight:800 }
+@media (max-height:520px) {
+  .btn { min-height:44px; padding:6px 14px; font-size:15px } #homeUi .acts { width:min(430px,56vw); gap:6px } #modes>button { min-height:42px } #quicks { grid-template-columns:1fr } #quicks button { height:46px } #quicks i { width:40px; height:40px }
+  .card { padding:16px; width:min(100% - 20px,560px) } .row { min-height:42px } #sheet .acts { margin-top:12px }
+  #result { display:grid; grid-template-columns:minmax(0,1fr) min(340px,42vw); align-content:end; column-gap:28px } #result>* { grid-column:1 } #result>.acts { grid-area:1/2/span 4/3; align-self:end } #honours { margin-bottom:0 } #honours .unit { flex-basis:74px; height:74px }
 }
-@media (max-width:750px) {
-  .dw-army[data-state=fight] #toast[data-kind=order] {bottom:68px;font-size:13px}
-}
+@media (prefers-reduced-motion:reduce) { *,*::after { transition-duration:.01s!important; animation-duration:.01s!important } }

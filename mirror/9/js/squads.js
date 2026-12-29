@@ -4,6 +4,7 @@ import * as SM from './same.js'; import { Battle, TYPES, SHIELD, bonus, short } 
 
 const wrap = a => { a %= 6.283185307; return a > Math.PI ? a - 6.283185307 : a < -Math.PI ? a + 6.283185307 : a; }, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const LOFT = [1, 1.35, 1.8, 2.5];      // how much higher a mortar bomb may go when something is in its way
+const GAIT = [1, 1.08, .92, .6];      // open ground, road, undergrowth, ford
 export const MAN = { size: .34, hp: 9, speed: .84, squad: 5, range: 5.2, burst: { dmg: 3, n: 3, gap: .085, v: 21, spread: .05 }, rocket: { dmg: 56, splash: .3, v: 6.8, min: 1.2, max: 6.2, reload: 5.2 }, gren: { dmg: 74, splash: .42, range: 1.45, reload: 3, n: 2, take: .42, dash: 3.3, mates: 3, light: .55 }, crawl: .3, mortar: { dmg: 36, splash: 1.05, reload: 2.7, min: 1.9, max: 7.5, near: 2.5, high: [4.2, .45], time: [1.75, .05] }, sam: { dmg: 21, air: 3.6, splash: .4, reload: 5.6, max: 11.5, v: 9.5 }, snipe: { dmg: 60, reload: 5.4, aim: 1.3, max: 13, near: 2.6, v: 72, spread: .014 } };
 TYPES.soldier = { name: 'Soldier', man: true, cost: 1, size: MAN.size, wide: .3, hp: MAN.hp, speed: MAN.speed, turn: 9, mass: .05, arm: [1, 1, 1], slew: 9, range: [1.4, MAN.range], gun: { kind: 'round' } };
 const STAND = MAN.size, KNEEL = MAN.size * .74, DUCK = MAN.size * .56, FLAT = MAN.size * .2, LAY = MAN.size * .27, GC = .5;
@@ -103,6 +104,9 @@ export class SquadBattle extends Battle {
       q.storm = !!b && !b.men && !b.air && !b.T.ram && !q.solo && busy(b) > 0 && L.some(u => u.gren > 0) && this.rand() < .24 + .4 * push;
     }
     if (q.hunt) q.storm = !q.hunt.men && !q.hunt.air && L.some(u => u.gren > 0); if (!q.tgt && !q.order) { this.sweep(q, L); return; } const see = L.filter(u => this.t - (u.saw ?? -9) < 1.6).length; if (see) q.hot = this.t;
+    // on the advance: down where they are as long as somebody is in sight, then on
+    if (q.order?.adv && q.order.set) { if (see && q.tgt) { if (!q.order.fight) { q.order.fight = 1; this.post(q, [q.x, q.z]); } q.until = this.t + 3; } else if (q.order.fight && this.t > q.until) { q.order.fight = 0; q.order.set = false; } if (q.order.fight && q.st !== 'move') return; }
+    if (q.order?.stay && q.st === 'post') { q.until = this.t + 9; return; }
     if (q.order) { if (!q.order.set) { if (!this.turn(q)) return; q.order.set = true; this.post(q, [q.order.x, q.order.z]); } if (q.st === 'post' && this.t > q.until + 6) q.order = null; if (q.st !== 'move') return; }
     if (q.st === 'move' && L[0].mort && !q.order && this.f.manCover[this.f.idx(q.x, q.z)] < .7) { const e = this.aimAt(q); if (e && this.throwable(q.team, q.x, q.z, e) && !this.units.some(v => v.alive && !v.air && v.team !== q.team && SM.hypot(v.x - q.x, v.z - q.z) < 10 && this.f.see(v.x, this.eye(v), v.z, q.x, this.f.ground(q.x, q.z) + KNEEL, q.z))) q.until = 0; }
     if (q.st === 'move' && q.solo && L[0].snipe && !q.order && !q.hunt && this.t > (q.free || 0) && this.liesHere(q, L[0])) { q.st = 'post'; q.until = this.t + 13 + this.rand() * 9; q.blind = 0; q.path = []; L[0].slot = [L[0].x, L[0].z]; L[0].hide = null; return; }
@@ -265,6 +269,7 @@ export class SquadBattle extends Battle {
   }
   /** moves him: speeds up and turns like a body, keeps off his mates, walks along walls and round vehicles */
   walk(u, wx, wz, dt) {
+    if (this.f.terrain && (wx || wz)) { const k = GAIT[this.f.kind(u.x, u.z)]; wx *= k; wz *= k; }
     const f = this.f; let px = 0, pz = 0; const i0 = clamp((u.x - .2 - this.hx) / GC | 0, 0, this.hw - 1), i1 = clamp((u.x + .2 - this.hx) / GC | 0, 0, this.hw - 1), j0 = clamp((u.z - .2 - this.hz) / GC | 0, 0, this.hd - 1), j1 = clamp((u.z + .2 - this.hz) / GC | 0, 0, this.hd - 1);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (let k = this.head[j * this.hw + i]; k >= 0; k = this.next[k]) { const o = this.men[k]; if (o === u || !o.alive) continue; const dx = u.x - o.x, dz = u.z - o.z, d = SM.hypot(dx, dz); if (d < .2) { const p = (.2 - d) * 5, a = d > 1e-3 ? 0 : u.id; px += (d > 1e-3 ? dx / d : SM.cos(a)) * p; pz += (d > 1e-3 ? dz / d : SM.sin(a)) * p; } }
     const run = wx || wz, k = Math.min(1, dt * (run ? 8 : 12)); u.vx += (wx + (run ? px : px * .5) - u.vx) * k; u.vz += (wz + (run ? pz : pz * .5) - u.vz) * k;
@@ -278,12 +283,12 @@ export class SquadBattle extends Battle {
   /** looks round: the nearest few enemies, the first one in sight */
   scan(u) {
     const B = this._b ||= [null, null, null, null], D = this._d ||= [0, 0, 0, 0]; for (let k = 0; k < 4; k++) { B[k] = null; D[k] = MAN.range + 1; }
-    const W = this.shields.length > 0, H = u.q.hunt, put = (e, d) => { if (H && (e === H || e.q === H) && !this.plate(e)) d -= 5; if (d >= D[3] || W && this.shut(u.team, u.x, u.y + STAND * .8, u.z, e)) return; let k = 3; while (k && D[k - 1] > d) { D[k] = D[k - 1]; B[k] = B[k - 1]; k--; } D[k] = d; B[k] = e; };
+    const W = this.shields.length > 0, H = u.q.hunt, put = (e, d) => { if (H && (e === H || e.q === H) && !this.plate(e)) d -= 5; if (d >= D[3] || this.veiled(u, e) || W && this.shut(u.team, u.x, u.y + STAND * .8, u.z, e)) return; let k = 3; while (k && D[k - 1] > d) { D[k] = D[k - 1]; B[k] = B[k - 1]; k--; } D[k] = d; B[k] = e; };
     for (const e of this.men) if (e.alive && !e.hid && e.team !== u.team) { const dx = e.x - u.x, dz = e.z - u.z; if (Math.abs(dx) < 6 && Math.abs(dz) < 6) put(e, SM.hypot(dx, dz) + ((e.id * 7 + u.id * 13) % 10) * .12 - (e === u.foe ? .7 : 0) + (e.flat > 0 ? .8 : 0)); } for (const e of this.veh) if (e.alive && e.team !== u.team) put(e, SM.hypot(e.x - u.x, e.z - u.z) + (e.T.ram ? -2.5 : e.air ? (u.id % 3 ? -1.2 : .4) : 1.6));
     const f = this.f, lo = u.y + KNEEL * .88, hi = u.y + STAND * .9; for (let k = 0; k < 4; k++) { const e = B[k]; if (!e) break; const y = this.mid(e) + (e.man ? .02 : .06); u.layOk = this.t < u.low && f.see(u.x, u.y + LAY * .9, u.z, e.x, y, e.z); if (f.see(u.x, lo, u.z, e.x, y, e.z)) { u.foe = e; u.saw = this.t; u.kneelOk = true; return; } if (f.see(u.x, hi, u.z, e.x, y, e.z)) { u.foe = e; u.saw = this.t; u.kneelOk = false; return; } } u.foe = null;
   }
   fire(u, e, dt) {
-    if (this.shut(u.team, u.x, u.y + u.high * .84, u.z, e)) { u.foe = null; u.look = 0; return; } u.face = SM.atan2(e.z + (e.vz || 0) * .1 - u.z, e.x + (e.vx || 0) * .1 - u.x); const off = Math.abs(wrap(u.face - u.a)); u.aimT = off < .2 ? (u.aimT || 0) + dt : 0; if (u.aimT < .22 + .2 * u.nerve || u.cool > 0) return; const r = this.rand, g = MAN.burst, n = 2 + r() * 3 | 0; u.cool = .55 + r() * .8 + n * g.gap;
+    if (this.shut(u.team, u.x, u.y + u.high * .84, u.z, e)) { u.foe = null; u.look = 0; return; } u.face = SM.atan2(e.z + (e.vz || 0) * .1 - u.z, e.x + (e.vx || 0) * .1 - u.x); const off = Math.abs(wrap(u.face - u.a)); u.aimT = off < .2 ? (u.aimT || 0) + dt : 0; if (u.aimT < .22 + .2 * u.nerve || u.cool > 0) return; u.loud = this.t + 1.6; const r = this.rand, g = MAN.burst, n = 2 + r() * 3 | 0; u.cool = .55 + r() * .8 + n * g.gap;
     for (let k = 0; k < n; k++) this.queue.push({ t: k * g.gap, f: () => { if (!u.alive || u.flat > 0 || u.th || u.mode === 'run' || u.mode === 'crawl') return; const s = () => (r() + r() + r() - 1.5) * 1.3 * g.spread * (1 + k * .15), t = u.foe?.alive ? u.foe : e, h = u.high * .84, a = SM.atan2(t.z + (t.vz || 0) * .12 - u.z, t.x + (t.vx || 0) * .12 - u.x) + s(), d = SM.hypot(t.x - u.x, t.z - u.z), p = SM.atan2(this.mid(t) - u.y - h, d) + s() * .7, l = MAN.size * .45; this.shots.push({ id: 0, kind: 'round', small: 1, x: u.x + SM.cos(a) * l, y: u.y + h, z: u.z + SM.sin(a) * l, vx: SM.cos(a) * SM.cos(p) * g.v, vy: SM.sin(p) * g.v, vz: SM.sin(a) * SM.cos(p) * g.v, g: 0, dmg: g.dmg, air: 1, splash: 0, team: u.team, by: u, life: .4 }); this.emit('mshot', { u, a, p, first: !k }); } });
     if (u.snipe) u.shown = this.t + 2; if (--u.bursts <= 0 && u.q.st === 'post') { this.queue.push({ t: n * g.gap + .15, f: () => { if (u.alive) { u.up = false; u.act = 1 + r() * 1.3; } } }); u.bursts = 9; }
   }
@@ -334,9 +339,17 @@ export class SquadBattle extends Battle {
 
   // ---- orders ----
   squadsOf(ids) { const S = new Set(); for (const u of this.men) if (u.alive && ids.includes(u.id)) S.add(u.q); return [...S]; }
-  orderMove(ids, x, z) {
-    const S = this.squadsOf(ids), n = S.length; if (n) { const cx = S.reduce((s, q) => s + q.x, 0) / n, cz = S.reduce((s, q) => s + q.z, 0) / n, a = SM.atan2(z - cz, x - cx), cols = Math.ceil(Math.sqrt(n * 1.8)); S.sort((p, q) => (-SM.sin(a) * (p.x - q.x) + SM.cos(a) * (p.z - q.z))).forEach((q, i) => { const row = i / cols | 0, m = Math.min(cols, n - row * cols), s = (i % cols - (m - 1) / 2) * 1.05, d = -row * 1.1; q.hunt = null; q.order = { x: x + SM.cos(a) * d - SM.sin(a) * s, z: z + SM.sin(a) * d + SM.cos(a) * s }; q.think = i * .03; q.late = 0; q.st = 'wait'; }); }
-    return super.orderMove(ids.filter(i => !this.men.some(u => u.id === i)), x, z) || n > 0;
+  orderMove(ids, x, z, adv = false) {
+    const S = this.squadsOf(ids), n = S.length; if (n) { const cx = S.reduce((s, q) => s + q.x, 0) / n, cz = S.reduce((s, q) => s + q.z, 0) / n, a = SM.atan2(z - cz, x - cx), cols = Math.ceil(Math.sqrt(n * 1.8)); S.sort((p, q) => (-SM.sin(a) * (p.x - q.x) + SM.cos(a) * (p.z - q.z))).forEach((q, i) => { const row = i / cols | 0, m = Math.min(cols, n - row * cols), s = (i % cols - (m - 1) / 2) * 1.05, d = -row * 1.1; q.hunt = null; q.order = { x: x + SM.cos(a) * d - SM.sin(a) * s, z: z + SM.sin(a) * d + SM.cos(a) * s, adv }; q.think = i * .03; q.late = 0; q.st = 'wait'; }); }
+    return super.orderMove(ids.filter(i => !this.men.some(u => u.id === i)), x, z, adv) || n > 0;
+  }
+  orderFree(ids) {
+    const S = this.squadsOf(ids); for (const q of S) { q.hunt = q.order = null; q.late = q.until = 0; q.think = 0; }
+    return super.orderFree(ids.filter(i => !this.men.some(u => u.id === i))) || S.length > 0;
+  }
+  orderHold(ids) {
+    const S = this.squadsOf(ids); for (const q of S) { q.hunt = null; q.order = { x: q.x, z: q.z, stay: 1 }; q.late = 0; q.st = 'wait'; q.think = 0; }
+    return super.orderHold(ids.filter(i => !this.men.some(u => u.id === i))) || S.length > 0;
   }
   /** the squad goes for this one enemy (a man stands for his squad) until nobody is left of him or it is told something else */
   orderAttack(ids, t) {

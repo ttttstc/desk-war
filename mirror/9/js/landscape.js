@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WIDTH, DEPTH, SCALE, TANK, layout, dice } from './campaigns.js';
+import { WIDTH, DEPTH, SCALE, layout, dice } from './campaigns.js';
 import { paint, colors } from './cartography.js';
 import { tableTop } from './campaign-table.js';
 import { elevation, campaignSurface, lineDistance } from './terrain.js';
@@ -8,7 +8,7 @@ import { elevation, campaignSurface, lineDistance } from './terrain.js';
 // baked once when a board is opened, even in the software-rendered fallback.
 function miniatures(plan) {
   const rand=dice(3815+plan.index*757), c=colors(plan.palette), pos=[], rgb=[], indices=[];
-  const snow=plan.palette==='snow',east=plan.region==='中国';
+  const fine=1/plan.zoom, snow=plan.palette==='snow',east=plan.region==='中国';
   const ground=(x,z)=>elevation(plan,x,z);
   const primitive={ cube:new THREE.BoxGeometry(), rock:new THREE.DodecahedronGeometry(.5),
     pine:new THREE.ConeGeometry(.5,1,7),stack:new THREE.CylinderGeometry(.42,.5,1,10),
@@ -45,6 +45,7 @@ function miniatures(plan) {
   }
   function gable(x,y,z,w,d,color,overhang){
     const rise=Math.min(d*.26,.32);
+    overhang*=fine;
     for(const s of [-1,1]){
       box(x,y+rise*.5,z+s*d*.26,w+overhang,.085,Math.hypot(d*.53,rise)+.06,color,0,s*Math.atan2(rise,d*.53));
     }
@@ -54,14 +55,14 @@ function miniatures(plan) {
   }
   const dark='#392f28', pewter='#5f6661';
   function town(x,z,w,d,h){
-    const rows=Math.max(1,Math.round(d/.82)),cols=Math.max(1,Math.round(w/.83));
+    const rows=Math.max(1,Math.round(d/(.82*fine))),cols=Math.max(1,Math.round(w/(.83*fine)));
     const roofRows=east?['#565551','#585455','#656566']:snow?[c.tile,'#d1dada']:
       plan.palette==='city'?['#695a53','#767574','#884e40']:[c.tile,'#884636','#6b5c50','#965a43'];
     const limewash=east?['#dcc7a4','#b7ac97','#b9ac9b']:[c.stone,'#d0bb97','#b58669','#beab91'];
     for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
       const u=x-w*.5+(col+.5)*w/cols, v=z-d*.5+(row+.5)*d/rows;
       const W=w/cols-.045,D=d/rows-.06, y=ground(u,v);
-      const eave=Math.max(.22,h-(east?.13:.17)-rand()*.105);
+      const eave=Math.max(.22*fine,h-(east?.13:.17)*fine-rand()*.105);
       const tile=roofRows[rand()*roofRows.length|0];
       box(u,y+eave*.5-.11,v,W,eave+.22,D,limewash[rand()*limewash.length|0]);
       box(u,y+eave-.024,v,W+.032,.04,D+.03,'#614b3b');
@@ -80,7 +81,7 @@ function miniatures(plan) {
         }
       }
       gable(u,y+eave,v,W,D,tile,east?.095:.049);
-      if(!east && W>.47 && rand()>.13){
+      if(!east && W>.47*fine && W>.4 && rand()>.13){
         const a=u-W*.28,b=v-D*.21;
         box(a,y+eave+.118,b,.087,.28,.085,'#764836');
         box(a,y+eave+.264,b,.11,.043,.11,'#55483c');
@@ -91,11 +92,11 @@ function miniatures(plan) {
     const y=ground(x,z), y1=y+h, front=z+d/2;
     if(kind==='wood'||kind==='hedge'){
       const hedged=kind==='hedge';
-      const nx=Math.max(1,Math.round(w/(hedged?.35:.53))),nz=Math.max(1,Math.round(d/(hedged?.35:.54)));
+      const nx=Math.max(1,Math.round(w/(hedged?.35:.53*fine))),nz=Math.max(1,Math.round(d/(hedged?.35:.54*fine)));
       for(let a=0;a<nx;a++)for(let b=0;b<nz;b++){
         const u=x+w*((a+.3+rand()*.4)/nx-.5),v=z+d*((b+.3+rand()*.4)/nz-.5);
         if(hedged)piece('rock',u,ground(u,v)+.29,v,.58,.62+rand()*.33,.55,rand()<.5?c.leaf:c.tree,rand());
-        else tree(u,v,.56+rand()*.33,.78+rand()*.59);
+        else tree(u,v,(.56+rand()*.33)*fine**.85,(.78+rand()*.59)*fine**.7);
       }
       continue;
     }
@@ -180,6 +181,22 @@ function miniatures(plan) {
       else if(!east)box(x+w*.24,y1-.02,z-d*.24,.13,.39,.15,'#796155');
     }
   }
+  // Undergrowth: low tufts with gaps, never as tall as a wood, so that it reads as passable.
+  for(const {x,z,w,d} of plan.brush){
+    const dry=['sand','wheat','ash','city'].includes(plan.palette);
+    const tones=snow?['#8d9486','#b9c1b8','#6f7a66']:dry?['#8f8a4a','#a89a56','#6d6c39']:[c.leaf,'#8fa159',c.tree];
+    const n=w*d*8*plan.zoom**1.1;
+    for(let i=0;i<n;i++){
+      const a=rand()*6.283,r=Math.sqrt(rand())*.48,u=x+Math.cos(a)*r*w,v=z+Math.sin(a)*r*d,s=(.1+rand()*.1)*fine**.6;
+      piece('pine',u,ground(u,v)+s*.62,v,s*1.15,s*1.5,s*.95,tones[rand()*3|0],rand()*6,(rand()-.5)*.5);
+    }
+  }
+  for(const {x,z,w,d} of plan.fords){
+    for(let i=0;i<w*d*5;i++){
+      const u=x+(rand()-.5)*w*.94,v=z+(rand()-.5)*d*.9,s=.06+rand()*.09;
+      piece('rock',u,ground(u,v)+.01,v,s*1.5,s*.7,s*1.2,rand()<.5?c.stone:'#8a897c',rand()*6);
+    }
+  }
   for(const {x,z,w,d} of plan.bridges){
     const l=Math.max(w,d),b=Math.min(w,d);
     if(plan.id==='arnhem'){
@@ -256,7 +273,8 @@ export function campaignScene(id){
     let y=elevation(plan,x,z);
     for(const path of plan.cuts){
       const d=lineDistance(x,z,path);
-      if(d<.22)y-=Math.min(.22*TANK/SCALE,(.22-d)*2.2);
+      const half=.22/plan.zoom;
+      if(d<half)y-=Math.min(.22*plan.tank/SCALE,(half-d)*2.2);
     }
     attr.setY(i,y);
   }

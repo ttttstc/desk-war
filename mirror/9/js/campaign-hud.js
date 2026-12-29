@@ -18,9 +18,16 @@ export function campaignHud({current,full,active}) {
   function focus() {
     if(!active() || !enabled)return;
     if(detail()){full();return;}
-    const {game:G,ar}=current(), o=ar.orb;
+    const {game:G}=current();
     const troops=G.battle.units.filter(u=>u.alive && u.team===G.me && (!G.sel.size || G.sel.has(u.id)));
-    if(!troops.length)return;
+    look(troops);
+  }
+  /** bring some units to the middle of the picture */
+  function look(troops) {
+    const {game:G,ar}=current();
+    if(!active() || !ar?.orb || !troops.length)return;
+    if(!enabled)extent=ar.orb.d;
+    const o=ar.orb;
     const center=axis=>G.tank*troops.reduce((sum,u)=>sum+u[axis],0)/troops.length;
     o.tx=center('x');o.tz=center('z');o.td=extent*.36;o.tel=.98;o.speed=8;
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -46,14 +53,14 @@ export function campaignHud({current,full,active}) {
     const distance=ar.orb.d/extent, units=G.battle.units, squads=new Set();
     const wide=distance>.68;
     if(wide){
-      c.font='700 '+(W>1050?14:11)+'px "Desk Song",serif';
+      c.font='700 '+(W>1050?14:11)+'px "Desk Sans",sans-serif';
       c.textAlign='center';c.textBaseline='middle';
       for(const [x,z,name] of labels){
         const point=G.screen({x:(x-WIDTH/2)*SCALE/G.tank,z:(z-DEPTH/2)*SCALE/G.tank,y:.12},W,H);
         if(!point)continue;
         const [u,v]=point,len=c.measureText(name).width+14;
-        c.fillStyle='rgba(26,30,26,.64)'; c.beginPath();c.roundRect(u-len/2,v-9,len,18,3);c.fill();
-        c.fillStyle='#fff3cb';c.fillText(name,u,v+.5);
+        c.fillStyle='rgba(11,17,15,.78)'; c.beginPath();c.rect(u-len/2,v-9,len,18);c.fill();
+        c.fillStyle='#eef1e6';c.fillText(name,u,v+.5);
       }
     }
     // Keep only one symbol for each infantry squad. Very large armies use
@@ -68,7 +75,7 @@ export function campaignHud({current,full,active}) {
       if(u.man)squads.add(u.q);
       const selected=G.sel.has(u.id),target=marked.has(u.id);
       const size=G.tank*H/(ar.orb.d*.81);
-      const color=target?'#ffb060':selected?'#ffffff':u.team===G.me?'#67c9ff':'#ff7767';
+      const color=target?'#d8ff3a':selected?'#ffffff':u.team===G.me?'#4cc3ff':'#ff6048';
       if(wide || selected || target){
         const r=Math.min(33,Math.max(small?6:9,size*(u.man?.38:.55)));
         c.lineWidth=selected||target?2.3:1.45;c.strokeStyle=color;
@@ -86,5 +93,5 @@ export function campaignHud({current,full,active}) {
       }
     }
   }
-  return {reset,draw};
+  return {reset,draw,look};
 }

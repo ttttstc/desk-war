@@ -54,7 +54,7 @@ export function tableTop(plan) {
   g.fillText('N',0,-1.66);g.restore();
   // Mark the board on the right, away from the deployment areas.
   g.save();g.translate(15.25,0);g.rotate(Math.PI/2);
-  g.font='bold .55px "Desk Song",serif';
+  g.font='bold .55px "Desk Sans",sans-serif';
   g.fillStyle='#dfc28da6';g.fillText(plan.title+'  ·  '+plan.year,0,0);
   g.restore();
   return {canvas:c,w,h};
