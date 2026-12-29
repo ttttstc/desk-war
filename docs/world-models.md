@@ -62,3 +62,7 @@ node tools/check-armory.mjs
 每款车有 `<id>.bin`（gzip 压缩的 DWV1）、`_a.webp`（1024，颜色）、`_n.webp`（1024，切线空间法线）、`_m.webp`（512，R 发光、G 粗糙度、B 金属度）和 480×320 透明缩略图。部件可以只有 `hull`（攻击-11）或 `hull` 加 `turret`（克拉苏哈），这两款在 `arsenal.js` 中没有 `mount`。
 
 `check-armory.mjs` 限制：单款不超过 550 KiB、32,000 个三角形，全部含缩略图不超过 12 MiB；同时核对转轴、发射口是否落在炮组上、车轮是否着地、贴图尺寸和法线长度。
+
+### 本轮外形校对
+
+按[克拉苏哈展开状态](https://armyinform.com.ua/2022/04/06/reb-1rl257-krasuha-4-shho-vidomo-pro-suchasnu-stancziyu-radioelektronnoyi-borotby-agresora/)调整两侧反射面、支架和中央天线，按[Ajax 实车](https://www.elespanol.com/omicrono/defensa-y-espacio/20250128/ajax-nuevos-blindados-ingleses-disenan-fabrican-espana-bestia-toneladas-misiles-antitanques/879162203_0.amp.html)调整顶部观瞄头、炮塔护架，按[Jaguar 正面](https://euro-sd.com/2023/01/articles/29118/the-role-of-4x4-6x6-armoured-vehicles-in-multiple-operational-environments/)将挡风窗换成中央驾驶舱和观察窗。参照照片只用于外形比对。颜色和小型附件仍有简化。Windows 下可设置环境变量 `ARMORY_FONT` 指向本地 DejaVuSans-Bold.ttf。

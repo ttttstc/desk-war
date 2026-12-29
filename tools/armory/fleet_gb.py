@@ -260,11 +260,17 @@ def ajax():
         V.add(cyl((-1.55, 2.62, s * .62), (-1.55, 2.80, s * .62), .03, 8), 'gun', bevel=0)
         V.add(box(-1.55, 2.84, s * .62, .12, .10, .12), 'dark', bevel=.01)
     # the big stabilised sight stands proud of the roof on the left, weapon station behind
-    pano(V, .02, 2.62, -.44, .24, .66, box_head=True)
+    pano(V, .02, 2.62, -.44, .255, .80, box_head=True)
     sight(V, .32, 2.58, .46, .46, .32, .52)
     hatch(V, -.62, 2.635, .46, .30, blocks=6)
     hatch(V, -.82, 2.635, -.46, .28, blocks=3)
-    rws(V, -1.30, 2.63, .04, .86, look=-1)
+    rws(V, -1.30, 2.63, .04, .94, look=1)
+    # Protective rails beside the roof optics and cheeks.
+    for side in (-1, 1):
+        V.add(rod([(-1.63, 2.49, side*.99), (-1.58, 2.69, side*.99),
+                   (-.74, 2.69, side*.96), (-.68, 2.49, side*.96)], .021, 6), 'gun', bevel=0)
+        V.add(box(.69, 2.32, side*.67, .23, .26, .28), bevel=.025)
+        V.add(box(.813, 2.34, side*.67, .024, .14, .19), 'dark', bevel=.006)
     basket(V, -2.62, -2.10, 2.06, 2.44, -1.0, 1.0, nx=1, ny=2)
     bundle(V, (-2.36, 2.24, -.85), (-2.36, 2.24, .85), .15, 'canvas2')
     for s in (1, -1):

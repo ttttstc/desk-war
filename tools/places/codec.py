@@ -1,9 +1,10 @@
-import json,numpy as np,sys
+import gzip, json,numpy as np,sys
 from PIL import Image
 import os
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','mirror','9','tables','')
 def load(k):
     d=R+k+'/'; J=json.load(open(d+'table.json')); b=open(d+'shape.bin','rb').read()
+    if J.get('compression') == 'gzip': b=gzip.decompress(b)
     T={n:np.frombuffer(b,t,count=c,offset=o) for n,(o,c,t) in J['tab'].items()}
     def mesh(q):
         P=T[q+'p'].reshape(-1,4)[:,:3]/32767*J[q]['size']; N=T[q+'n'].reshape(-1,4)[:,:3]/127.; U=T[q+'u'].reshape(-1,2)/65535.; return P,N,U,T[q+'i'].reshape(-1,3).astype(int)

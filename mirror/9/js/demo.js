@@ -9,8 +9,23 @@ export async function createDemo({ renderer, base, table = 'table', onStatus = (
   const r = renderer, dir = `${base}tables/${table}/`, L = new THREE.TextureLoader(), small = Math.min(screen.width, screen.height) < 600, any = Math.min(8, r.capabilities.getMaxAnisotropy()), ok = (q) => { if (!q.ok) throw new Error('table ' + q.status); return q; };
   const load = async (f, colour, from = dir) => { const t = await L.loadAsync(from + f + '.webp'); t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; };
   // a table may be laid anew: it then has a base, whose room, light and remaining things it uses, and brings only its own board and what now stands on it (add)
-  const read = async (d) => Promise.all([fetch(d + 'table.json').then(q => ok(q).json()), fetch(d + 'shape.bin').then(q => ok(q).arrayBuffer())]), mine = await read(dir), base0 = mine[0].base ? `${base}tables/${mine[0].base}/` : '', old = base0 ? await read(base0) : mine, J = base0 ? { ...mine[0], far: old[0].far } : mine[0], home = base0 || dir, pics = (d) => Promise.all([load(small ? 'near-s' : 'near', 1, d), load('gloss', 0, d), load('metal', 1, d)]);
-  const [[near, gloss, metal], own, far, sky] = await Promise.all([pics(home), base0 ? pics(dir) : null, load('far', 1, home), light(home + 'env.webp')]), grain = J.grain ? await load('grain', 0, home) : null; if (grain) { grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.anisotropy = any; } near.anisotropy = any; gloss.anisotropy = 4; if (own) { own[0].anisotropy = any; own[1].anisotropy = 4; }
+  // Fetch the room and images as soon as the small index resolves. Do not
+  // serialize these requests behind the download and decompression of the mesh.
+  const index = d => fetch(d + 'table.json').then(q => ok(q).json());
+  const shape = d => fetch(d + 'shape.bin').then(ok);
+  const mesh = async (meta, response) => [meta, await (meta.compression === 'gzip'
+    ? new Response(response.body.pipeThrough(new DecompressionStream('gzip')))
+    : response).arrayBuffer()];
+  const pics = d => Promise.all([load(small ? 'near-s' : 'near', 1, d), load('gloss', 0, d), load('metal', 1, d)]);
+  const [meta, response] = await Promise.all([index(dir), shape(dir)]);
+  const base0 = meta.base ? `${base}tables/${meta.base}/` : '', home = base0 || dir;
+  const [mine, roomData, [near, gloss, metal], own, far, sky, grain] = await Promise.all([
+    mesh(meta, response), base0 ? Promise.all([index(home), shape(home)]).then(args => mesh(...args)) : null,
+    pics(home), base0 ? pics(dir) : null, load('far', 1, home), light(home + 'env.webp'),
+    meta.grain ? load('grain', 0, home) : null
+  ]);
+  const old = roomData || mine, J = base0 ? { ...meta, far: old[0].far } : meta;
+  if (grain) { grain.wrapS = grain.wrapT = THREE.RepeatWrapping; grain.anisotropy = any; } near.anisotropy = any; gloss.anisotropy = 4; if (own) { own[0].anisotropy = any; own[1].anisotropy = 4; }
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(56, 1, .03, 40), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
   const pm = new THREE.PMREMGenerator(r), envT = pm.fromEquirectangular(sky), env = envT.texture; pm.dispose(); scene.environment = env;
   const part = (k) => { const [q, buf] = J.tab[k] ? mine : old, [at, n, t] = q.tab[k]; return new ({ '<i2': Int16Array, '|i1': Int8Array, '<u2': Uint16Array, '<u4': Uint32Array, '|u1': Uint8Array })[t](buf, at, n); }, solid = (k) => { const g = new THREE.BufferGeometry(), n = J[k].n, i = part(k + 'i'); g.setAttribute('position', new THREE.BufferAttribute(part(k + 'p'), 4, true)); g.setAttribute('normal', new THREE.BufferAttribute(part(k + 'n'), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(part(k + 'u'), 2, true)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? i : Uint16Array.from(i), 1)); g.computeBoundingSphere(); return g; }, H = J.hold.toFixed(2);

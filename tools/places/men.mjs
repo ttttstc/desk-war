@@ -1,10 +1,10 @@
 import fs from 'node:fs';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath} from 'node:url';
 import {register} from 'node:module';
-const M=new URL('../../mirror/9/',import.meta.url).pathname;
-register('data:text/javascript,'+encodeURIComponent(`export async function resolve(s,c,n){return s==='three'?{url:'${pathToFileURL(M+'vendor/three.module.min.js')}',shortCircuit:true}:n(s,c)} export async function load(u,c,n){const r=await n(u,{...c,format:u.endsWith('.js')?'module':c.format});return r}`));
+const M=new URL('../../mirror/9/',import.meta.url).href;
+register('data:text/javascript,'+encodeURIComponent(`export async function resolve(s,c,n){return s==='three'?{url:'${M+'vendor/three.module.min.js'}',shortCircuit:true}:n(s,c)} export async function load(u,c,n){const r=await n(u,{...c,format:u.endsWith('.js')?'module':c.format});return r}`));
 const {buildBody}=await import(M+'js/body.js'), {Rig,POSES,BONES,run,fresh}=await import(M+'js/pose.js');
-const D=JSON.parse(fs.readFileSync(M+'models/soldier.json')), bytes=s=>{const b=Buffer.from(s,'base64');return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)};
+const D=JSON.parse(fs.readFileSync(fileURLToPath(M+'models/soldier.json'))), bytes=s=>{const b=Buffer.from(s,'base64');return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)};
 const d=D.fine,P=new Int16Array(bytes(d.p)),N=new Int8Array(bytes(d.n)),U=new Uint16Array(bytes(d.uv)),S=new Uint8Array(bytes(d.b)),I=new Uint16Array(bytes(d.i)),w=buildBody(1);
 const pos=[],nor=[],uv=[],col=[],bone=[],idx=[...I];
 for(let i=0;i<d.v;i++){pos.push([P[i*3]/32767,P[i*3+1]/32767,P[i*3+2]/32767]);nor.push([N[i*3]/127,N[i*3+1]/127,N[i*3+2]/127]);uv.push([U[i*2]/65535,U[i*2+1]/65535]);col.push([1,1,1,S[i*4+3]/255]);bone.push([S[i*4],S[i*4+1],S[i*4+2]/255,0])}

@@ -66,7 +66,7 @@ for(const [id,item] of Object.entries(EQUIPMENT)){
     else bytes+=image.length;
   }
   // Count transferred bytes on disk. No assumed CDN or HTTP compression.
-  assert(bytes<=550*1024,id+' exceeds 550 KiB');
+  assert(bytes<=450*1024,id+' exceeds 450 KiB');
   totals.push(bytes);
 }
 const sum=totals.reduce((a,b)=>a+b,0);

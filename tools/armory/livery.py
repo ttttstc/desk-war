@@ -1,5 +1,6 @@
 """Paint for the national vehicles: camouflage in object space, wear, dust,
 panel lines and lettering, on a texture that the unwrapped mesh shares."""
+import os
 import zlib
 
 import cv2
@@ -141,7 +142,7 @@ def coat(nation, P, N, seed, style=None):
 
 
 # --------------------------------------------------------------- lettering
-FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+FONT = os.environ.get('ARMORY_FONT', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf')
 INK = {'white': (196, 194, 184), 'black': (48, 48, 45), 'yellow': (184, 152, 72), 'red': (140, 52, 42)}
 
 

@@ -5,7 +5,7 @@ import { SCALE, WIDTH, DEPTH, campaignById } from './campaigns.js';
 import { TABLES, TABLE_NAMES } from './table.js';
 import * as THREE from 'three';
 import { Game } from './game.js';
-import { Field } from './field.js';
+import { Field, deskTank } from './field.js';
 import { TANKS, PERKS, short } from './battle.js'; import { REACH } from './powers.js'; import { loadSoldier } from './crowd.js';
 import { loadModels, forget, TEAM } from './models.js'; import { forces, autoTake } from './army.js'; import { place, muster, buildMuster, honours, nameBuild } from './muster.js'; import { Duel, openWire, room, lobby, newCode, isCode } from './net.js'; import { svg } from './qr.js';
 import { loadFx, LATE } from './fx.js';
@@ -172,7 +172,7 @@ const bulk = M => 2 * Math.max(...[0, 1].map(t => M.army[t].length * 7 + (M.men[
 const sidesOf = D => ({ ...pair(...D.setup.forces), foeVets: D.setup.forces[1].vets });
 let deployN = 0;
 async function deploy() {
-  const my = ++deployN; toast(T.build, 'build'); while (ar && !ar.frame) await nap(16); const D = duel?.setup && ['load', 'fight', 'over'].includes(duel.phase) ? duel : null, M = D ? sidesOf(D) : sides(), big = bulk(M), p = plan(surface, big, D ? 1 : sizeK); if (ar.virtual && surface.table !== 'campaign') p.size = M.size * (surface.unitsPerMetre || 1) * (D ? 1 : sizeK) * (M.fit ? clamp(Math.sqrt(VROOM / big), .72, 1) : 1); if (p.area < 26 && surface.table === 'photo') {
+  const my = ++deployN; toast(T.build, 'build'); while (ar && !ar.frame) await nap(16); const D = duel?.setup && ['load', 'fight', 'over'].includes(duel.phase) ? duel : null, M = D ? sidesOf(D) : sides(), big = bulk(M), p = plan(surface, big, D ? 1 : sizeK); if (ar.virtual && surface.table !== 'campaign') p.size = (deskTank.get(surface.table) ?? M.size) * (surface.unitsPerMetre || 1) * (D ? 1 : sizeK) * (M.fit ? clamp(Math.sqrt(VROOM / big), .72, 1) : 1); if (p.area < 26 && surface.table === 'photo') {
     toast(null, 'build'); $('#boot').classList.remove('on');
     panel('可通行区域太小', '请调整掩体或桌面边界。', [['编辑战场', () => location.assign(Desk.url('desk-battle/', { map: mapId, target: 'army' })), 'main'], ['返回大厅', () => location.assign(Desk.url('./'))]]);
     return;

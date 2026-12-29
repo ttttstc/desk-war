@@ -8,6 +8,13 @@ const SQ2 = Math.SQRT2;
 const WAY = [1.16, 1, 1.32, 1.9];
 export const PACE = [1, 1.18, .8, .5];
 
+// Only the new, metric desks have calibrated prop heights.
+// Playable scale in metres per tank length. The room, shadows and collision
+// mesh stay registered while the table gains room for two flanks.
+export const deskTank = new Map([
+  ['office', .056], ['dorm', .060], ['cook', .056], ['repair', .056], ['parcels', .0576]
+]);
+
 export class Field {
   // surface: { cell, nx, nz, origin:[x,z], height: Float32Array, mask: Uint8Array } in metres-like units; tank: tank length in the same units
   constructor(surface, tank) {
@@ -103,7 +110,9 @@ export class Field {
   build() {
     this.roams?.clear();
     const { nx, nz, h, on, cell } = this, n = nx * nz;
-    const STEP = .17;                                   // a tank climbs a ledge up to about this high
+    // A 13.5 mm lip clears the phone and stationery but keeps boxes off limits.
+    const desk = deskTank.has(this.surface.table);
+    const STEP = desk ? .0135 / this.tank : .17;
     // drivable surface: ramps over low steps, so tanks climb a notebook or a phone smoothly
     const dh = this.dh = Float32Array.from(h);
     const wall = this.wall = new Uint8Array(n);
@@ -116,7 +125,7 @@ export class Field {
         if (u < 0 || v < 0 || u >= nx || v >= nz) continue;
         const q = v * nx + u; if (on[q]) lo = Math.min(lo, h[q]);
       }
-      if (h[p] - lo > STEP) wall[p] = 1;                // the face of a tall thing
+      if ((desk ? h[p] : h[p] - lo) > STEP) wall[p] = 1;                // the face of a tall thing
     }
     // tops of tall things: nothing gets up there, so they are blocked as well (flood from the biggest open table)
     this.peak = 0; for (let p = 0; p < n; p++) if (on[p] && h[p] > this.peak) this.peak = h[p];      // over this height nothing stands in the way of a shell
@@ -307,7 +316,11 @@ export class Field {
   // two starting zones at the far ends of the free table; returns [[spots],[spots]] with the same count
   spawns(count, viewer) {
     const { nx, nz, wall, dist } = this, P = [];
-    for (let p = 0; p < nx * nz; p++) if (!wall[p] && dist[p] > .62) P.push(p);
+    // On the five remade desks, discard isolated gaps before ranking spawn
+    // points. Redirecting several vehicles from one pocket can bunch them up.
+    const lane = deskTank.has(this.surface.table)
+      ? this.roam(.56) : null;
+    for (let p = 0; p < nx * nz; p++) if (!wall[p] && dist[p] > .62 && (!lane || lane[p])) P.push(p);
     let mx = 0, mz = 0; for (const p of P) { mx += this.cx(p); mz += this.cz(p); } mx /= P.length; mz /= P.length;
     let a = 0, b = 0, c = 0; for (const p of P) { const x = this.cx(p) - mx, z = this.cz(p) - mz; a += x * x; b += x * z; c += z * z; }
     const campaign = !!this.surface.campaign;

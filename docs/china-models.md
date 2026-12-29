@@ -19,3 +19,7 @@
 - 攻击-11：[维基百科](https://en.wikipedia.org/wiki/Hongdu_GJ-11)。各来源给出的翼展约 14 米，长度在 10 至 12.2 米之间；机背进气口和双弹舱有依据，后缘平面形状属于推测。
 
 资料通过搜索结果的摘要查阅，没有取得可对照的照片。模型用于游戏辨认，不是精确复原。
+
+### 本轮外形校对
+
+按[100 式阅兵侧照](https://www.canal26.com/internacionales/2026/01/23/china-revela-su-nuevo-tanque-de-guerra-de-cuarta-generacion-tiene-tecnologia-futurista-para-dominar-el-campo-de-batalla/)调整车顶观瞄设备比例、两侧护架和舱体，按[攻击 11 俯视照片](https://www.armyrecognition.com/archives/archives-land-defense/defense-news-army-2025/how-civilian-tech-is-powering-chinas-army-to-rival-the-us)调整翼尖、尾缘、上进气口过渡。仅用公开照片观察外观，未引入照片贴图。细部和比例仍为游戏表现，战斗参数不变。

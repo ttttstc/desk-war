@@ -28,9 +28,10 @@ export LD_LIBRARY_PATH="$(python -c 'import site; print(site.getsitepackages()[0
 
 - `sets.py`：每张桌子去掉什么（`keep`）、加上什么（`add`：物件、x、z、角度，单位米，x 向右，z 朝玩家）。改摆放只动这里。
 - `real.py`：按实物建模的包装和日用品，贴图来自 `art/`。**新物件加在这里。**
-- `brands.py`：瑞幸、红牛、书籍、美团、快递箱、键鼠等；`props.py`：无品牌的物件；`kit.py`：基础形体与材质（`lathe` 旋转体、`clear` 透明材质、`thin` 减面、`place` 摆放）。
+- `brands.py`：基础物件和旧款日用品；`props.py`：无品牌的物件；`kit.py`：基础形体与材质（`lathe` 旋转体、`clear` 透明材质、`thin` 减面、`place` 摆放）。
 - `photos.py` → `cut.py` / `lift.py` → `packs.py`：下载实拍照片、抠出轮廓、展开校正成 `art/*.jpg`。`art/` 已提交，不加新包装就不用跑。
-- `studio.py`：把几件物件摆在一起出图，建模时先看它。
+- `household.py` 用于校正已授权的纸张、纸箱、喷罐和电池照片，原图及许可见 `art/CREDITS.md`。
+- `studio.py` 用于单件出图，先与实拍并排对比再摆入场景。
 - `build.py`：光照、烘焙、打包；`poster.py` + `units.py` + `men.mjs` + `frames.py` + `grade.py`：海报。
 
 ## 加一个物件
@@ -52,6 +53,8 @@ python build.py store pack           # 写入 mirror/9/tables/parcels
 ```
 
 只改了物件时从 `newlight` 开始。烘焙完用 `army.html?t=parcels` 看：物件不能悬空，影子要对得上，透明瓶能看到后面，单位不能穿过物件。
+
+在仓库根目录运行 `node tools/check-routes.mjs`。脚本读取打包后的高度图，按游戏中的三档尺寸检查两侧各 12 个出生点与三条通路。五张新桌以 13.5 毫米为越障上限，验证文件夹、手机和笔记本可驶入，杯子、订书机和鼠标挡车。修改摆放后还要更新 `mirror/9/ui/fields` 内对应的 960×540 游戏截图。
 
 ## 重出一张海报
 

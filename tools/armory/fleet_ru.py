@@ -289,9 +289,16 @@ def krasukha():
             V.add(rod([(.30 * r, .92 * r * cos(a), .92 * r * sin(a)), (.86 * r * feed, .05 * cos(a), .05 * sin(a))], .014, 4), 'gun', at=m, bevel=0)
         V.add(lathe([(0, .05), (.03, .10 * r + .03), (.12, .10 * r + .03), (.17, .05)], 12, (.80 * r * feed, 0, 0)), at=m, bevel=0)
         V.add(cyl((-.30 * r, 0, 0), (-.30 * r - .22, 0, 0), .15 * r + .04, 12), at=m, bevel=0)
-    dish(-1.72, 3.36, .78, .72)
-    dish(-1.72, 3.36, -.78, .72)
-    dish(-1.80, 4.22, .0, .46, 20)
+    # Two lateral reflectors straddle the central antenna on the deployed truck.
+    for side in (-1, 1):
+        dish(-1.72, 3.51, side*1.21, .84, 10)
+        V.add(cyl((-2.22, 2.75, side*1.17), (-2.12, 3.47, side*1.21), .083, 10), bevel=0)
+        V.add(rod([(-2.12, 3.47, side*1.21), (-2.54, 3.21, side*.6),
+                   (-2.41, 2.81, side*.45)], .043, 6), 'rubber', bevel=0)
+    V.add(prism([(-2.3, 2.88), (-1.60, 2.88), (-1.77, 4.57), (-2.22, 4.72)], -.37, .37), bevel=.05)
+    V.add(box(-1.66, 3.58, 0, .18, 1.18, .59), 'radome', bevel=.055)
+    V.add(cyl((-2, 4.62, 0), (-2, 4.95, 0), .063, 10), 'gun', bevel=0)
+    V.add(lathe([(0, .21), (.11, .26), (.16, .19), (.19, 0)], 16, (-2, 4.94, 0), UP), bevel=0)
     V.sym(prism([(-2.42, 2.84), (-2.06, 2.84), (-1.92, 3.30), (-2.14, 3.40)], .60, .80), bevel=.02)
     V.add(prism([(-2.44, 2.84), (-2.12, 2.84), (-1.98, 4.18), (-2.20, 4.28)], -.10, .10), bevel=.02)
     # receiver on the back and its cables

@@ -95,56 +95,6 @@ def telunsu():
     """a small carton of milk"""
     W, H = 560, 1300; im = Image.new('RGB', (W, H), (250, 250, 250)); d = ImageDraw.Draw(im); d.rectangle([0, 0, W, 300], fill=(28, 52, 128)); text(d, (W / 2, 130), '特仑苏', 'song', 128, (255, 255, 255), 8); text(d, (W / 2, 236), 'Deluxe', 'songl', 60, (206, 214, 236), 6); text(d, (W / 2, 420), '纯牛奶', 'hei', 96, (28, 52, 128), 8); d.ellipse([80, 620, 480, 1130], fill=(236, 240, 248)); P = [(280 + 150 * math.sin(t) ** 3 * (1 + .2 * math.cos(t)), 860 + 210 * math.cos(t)) for t in np.linspace(0, 6.28, 60)]; d.polygon(P, fill=(255, 255, 255), outline=(190, 204, 232)); d.rectangle([0, 1200, W, H], fill=(186, 158, 96)); text(d, (W / 2, 1250), '3.6g 优质乳蛋白 250ml', 'hei', 34, (255, 255, 255))
     f = surface('tl', save(im, 'tl'), .3); s = surface('tl_s', (244, 245, 247), .32); st = surface('tl_t', (250, 250, 250), .35); return [box('tl', (.053, .038, .135), s, .001, 2, faces={'front': f, 'back': f}), tube('tl_t', [(.012, -.0002, .1354), (.014, 0, .168), (.03, 0, .182)], .0022, st, 14, 3)]
-# ================================================================ books
-def poly(d, w, h, seed, cols, y0): r = random.Random(seed); [d.polygon([(x, y), (x + 200, y + r.uniform(-60, 60)), (x + r.uniform(0, 200), y + 200)], fill=r.choice(cols)) for x in range(-100, w, 110) for y in range(int(y0), h, 110)]
-def refactoring(d, im, w, h):
-    # a bridge in the mist over still water
-    a = arr(im); y = np.linspace(0, 1, h)[:, None]; n = noise(w, h, 260, 3, 5); sky = np.array((214, 226, 230)) * (1 - y[..., None]) + np.array((150, 178, 186)) * y[..., None]; a = np.where(y[..., None] > .40, sky * (.86 + .3 * n[..., None]), a); im.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))); d = ImageDraw.Draw(im, 'RGBA'); yb = int(h * .66)
-    for k, c in ((.05, (112, 142, 146, 150)), (.10, (76, 108, 110, 190))): x = np.arange(0, w + 20, 20); q = noise(len(x), 1, 14, int(k * 100), 3)[0]; d.polygon([(0, yb)] + [(a_, yb - h * k - 120 * (b - .5) * 2) for a_, b in zip(x, q)] + [(w, yb)], fill=c)
-    st = (92, 84, 74, 255); d.rectangle([0, yb - 96, w, yb - 62], fill=st); d.rectangle([0, yb - 108, w, yb - 98], fill=(130, 120, 104, 255))
-    for i in range(4):
-        x0 = -60 + i * 270; d.rectangle([x0, yb - 64, x0 + 60, yb + 34], fill=st); P = [(x0 + 60 + 105 - 105 * math.cos(t), yb + 10 - 74 * math.sin(t)) for t in np.linspace(0, pi, 30)]; d.polygon([(x0 + 60, yb - 64)] + P + [(x0 + 270, yb - 64)], fill=st); d.polygon([(px, 2 * yb + 44 - py) for px, py in P], fill=(206, 220, 222, 60))
-    d.rectangle([0, yb + 34, w, h], fill=(96, 128, 136, 120)); [d.line([0, yb + 40 + i * 14, w, yb + 40 + i * 14], fill=(230, 240, 242, 20 + (i * 37) % 50), width=3) for i in range(30)]
-    text(d, (w / 2, 210), '重构', 'song', 260, (24, 60, 84), 40); text(d, (w / 2, 392), '改善既有代码的设计', 'hei', 76, (24, 60, 84), 6); text(d, (w - 210, 470), '（第2版）', 'hei', 46, (206, 74, 30)); text(d, (w / 2, 60), 'Refactoring: Improving the Design of Existing Code', 'num', 33, (90, 110, 120)); text(d, (74, 520), '[美] 马丁·福勒 著   熊节 林从羽 译', 'hei', 34, (50, 64, 72), anchor='s'); text(d, (w / 2, h - 60), '人民邮电出版社', 'hei', 40, (250, 252, 252), 8)
-def patterns(d, im, w, h):
-    # a flock that is its own ground
-    d.rectangle([0, 0, w, h], fill=(22, 40, 96)); s = 132; up = [(0, 0), (66, -30), (132, 0), (104, 34), (66, 22), (28, 34)]
-    for j in range(8):
-        for i in range(-1, 8): x, y = i * s + (j % 2) * 66, 640 + j * 62; k = j / 7; d.polygon([(x + a, y + b) for a, b in up], fill=tuple(int(p * (1 - k) + q * k) for p, q in zip((240, 196, 70), (236, 240, 246)))); d.ellipse([x + 58, y - 4, x + 68, y + 6], fill=(22, 40, 96))
-    d.rectangle([0, 0, w, 560], fill=(236, 238, 242)); d.rectangle([0, 552, w, 566], fill=(214, 60, 40)); text(d, (w / 2, 205), '设计模式', 'song', 186, (22, 40, 96), 14); text(d, (w / 2, 358), '可复用面向对象软件的基础', 'hei', 60, (22, 40, 96), 6); text(d, (w / 2, 66), 'Design Patterns: Elements of Reusable Object-Oriented Software', 'num', 27, (90, 96, 120)); text(d, (w / 2, 450), 'Erich Gamma  Richard Helm  Ralph Johnson  John Vlissides 著', 'hei', 28, (60, 66, 90)); text(d, (w / 2, 508), '李英军 马晓星 蔡敏 刘建中 等译', 'hei', 28, (60, 66, 90)); text(d, (w / 2, h - 56), '机械工业出版社', 'hei', 40, (236, 238, 242), 8)
-def clean(d, im, w, h):
-    n = noise(w, h, 300, 6, 5); y, x = np.mgrid[:h, :w]; g = np.exp(-(((x - w * .5) * .9 + (y - h * .62) * .35) / 330) ** 2 - (((y - h * .62) - (x - w * .5) * .22) / 60) ** 2) * (.6 + n); a = np.array((12, 14, 26)) + g[..., None] * np.array((250, 196, 150)) + (n[..., None] > .62) * np.array((10, 14, 40)); st = np.random.default_rng(3).random((h, w)) > .9988; a[st] = 235; im.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))); d = ImageDraw.Draw(im); text(d, (w / 2, 220), '代码整洁之道', 'hei', 130, (255, 255, 255), 6); text(d, (w / 2, 350), 'Clean Code', 'num', 92, (246, 190, 60), 6); text(d, (w / 2, 450), '[美] Robert C. Martin 著   韩磊 译', 'hei', 36, (210, 214, 224)); text(d, (w / 2, h - 60), '人民邮电出版社', 'hei', 40, (230, 232, 240), 8)
-def csapp(d, im, w, h):
-    # the memory mountain
-    d.rectangle([0, 0, w, h], fill=(20, 22, 26)); N = 15; H = lambda i, j: 60 + 300 * (1 / (1 + math.exp((i - 5) * 1.3)) * .55 + 1 / (1 + math.exp((i - 10) * 1.5)) * .45) * (.35 + .65 * math.exp(-j * .2)); P = lambda i, j, z: (w * .5 + (i - j) * 29, h * .86 + (i + j) * 12 - 180 - z)
-    for s in range(2 * N - 1):
-        for i in range(N):
-            j = s - i
-            if 0 <= j < N: z = [H(a, b) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]; k = min(1, sum(z) / 4 / 340); c = [(40, 60, 200), (30, 170, 200), (70, 200, 90), (244, 210, 50), (226, 50, 40)]; q = k * 3.99; a, b = c[int(q)], c[min(4, int(q) + 1)]; f = q - int(q); d.polygon([P(i, j, z[0]), P(i + 1, j, z[1]), P(i + 1, j + 1, z[2]), P(i, j + 1, z[3])], fill=tuple(int(u * (1 - f) + v * f) for u, v in zip(a, b)), outline=(16, 18, 22))
-    text(d, (w / 2, 180), '深入理解', 'hei', 150, (255, 255, 255), 14); text(d, (w / 2, 330), '计算机系统', 'hei', 130, (255, 255, 255), 10); text(d, (w / 2, 430), '（原书第3版）', 'hei', 48, (240, 180, 60)); text(d, (w / 2, 500), "Computer Systems: A Programmer's Perspective", 'num', 34, (180, 186, 196)); text(d, (w / 2, 560), 'Randal E. Bryant  David R. O\'Hallaron 著', 'hei', 30, (180, 186, 196)); text(d, (w / 2, h - 60), '机械工业出版社', 'hei', 40, (230, 232, 236), 8)
-def exam(d, im, w, h):
-    d.rectangle([0, 0, w, h], fill=(112, 36, 128)); d.rectangle([0, h * .60, w, h], fill=(250, 206, 40)); text(d, (190, 250), '5', 'num', 420, (255, 230, 60)); text(d, (560, 250), '年高考', 'hei', 178, (255, 255, 255)); text(d, (190, 580), '3', 'num', 420, (255, 230, 60)); text(d, (560, 580), '年模拟', 'hei', 178, (255, 255, 255)); text(d, (w / 2, h * .72), '高中数学', 'hei', 160, (112, 36, 128), 16); text(d, (w / 2, h * .84), '必修 第一册', 'hei', 70, (112, 36, 128), 6); text(d, (w / 2, h - 60), '曲一线 科学备考', 'hei', 46, (112, 36, 128), 8)
-def civil(d, im, w, h): d.rectangle([0, 0, w, h], fill=(198, 20, 30)); d.rectangle([60, 60, w - 60, h - 60], outline=(250, 220, 140), width=8); text(d, (w / 2, 260), '国家公务员录用考试', 'hei', 78, (255, 236, 180), 4); text(d, (w / 2, 480), '行测 5000 题', 'hei', 130, (255, 255, 255), 2); text(d, (w / 2, 640), '判断推理', 'song', 120, (255, 230, 120), 20); text(d, (w / 2, 900), '2027 版', 'num', 150, (255, 255, 255)); text(d, (w / 2, h - 130), '上岸必刷', 'fun', 90, (255, 230, 120), 20)
-WORKS = {'refactoring': ('重构  改善既有代码的设计（第2版）', (238, 241, 241), (24, 60, 84), refactoring, 'hei'), 'patterns': ('设计模式  可复用面向对象软件的基础', (22, 40, 96), (246, 246, 248), patterns, 'song'), 'clean': ('代码整洁之道', (14, 16, 28), (250, 250, 250), clean, 'hei'), 'csapp': ('深入理解计算机系统（原书第3版）', (20, 22, 26), (250, 250, 250), csapp, 'hei'), 'exam': ('5年高考3年模拟  高中数学', (112, 36, 128), (255, 230, 60), exam, 'hei'), 'civil': ('行测 5000 题  判断推理', (198, 20, 30), (255, 240, 190), civil, 'hei')}
-def work(key, w=.185, d=.235, h=.026):
-    """a paperback that lies, its back to -x"""
-    t, col, fg, fn, face = WORKS[key]; W, H = 900, 1260; im = Image.new('RGB', (W, H), col); fn(ImageDraw.Draw(im), im, W, H); c = surface('wk_' + key, save(worn(ink(im, 3, .04), 3, .3, .012, (214, 210, 204)), 'wk_' + key), .3, uneven=.08); sw = max(120, int(h * 5400)); s = Image.new('RGB', (sw, H), col); q = ImageDraw.Draw(s); z = min(sw * .62, 96); text(q, (sw / 2, H * .43), t.replace('  ', ' '), face, int(min(z, H * .74 / len(t))), fg, 2, True); q.rectangle([sw * .3, H * .91, sw * .7, H * .91 + sw * .3], outline=fg, width=4); sp = surface('wks_' + key, save(ink(s, 4, .06), 'wks_' + key), .3); e = edges('pages_w', (240, 239, 234)); b = surface('wkb_' + key, col, .35); t_ = .0005
-    return [box('wk_p', (w - .001, d - .001, h - 2 * t_), e, .0004, 1, (.0004, 0, t_)), box('wk_f', (w, d, t_), c, .0002, 1, (0, 0, h - t_), crown=.0006), box('wk_r', (w, d, t_), b, .0002, 1), box('wk_s', (.0009, d, h), b, .0004, 1, (-w / 2, 0, 0), faces={'left': turned(sp)})]
-def turned(m):
-    """the back of a lying book: its title runs along it"""
-    n = m.name + '_t'
-    if n in bpy.data.materials: return bpy.data.materials[n]
-    q = m.copy(); q.name = n
-    for x in q.node_tree.nodes:
-        if x.type == 'TEX_IMAGE' and 'paint' in (x.image.filepath or '') or x.type == 'TEX_IMAGE' and x.image and 'wks' in x.image.name:
-            L = q.node_tree.links; mp = q.node_tree.nodes.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value = (0, 0, -pi / 2); mp.inputs['Location'].default_value = (0, 1, 0); src = x.inputs[0].links[0].from_socket if x.inputs[0].links else None
-            if src is None: src = q.node_tree.nodes.new('ShaderNodeUVMap').outputs[0]
-            L.new(src, mp.inputs[0]); L.new(mp.outputs[0], x.inputs[0])
-    return q
-def works(list_, seed=5):
-    r = random.Random(seed); o = []; z = 0
-    for k, w, d, h in list_: o += place(work(k, w, d, h), r.uniform(-.007, .007), r.uniform(-.007, .007), r.uniform(-.12, .12), z); z += h + .0006
-    return o
 # ================================================================ the working day
 def cable(pts, plug=True, col=(246, 246, 245)):
     """a white lead lying on the table along pts (x, y); a plug at its end"""
@@ -169,49 +119,4 @@ def badge():
     W, H = 640, 960; im = fade(W, H, (250, 251, 252), (236, 240, 244)); d = ImageDraw.Draw(im); d.rectangle([0, 0, W, 210], fill=(22, 92, 230)); text(d, (W / 2, 92), '工作证', 'hei', 96, (255, 255, 255), 16); text(d, (W / 2, 172), 'STAFF PASS', 'num', 36, (200, 220, 255), 10); d.rounded_rectangle([190, 260, 450, 590], 14, fill=(150, 190, 232)); d.ellipse([260, 310, 380, 450], fill=(246, 214, 186)); d.pieslice([254, 292, 386, 430], 180, 360, fill=(36, 32, 34)); d.pieslice([214, 450, 426, 720], 180, 360, fill=(48, 54, 68)); d.rectangle([190, 590, 450, 730], fill=(243, 246, 249)); text(d, (W / 2, 670), '打工人', 'hei', 90, (30, 34, 40), 12); text(d, (W / 2, 760), '桌面作战部', 'hei', 48, (90, 98, 110), 4); text(d, (W / 2, 860), 'NO. 00996', 'num', 56, (22, 92, 230), 6)
     f = surface('bg', save(im, 'bg'), .12, uneven=.03); c = surface('bg_c', (226, 232, 236), .1); b = surface('bg_b', save(cloth(256, 256, (22, 92, 230), 2, 3), 'bg_b'), .8); s = steel(); o = [box('bg_c', (.062, .094, .0034), c, .0012, 2), sheet('bg_f', .056, .084, f, (0, -.002, .0036))]; P = [(0, .062), (-.012, .085), (-.055, .115), (-.085, .085), (-.06, .045), (-.075, -.01), (-.055, -.05)]; Q = [(0, .062), (.010, .09), (-.02, .13), (-.075, .135), (-.105, .10), (-.098, .04), (-.105, -.02), (-.055, -.05)]
     o += [tube('bg_s', [(x, y, .0014 + k * .0012) for x, y in L], .00075, b, 10, 10, 6.6) for k, L in enumerate((P, Q))]; o += [tube('bg_h', [(.004 * math.cos(a), .052 + .008 * math.sin(a), .0042) for a in np.linspace(0, 2 * pi, 20, endpoint=False)], .0009, s, 8, 0, closed=True), box('bg_k', (.009, .012, .0036), s, .001, 2, (0, .062, .001))]; return o
-def deli_stapler(): return named(stapler(), 'st_body', None) + [place(sheet('dl', .03, .0088, surface('dl', save(wordmark('deli 得力', (150, 26, 24), 380, 110), 'dl'), .3)), .005, -.0098, 0, .0262, lay(1.35, 'X'))]
-def named(o, *_): return o
 def wordmark(t, bg, W, H, fg=(250, 250, 250), face='hei'): im = Image.new('RGB', (W * 3, H * 3), bg); d = ImageDraw.Draw(im); text(d, (W * 1.5, H * 1.5), t, face, int(min(H * 2.2, W * 2.7 / max(1, sum(.58 if ord(c) < 128 else 1.02 for c in t)))), fg, 4); return im
-def deli_calculator():
-    o = calculator(); m = wordmark('deli 得力', (24, 26, 28), 330, 100, (236, 238, 240)); return o + [sheet('dc', .031, .0094, surface('dc', save(m, 'dc'), .15), (-.028, .06, .0216))]
-def logi(): return mouse() + [place(sheet('lo', .016, .0066, surface('lo', save(wordmark('logi', (36, 37, 40), 240, 100, (170, 174, 178), 'num'), 'lo'), .45), (0, 0, 0)), 0, -.026, pi, .0372, lay(-.32, 'X'))] if False else mouse()
-def zhihu_tissue():
-    """a soft pack of paper tissues, orange as on the shelf"""
-    W, H = 1400, 860; y, x = np.mgrid[:H, :W]; n = noise(W, H, 300, 5, 5); f = .5 + .5 * np.sin((y + 90 * n * 3 + 26 * np.sin(x / 210)) / 17); a = np.array((222, 56, 20)) * (1 - f[..., None] * .5) + np.array((250, 118, 30)) * f[..., None] * .5; im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im); d.ellipse([620, 150, 780, 290], fill=(26, 20, 20)); text(d, (700, 220), '植护', 'fun', 74, (250, 220, 200)); text(d, (700, 400), 'CHEERFUL', 'num', 150, (26, 18, 18), 12); text(d, (700, 530), '原木抽纸 三层 300 张', 'hei', 52, (40, 22, 18), 4)
-    p = surface('zh', save(im, 'zh'), .26, uneven=.1); w = surface('ti_paper', (250, 250, 248), .95, bump=(.0011, .0001)); s = box('zh', (.175, .118, .062), p, .012, 6, crown=.006); r = np.random.default_rng(2)
-    for v in s.data.vertices: q = v.co; q.x += .0022 * math.sin(q.y * 90 + q.z * 60); q.y += .002 * math.sin(q.x * 80 + 1); q.z += (.0012 * math.sin(q.x * 120 + q.y * 70)) * (q.z > .01)
-    t = [o for o in tissues() if o.name.startswith('ti_leaf')]; [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.name.startswith(('ti_box', 'ti_slot')) and not o.users_scene == ()]; return [s] + [place(t, 0, 0, 0, -.008)]
-# ================================================================ parcels, cleaning, tools
-COURIER = {'sf': ('顺丰速运', 'SF EXPRESS', (28, 28, 30), (230, 30, 38)), 'jd': ('京东物流', 'JD LOGISTICS', (226, 30, 36), (255, 255, 255)), 'cn': ('菜鸟速递', 'CAINIAO', (22, 110, 232), (255, 255, 255)), 'zt': ('中通快递', 'ZTO EXPRESS', (30, 84, 170), (255, 255, 255))}
-def courier(w, d, h, seed, by='sf', marks=('易碎品', '小心轻放')):
-    """a carton as this courier leaves it: its tape and its label"""
-    import props; n, en, col, fg = COURIER[by]; o = parcel(w, d, h, seed, marks, False); K = 5200; W, T = int(w * K), int(.045 * K); im = Image.new('RGB', (W, T), col); q = ImageDraw.Draw(im); [(text(q, (x, T * .42), n, 'hei', int(T * .42), fg, 4), text(q, (x, T * .78), en, 'num', int(T * .2), fg, 4)) for x in range(int(T * 1.6), W + T, int(T * 3.6))]; m = surface(f'ct{by}{seed}', save(im, f'ct{by}{seed}'), .22, uneven=.08); o.append(sheet('ct', w + .0002, .045, m, (0, 0, h + .0026), 8, 1)); o += [sheet('ct_e', .045, h * .32, surface('ct_c' + by, col, .24, uneven=.08), (0, 0, 0))]; place(o[-1], w / 2 + .0008, 0, pi / 2, h * .84, lay(pi / 2, 'X'))
-    lw, lh = 760, 1000; l = Image.new('RGB', (lw, lh), (250, 250, 248)); g = ImageDraw.Draw(l); r = random.Random(seed); g.rectangle([0, 0, lw, 130], fill=(250, 250, 248)); text(g, (30, 66), n, 'hei', 76, (16, 16, 16), 2, anchor='s'); text(g, (lw - 130, 66), '标快', 'hei', 70, (16, 16, 16)); x = 60
-    while x < lw - 60: s = r.choice((4, 6, 9, 13)); g.rectangle([x, 150, x + s, 300], fill=(12, 12, 12)); x += s + r.choice((5, 7, 11))
-    text(g, (lw / 2, 332), '%s %04d %04d %04d' % (by.upper(), r.randrange(9999), r.randrange(9999), r.randrange(9999)), 'num', 42, (16, 16, 16), 4); [g.line([20, y, lw - 20, y], fill=(16, 16, 16), width=4) for y in (366, 520, 700, 820)]; text(g, (lw / 2, 442), '755A - %02d - 0%d' % (r.randrange(10, 99), r.randrange(10, 99)), 'num', 108, (10, 10, 10), 4); text(g, (40, 580), '收  打工人  138****6666', 'hei', 44, (16, 16, 16), anchor='s'); text(g, (40, 650), '科技园 桌面大厦 9 层', 'hei', 40, (16, 16, 16), anchor='s'); text(g, (40, 760), '寄  仓库发货', 'hei', 38, (90, 90, 90), anchor='s'); [g.rectangle([560 + i * 16, 836 + j * 14, 575 + i * 16, 849 + j * 14], fill=(12, 12, 12)) for i in range(10) for j in range(10) if r.random() < .52]; text(g, (270, 905), '桌战 1 件', 'hei', 70, (16, 16, 16), 4)
-    k = min(1, (d * .5 - .026) / .092, (h - .012) / .1 if d < .1 else 9) if d < .24 else 1; o.append(sheet('cl', .076 * k * 1.25, .1 * k, surface(f'cl{seed}', save(l, f'cl{seed}'), .45), (0, 0, 0), 4, 4)); place(o[-1], -w * .5 + .062 * k + .012, -d / 2 + .056 * k, -.03, h + .0029); return o
-def bluemoon():
-    """Blue Moon laundry liquid"""
-    W, H = 900, 1000; im = fade(W, H, (24, 92, 206), (12, 48, 140)); d = ImageDraw.Draw(im); d.ellipse([250, 60, 650, 460], fill=(250, 252, 255)); d.ellipse([330, 30, 700, 400], fill=(26, 90, 204)); text(d, (450, 560), '蓝月亮', 'hei', 210, (255, 255, 255), 10); text(d, (450, 720), '深层洁净洗衣液', 'hei', 82, (255, 240, 120), 4); text(d, (450, 850), '薰衣草香 3kg', 'hei', 64, (226, 238, 255), 4); o = detergent((24, 84, 200), (244, 246, 250))
-    for x in o:
-        if x.name.startswith('de_l'): x.data.materials[0] = surface('bm_l', save(im, 'bm_l'), .3)
-    return o
-def wd40():
-    """WD-40"""
-    W, H = 1300, 900; im = Image.new('RGB', (W, H), (18, 58, 150)); d = ImageDraw.Draw(im)
-    for x in (325, 975): d.polygon([(x, 90), (x + 290, 390), (x, 690), (x - 290, 390)], fill=(252, 212, 30)); d.rounded_rectangle([x - 260, 290, x + 260, 490], 20, fill=(252, 212, 30)); text(d, (x, 390), 'WD-40', 'num', 176, (18, 58, 150), 2); text(d, (x, 770), '除湿防锈润滑剂', 'hei', 66, (255, 255, 255), 4)
-    o = spray(); o[1].data.materials[0] = surface('wd', save(im, 'wd'), .24, .3); return o
-def nanfu():
-    W, H = 600, 700; im = Image.new('RGB', (W, H), (24, 24, 26)); d = ImageDraw.Draw(im); d.rectangle([0, 0, W, 120], fill=(206, 160, 60)); d.rectangle([0, 150, W, 172], fill=(214, 24, 30)); [(text(d, (x, 330), '南孚', 'fun', 140, (250, 250, 250)), text(d, (x, 450), '聚能环 4 代', 'hei', 46, (236, 190, 90)), text(d, (x, 60), '5号', 'hei', 70, (24, 24, 26))) for x in (150, 450)]; o = battery(); o[0].data.materials[0] = surface('nf5', save(im, 'nf5'), .26, .35); return o
-def supor():
-    im = Image.new('RGB', (900, 460), (20, 22, 25)); d = ImageDraw.Draw(im); d.rounded_rectangle([300, 40, 600, 230], 18, fill=(12, 40, 48)); text(d, (450, 135), '18:30', 'num', 150, (120, 236, 232), 4); [(text(d, (x, y), t, 'hei', 44, (236, 238, 238)), d.rounded_rectangle([x - 96, y - 44, x + 96, y + 44], 16, outline=(110, 118, 124), width=4)) for t, x, y in (('煮饭', 150, 90), ('煮粥', 150, 210), ('保温', 750, 90), ('预约', 750, 210))]; d.ellipse([394, 270, 506, 382], fill=(222, 92, 36)); text(d, (450, 326), '开始', 'hei', 40, (255, 255, 255)); text(d, (450, 425), 'SUPOR 苏泊尔', 'hei', 40, (214, 218, 222), 4); o = cooker()
-    for x in o:
-        if x.name.startswith('co_p'): x.data.materials[0] = surface('sp_p', save(im, 'sp_p'), .1, uneven=.02)
-    return o
-def meituan():
-    """a takeaway bag of paper, tied with its slip"""
-    W, H = 900, 1100; im = Image.new('RGB', (W, H), (255, 209, 0)); d = ImageDraw.Draw(im); mark(im, 'meituan.png', (300, 300, 600, 520), (20, 20, 20)); text(d, (450, 640), '美团外卖', 'hei', 150, (20, 20, 20), 6); text(d, (450, 760), '美好生活小帮手', 'hei', 62, (20, 20, 20), 8); f = surface('mt', save(im, 'mt'), .62, bump=(.012, .0006), uneven=.08); s = surface('mt_s', (250, 204, 0), .62, bump=(.012, .0006), uneven=.08); w, dp, h = .20, .115, .215; b = box('mt', (w, dp, h), s, .003, 2, faces={'front': f, 'back': f})
-    r = np.random.default_rng(3)
-    bm = bmesh.new(); bm.from_mesh(b.data); bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=9, use_grid_fill=True); bm.to_mesh(b.data); bm.free()
-    for v in b.data.vertices: q = v.co; k = q.z / h; q.y *= 1 - .80 * max(0, k - .45) ** 1.3 / .55 ** 1.3; q.x *= 1 - .06 * k; q.y += .006 * math.sin(q.x * 46 + q.z * 30) * k; q.x += .004 * math.sin(q.z * 60 + q.y * 40) * k
-    slip = Image.new('RGB', (420, 760), (252, 252, 250)); g = ImageDraw.Draw(slip); text(g, (210, 70), '#18 美团外卖', 'hei', 54, (10, 10, 10)); [text(g, (24, 150 + i * 62), t, 'hei', 36, (30, 30, 30), anchor='s') for i, t in enumerate(('黄焖鸡米饭 ×1', '加卤蛋 ×1', '冰可乐 ×1', '餐具 1 份', '备注 多加饭', '不要香菜', '--------------', '实付 26.8 元'))]; sl = sheet('mt_l', .044, .08, surface('mt_l', save(slip, 'mt_l'), .7), (0, 0, 0), 2, 4, lambda v: Vector((v.x, v.y, .002 * math.sin(v.y * 60))), .0002); place(sl, .045, -.026, .06, .165, lay(1.33, 'X')); st = steel(); return [b, sl, box('mt_c', (.014, .010, .003), st, .0008, 1, (.045, -.006, h - .001))]

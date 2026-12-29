@@ -1,6 +1,6 @@
 """Puts a table together, lights it as the original was lit and writes what demo.js reads.
    python build.py KEY old | light | top | look OUT X Y Z TX TY TZ LENS W H SPP | bake | pack"""
-import math, os, sys, time
+import gzip, math, os, sys, time
 import cv2, OpenEXR
 import kit
 from kit import *
@@ -52,7 +52,13 @@ def above(set_, px):
     w, h = 2 * set_['half'][0], 2 * set_['half'][1]; c = bpy.data.cameras.new('top'); c.type = 'ORTHO'; c.ortho_scale = w; o = bpy.data.objects.new('top', c); o.location = (0, 0, set_.get('eye', 1.2)); s = bpy.context.scene; s.collection.objects.link(o); s.camera = o; s.render.resolution_x = px; s.render.resolution_y = round(px * h / w)
 def props_of(pl, set_):
     for q in set_['add']():
-        if q: place(q[0], q[1], -q[2], math.radians(q[3]), q[4] if len(q) > 4 else 0)
+        if not q:
+            continue
+        # Spline shoulders can overshoot the nominal zero. Move the whole
+        # assembly, never individual pieces of the same prop.
+        parts, x, z, yaw, *support = q
+        base = min(v.co.z for o in flat(parts) for v in o.data.vertices)
+        place(parts, x, -z, math.radians(yaw), (support[0] if support else 0) - base)
 
 def main(k, what, *a):
     from sets import SETS
@@ -78,6 +84,31 @@ def glass(k, see):
     for o in see:
         m = o.data; m.calc_loop_triangles(); t = np.array([x.loops for x in m.loop_triangles]).ravel(); v = np.array([l.vertex_index for l in m.loops])[t]; co = np.array([x.co for x in m.vertices])[v]; cn = np.empty(len(m.loops) * 3, np.float32); m.corner_normals.foreach_get('vector', cn); P.append(co); N.append(cn.reshape(-1, 3)[t]); C.append(np.tile(np.array(m.materials[0]['tint']), (len(co), 1)))
     g = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); np.savez(f(k, 'clear.npz'), P=g(np.concatenate(P)) if P else np.zeros((0, 3)), N=g(np.concatenate(N)) if P else np.zeros((0, 3)), C=np.concatenate(C) if P else np.zeros((0, 4)))
+def balance_uv(mesh, uv):
+    """Undo per-axis stretching by Smart Project before packing the islands.
+
+    Estimate metres per UV unit from the two tangents of each triangle. Weight
+    by physical area so the thousands of tiny rice grains cannot skew a panel.
+    """
+    pos = np.empty(len(mesh.vertices) * 3, np.float32)
+    ids = np.empty(len(mesh.loops), np.int32)
+    mesh.vertices.foreach_get('co', pos)
+    mesh.loops.foreach_get('vertex_index', ids)
+    p = pos.reshape(-1, 3)[ids].reshape(-1, 3, 3)
+    p = p[:, 1:] - p[:, :1]
+    tex = uv.reshape(-1, 3, 2)
+    a = tex[:, 1:] - tex[:, :1]
+    area = np.linalg.norm(np.cross(p[:, 0], p[:, 1]), axis=1)
+    valid = (area > 1e-10) & (np.abs(np.linalg.det(a)) > 1e-12)
+    tangents = np.linalg.solve(a[valid], p[valid])
+    density = np.linalg.norm(tangents, axis=2)
+    weights = area[valid]
+    for axis in (0, 1):
+        order = density[:, axis].argsort()
+        mid = np.searchsorted(np.cumsum(weights[order]), .5 * weights.sum())
+        uv[:, axis] *= density[order[mid], axis]
+
+
 def bake(k, q, pl, plane, body, leaf, things, *a):
     """every new thing on one picture: its own colour, the light that falls on it, how it shines. The board of the table takes the lower part of the same picture"""
     N_, LO, spp = 4096, 2048, int(a[0]) if a else 64; w, h = q['half']; bw = q.get('board_px', 2480); bh = round(bw * h / w); room = 1 - (bh + 12) / N_; s = bpy.context.scene; old = set(bpy.data.objects); kit.LITE = .6; props_of(pl, q); bpy.context.view_layer.update(); new = [o for o in bpy.data.objects if o not in old]; [thin(o) for o in new]; see = [o for o in new if o.data.materials[0].name.startswith('clear_')]; new = [o for o in new if o not in see]; glass(k, see)
@@ -85,7 +116,9 @@ def bake(k, q, pl, plane, body, leaf, things, *a):
         if not o.data.uv_layers: o.data.uv_layers.new(name='uv')
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in new]; bpy.context.view_layer.objects.active = new[0]; bpy.ops.object.convert(target='MESH'); bpy.ops.object.join(); o = bpy.context.view_layer.objects.active; o.name = 'add'; me = o.data; b = me.uv_layers.new(name='bake'); me.uv_layers.active = b; b.active_render = False; me.uv_layers['uv'].active_render = True
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=0, area_weight=.2, scale_to_bounds=False); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
-    n = len(me.loops); uv = np.empty(n * 2, np.float32); me.uv_layers['bake'].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2); uv[:, 1] /= room; me.uv_layers['bake'].data.foreach_set('uv', uv.ravel()); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=False, scale=True, margin_method='FRACTION', margin=.0016, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT')
+    n = len(me.loops); uv = np.empty(n * 2, np.float32); me.uv_layers['bake'].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+    balance_uv(me, uv)
+    uv[:, 1] /= room; me.uv_layers['bake'].data.foreach_set('uv', uv.ravel()); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=False, scale=True, margin_method='FRACTION', margin=.0016, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT')
     me.uv_layers['bake'].data.foreach_get('uv', uv.ravel()); u2 = np.empty(n * 2, np.float32); me.uv_layers['bake'].data.foreach_get('uv', u2); uv = u2.reshape(-1, 2); uv[:, 1] = uv[:, 1] * room + 1 - room; me.uv_layers['bake'].data.foreach_set('uv', uv.ravel()); print('tris', len(me.polygons), flush=True)
     tri = np.empty(len(me.polygons) * 3, np.int32); me.polygons.foreach_get('vertices', tri); co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); cn = np.empty(n * 3, np.float32); me.corner_normals.foreach_get('vector', cn); co = co.reshape(-1, 3)[tri]; cn = cn.reshape(-1, 3); g = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); np.savez(f(k, 'add.npz'), P=g(co), N=g(cn), U=uv)
     pl.mesh('legs', body & ~plane, baked(pl)); things(pl.drop(q['keep'])); m = surface('topmap', f(k, 'albedo.png'), .5, uneven=0); t = pl.mesh('plane', plane, m); u = t.data.uv_layers['uv'].data
@@ -152,9 +185,26 @@ def pack(k, q, pl, name=None):
     c = np.load(f(k, 'clear.npz')); cp = np.round(c['P'] / size * 32767).clip(-32767, 32767).astype(np.int16); cq = np.concatenate([cp.astype(np.int32), np.round(c['N'] * 127).astype(np.int32), np.round(c['C'] * 255).astype(np.int32)], 1); _, cf, ci = np.unique(cq, axis=0, return_index=True, return_inverse=True)
     # how high everything stands
     nx, nz, cell = J['field']; surf = lambda P_, F_: heights(P_, F_, nx, nz, cell); on = T['on']; h1 = np.maximum(surf(pl.P, np.concatenate([pl.I[keep & hi], pl.I[board]])), np.maximum(surf(P, np.arange(len(P)).reshape(-1, 3)[area > 1e-10]), surf(c['P'], np.arange(len(c['P'])).reshape(-1, 3)) if len(c['P']) else 0)); h0 = surf(pl.P, pl.I[hi]); hold = T['h'].reshape(nz, nx) / 1e4; print('old heights: mine differs by %.4f, in %.2f%% of cells more than 6 mm' % (np.abs(h0 - hold).mean(), 100 * (np.abs(h0 - hold) > .006).mean())); new = np.where(np.abs(h1 - h0) < .001, hold, h1); hh = np.round(np.clip(new, 0, 3.2) * 1e4).astype(np.int16)
-    parts = dict(neari=I0.astype(np.uint32).ravel(), addp=z(qp[first], np.int16).ravel(), addn=z(qn[first], np.int8).ravel(), addu=qu[first].ravel(), addi=F.astype(np.uint32).ravel(), clearp=z(cp[cf], np.int16).ravel(), clearn=z(cq[cf, 3:6].astype(np.int8), np.int8).ravel(), clearc=cq[cf, 6:].astype(np.uint8).ravel(), cleari=ci.astype(np.uint32).ravel(), h=hh.ravel(), on=on); out = b''; tab = {}
-    for kk, v in parts.items(): out += b'\0' * (-len(out) % 4); tab[kk] = [len(out), int(v.size), v.dtype.str]; out += v.tobytes()
-    open(os.path.join(d, 'shape.bin'), 'wb').write(out); c = [int(o.sum()) for o in order]; jj = {**J, 'base': k, 'tab': tab, 'near': {**n, 'tris': sum(c), 'hi': c[0], 'way': c[2], 'leaf': c[3]}, 'add': {'size': size, 'n': len(first), 'tris': len(F), 'hi': len(F), 'leaf': 0, 'way': 0}, 'clear': {'n': int(len(cf))}}; jj.pop('far'); json.dump(jj, open(os.path.join(d, 'table.json'), 'w')); print(name, {x: os.path.getsize(os.path.join(d, x)) // 1024 for x in os.listdir(d)}); Image.fromarray(near[::4, ::4]).save(f(k, 'atlas.png'))
+    # Keep the existing position, normal and UV quantization. WebGL accepts
+    # 16-bit index buffers whenever all referenced vertices fit.
+    def indices(a):
+        return a.astype('<u2' if a.max(initial=0) < 65535 else '<u4').ravel()
+
+    parts = dict(neari=indices(I0), addp=z(qp[first], np.int16).ravel(),
+                 addn=z(qn[first], np.int8).ravel(), addu=qu[first].ravel(), addi=indices(F),
+                 clearp=z(cp[cf], np.int16).ravel(),
+                 clearn=z(cq[cf, 3:6].astype(np.int8), np.int8).ravel(),
+                 clearc=cq[cf, 6:].astype(np.uint8).ravel(), cleari=indices(ci),
+                 h=hh.ravel(), on=on)
+    out = bytearray()
+    tab = {}
+    for key, v in parts.items():
+        out.extend(bytes(-len(out) % 4))
+        tab[key] = [len(out), int(v.size), v.dtype.str]
+        out.extend(v.tobytes())
+    with open(os.path.join(d, 'shape.bin'), 'wb') as stream:
+        stream.write(gzip.compress(out, compresslevel=9, mtime=0))
+    c = [int(o.sum()) for o in order]; jj = {**J, 'base': k, 'compression': 'gzip', 'tab': tab, 'near': {**n, 'tris': sum(c), 'hi': c[0], 'way': c[2], 'leaf': c[3]}, 'add': {'size': size, 'n': len(first), 'tris': len(F), 'hi': len(F), 'leaf': 0, 'way': 0}, 'clear': {'n': int(len(cf))}}; jj.pop('far'); json.dump(jj, open(os.path.join(d, 'table.json'), 'w')); print(name, {x: os.path.getsize(os.path.join(d, x)) // 1024 for x in os.listdir(d)}); Image.fromarray(near[::4, ::4]).save(f(k, 'atlas.png'))
 def clipped(A, w, h):
     """triangles cut off at the border of the new picture"""
     out = []
