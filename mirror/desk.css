@@ -26,7 +26,7 @@
 ::selection { background:var(--mark); color:var(--ink) }
 
 /* ---- the first page ---- */
-.dw-lobby { min-height:100svh; background:#0b110f url("battlefield.webp") 72% 50% / cover; isolation:isolate }
+.dw-lobby { min-height:100svh; background:#0b110f url("scenes/lobby.webp") 72% 50% / cover; isolation:isolate }
 .dw-lobby::before { content:""; position:fixed; inset:0; z-index:-1; background:linear-gradient(90deg,#080d0bf2,#080d0bc4 30%,#080d0b00 62%),linear-gradient(0deg,#080d0bd0,#080d0b00 40%) }
 .dw-lobby main { min-height:100svh; box-sizing:border-box; display:flex; flex-direction:column; padding:var(--t) max(4vw,var(--r)) max(4vh,var(--b)) max(4vw,var(--l)) }
 .dw-lobby h1 { margin-top:auto; font:400 clamp(64px,min(11.5vw,24vh),190px)/.95 var(--title); letter-spacing:-.01em; margin-left:-.04em }
@@ -51,8 +51,9 @@
 }
 
 /* ---- battlefields: one place to choose one, for both modes ---- */
-.dw-maps main { height:100vh; height:100svh; display:grid; grid-template:auto minmax(0,1fr) / clamp(290px,25vw,372px) minmax(0,1fr); background:var(--grid) 0 0 / 28px 28px,var(--bg) }
-.dw-maps header { grid-column:1/-1; display:flex; align-items:stretch; gap:clamp(12px,2.4vw,36px); padding:env(safe-area-inset-top) var(--r) 0 var(--l); border-bottom:1px solid var(--line-2); background:var(--bg) }
+.dw-maps main { height:100vh; height:100svh; display:grid; grid-template:auto minmax(0,1fr) / clamp(290px,25vw,372px) minmax(0,1fr); background:linear-gradient(90deg,#0b110ff0,#0b110fd9 40%,#0b110fb8),url("scenes/maps.webp") 72% 50% / cover }
+.dw-maps[data-tab=history] main { background-image:linear-gradient(90deg,#0b110ff0,#0b110fd9 40%,#0b110fb8),url("scenes/campaigns.webp") }
+.dw-maps header { grid-column:1/-1; display:flex; align-items:stretch; gap:clamp(12px,2.4vw,36px); padding:env(safe-area-inset-top) var(--r) 0 var(--l); border-bottom:1px solid var(--line-2); background:#0b110fcc }
 .dw-maps h1 { align-self:center; font:400 clamp(24px,2.4vw,34px)/1 var(--title) }
 .dw-back { display:flex; align-items:center; gap:8px; padding:0 6px 0 0; font-weight:800; font-size:15px; white-space:nowrap }
 .dw-back::before { content:""; width:9px; height:9px; margin-left:4px; border:solid currentColor; border-width:0 0 2.5px 2.5px; transform:rotate(45deg) }
@@ -131,7 +132,7 @@
 .dw-army #boot {
   --k:0; --p:calc(var(--k) * 100); position:fixed; inset:0; z-index:9; display:flex; flex-direction:column; justify-content:flex-end;
   padding:0 max(4vw,var(--r)) max(7vh,var(--b)) max(4vw,var(--l)); color:var(--text); font:500 15px var(--sans);
-  background:linear-gradient(0deg,#080d0bf5,#080d0b5c 60%,#080d0b8a),url("battlefield.webp") 72% 50% / cover;
+  background:linear-gradient(0deg,#080d0bf5,#080d0b5c 60%,#080d0b8a),url("scenes/army.webp") 72% 50% / cover;
   visibility:hidden; opacity:0; pointer-events:none; transition:--k .32s ease-out,opacity .32s ease-out,visibility 0s .32s;
 }
 .dw-army[data-state=boot] #boot,.dw-army #boot.on { visibility:visible; opacity:1; pointer-events:auto; transition:--k .32s ease-out,opacity .16s }
@@ -177,10 +178,10 @@
 .dw-squad #settings { gap:8px; align-items:center }
 .dw-squad #settings button { display:grid; place-items:center; width:40px; height:40px; padding:9px; border:0; border-radius:0; color:var(--text); background:var(--veil) }
 .dw-squad #settings a { padding:0 }
-.dw-squad #menu #settingText { top:100% }
+.dw-squad #menu #settingText { top:calc(100% + 8px); font-size:13px }
 
 /* its first page: the same column as the army's */
-.dw-squad #menu:has(#home:not([hidden])) { background:linear-gradient(90deg,#080d0bf2,#080d0bb8 32%,#080d0b00 66%),url("battlefield.webp") 72% 50% / cover }
+.dw-squad #menu:has(#home:not([hidden])) { background:linear-gradient(90deg,#080d0bf2,#080d0bb8 32%,#080d0b00 66%),url("scenes/squad.webp") 72% 50% / cover }
 .dw-squad #menu:has(#home:not([hidden]))::before,.dw-squad #menu::after { display:none }
 .dw-squad #menu:has(#home:not([hidden])) #field { display:none }
 .dw-squad #menu:has(#home:not([hidden])) header { left:max(4vw,var(--l)); right:max(4vw,var(--r)); top:var(--t); width:auto; height:auto; padding:0; justify-content:space-between }

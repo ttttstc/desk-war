@@ -85,7 +85,7 @@ const plank = {
 const scan = {
   id: 'new', title: '导入照片或视频', meta: '两种玩法都能用', thumb: '＋',
   show() {
-    picture('battlefield.webp');
+    picture('scenes/lobby.webp');
     $('#map').append(make('p', '横向俯拍整张桌子，照片一张即可，视频 3 至 5 秒。掩体会自动识别，之后可以手动调整。'));
     const go = make('a', '选择文件', 'go'); go.href = Desk.url('desk-battle/', { target: target || 'choose' });
     return { region: '新建战场', brief: '画面只在本机处理，战场保存在这个浏览器里。', actions: [go] };
@@ -94,7 +94,7 @@ const scan = {
 const camera = {
   id: 'live', title: '相机实景', meta: '手机上的军团对战', thumb: '◎',
   show() {
-    picture('battlefield.webp');
+    picture('scenes/lobby.webp');
     const text = make('p', '用手机相机环绕桌子扫一圈，部队就在真实的桌面上开战，桌上的物品会挡住视线和炮火。'), url = Desk.url('army.html'), away = /^(localhost|127\.|\[::1\])/.test(location.hostname);
     if (!Desk.mobile && !away) try { const box = make('span'); box.innerHTML = svg(url); box.firstChild.setAttribute('class', 'code'); text.append(box); } catch { /* the address is too long for the code */ }
     $('#map').append(text);
@@ -139,6 +139,7 @@ function pick(item, button) {
 async function open(tab, id) {
   const mine = ++turn, items = await shelves[tab]();
   if (mine !== turn) return;
+  document.body.dataset.tab = tab;
   for (const b of document.querySelectorAll('#tabs button')) b.setAttribute('aria-selected', b.dataset.tab === tab);
   const buttons = items.map(item => {
     const b = document.createElement('button'); let face;

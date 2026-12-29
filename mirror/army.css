@@ -53,10 +53,10 @@ button:disabled { cursor:default }
 #quicks .tick { margin-left:auto; opacity:0; color:var(--mark) } #quicks [aria-selected=true] .tick { opacity:1 }
 
 /* ---- roster ---- */
-#armyUi { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; background:var(--grid) 0 0 / 28px 28px,var(--bg) }
+#armyUi { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; background:linear-gradient(#0b110fe6,#0b110fc9 45%,#0b110ff0),url("scenes/army.webp") 72% 50% / cover }
 [data-state=army] #armyUi { pointer-events:auto }
 #armyUi>* { padding-left:var(--l); padding-right:var(--r) }
-#armyUi header { display:flex; align-items:center; gap:clamp(10px,1.6vw,24px); padding-top:max(12px,env(safe-area-inset-top)); padding-bottom:12px; background:var(--bg) }
+#armyUi header { display:flex; align-items:center; gap:clamp(10px,1.6vw,24px); padding-top:max(12px,env(safe-area-inset-top)); padding-bottom:12px; background:#0b110fcc }
 #armyUi header .back { background:var(--raise); flex:none }
 #armyUi h2 { font:400 30px/1 var(--title); white-space:nowrap }
 #armySide [data-side="0"][aria-pressed=true] { background:var(--blue) } #armySide [data-side="1"][aria-pressed=true] { background:var(--red) }
@@ -99,7 +99,7 @@ button:disabled { cursor:default }
 .pen { display:grid; place-items:center } .pen svg { fill:none; stroke:currentColor; stroke-width:1.6 } .unit .pen { position:absolute; right:0; bottom:26px; width:36px; height:36px; opacity:.75 }
 .build { flex:none; display:flex; height:42px; background:var(--raise) } .build.has { box-shadow:inset 0 0 0 2px var(--mark) } .build .pick { display:flex; align-items:center; gap:10px; padding:0 14px; font-weight:800; font-size:15px; white-space:nowrap; touch-action:pan-x pan-y } .build em { font:400 20px/1 var(--num); color:var(--mark) } .build .pen { width:38px }
 #intel { display:none }
-#armyUi footer { display:flex; align-items:center; gap:10px; padding-top:10px; padding-bottom:max(12px,env(safe-area-inset-bottom)); background:var(--bg); border-top:1px solid var(--line-2) }
+#armyUi footer { display:flex; align-items:center; gap:10px; padding-top:10px; padding-bottom:max(12px,env(safe-area-inset-bottom)); background:#0b110fcc; border-top:1px solid var(--line-2) }
 #armyUi footer .line { margin-left:clamp(4px,1.4vw,22px) }
 #foeStatus { margin-left:auto; color:var(--muted); font-size:14px; font-weight:800; white-space:nowrap }
 #armyUi #go { width:clamp(150px,20vw,270px); flex:none }

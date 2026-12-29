@@ -1,257 +1,426 @@
-"""Offline PBR baker for our desk miniatures. Requires numpy, opencv-python,
-Pillow, xatlas 0.0.11, and Node. Pass one or more vehicle identifiers.
+"""Offline baker of the national vehicles.
+
+    python bake.py <id> [...]        (python with bpy, numpy, opencv, xatlas, Pillow)
+
+Takes the metre-true shapes of fleet_*.py, rounds their edges, unwraps them,
+bakes occlusion and rounded normals in Cycles (CPU), paints the coat in
+object space, and writes the packed DWV1 mesh with its three pictures.
+Set ARMORY_OUT to write somewhere else than mirror/9/models.
 """
-import base64
 import gzip
 import json
+import os
 from pathlib import Path
-import subprocess
-import sys
 import struct
-import zlib
+import sys
+import time
 
-import cv2
+import bpy
+import bmesh
 import numpy as np
 import xatlas
-from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-DEST = HERE.parents[1] / 'mirror' / '9' / 'models'
-RES = 768
+sys.path.insert(0, str(HERE))
+import livery  # noqa: E402
+
+DEST = Path(os.environ.get('ARMORY_OUT') or HERE.parents[1] / 'mirror' / '9' / 'models')
+RES = 1024
+SUPER = 2                       # painted at twice the size, then reduced
+THREADS = int(os.environ.get('ARMORY_THREADS', 2))
+FAST = bool(os.environ.get('ARMORY_FAST'))
 
 
-def data(raw):
-    return np.frombuffer(base64.b64decode(raw), '<f4').reshape(-1, 3)
+# -------------------------------------------------------------------- mesh
+def smooth(V, faces):
+    """Corner normals: large faces keep theirs, bevels take over the ones of their neighbours."""
+    fn, fa = [], []
+    for q in faces:
+        a = np.zeros(3)
+        for i in range(1, len(q) - 1):
+            a += np.cross(V[q[i]] - V[q[0]], V[q[i + 1]] - V[q[0]])
+        w = np.linalg.norm(a)
+        fn.append(a / w if w > 1e-14 else np.array((0, 1., 0)))
+        fa.append(w)
+    at = {}
+    for i, q in enumerate(faces):
+        for v in q:
+            at.setdefault(v, []).append(i)
+    fn, fa = np.array(fn), np.array(fa)
+    out = []
+    for i, q in enumerate(faces):
+        row = []
+        for v in q:
+            k = np.array(at[v])
+            k = k[fn[k] @ fn[i] > .62]
+            n = (fn[k] * (fa[k] ** 2)[:, None]).sum(0)
+            w = np.linalg.norm(n)
+            row.append(n / w if w > 1e-20 else fn[i])
+        out.append(row)
+    return out
 
 
+def build(comp):
+    """Bevelled polygons, triangles and corner normals of one component."""
+    v, f = comp['shape']
+    bm = bmesh.new()
+    vs = [bm.verts.new(p) for p in v]
+    for q in f:
+        try:
+            bm.faces.new([vs[i] for i in q])
+        except ValueError:
+            pass
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    if comp['bevel'] > 0:
+        bm.normal_update()
+        edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .42]
+        short = min((e.calc_length() for e in edges), default=0)
+        w = min(comp['bevel'], short * .3 if short > .02 else comp['bevel'])
+        if edges and w > .002:
+            bmesh.ops.bevel(bm, geom=edges, offset=w, offset_type='OFFSET', segments=comp['seg'], profile=.5,
+                            affect='EDGES', clamp_overlap=True)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-4)
+    bm.verts.index_update()
+    V = np.array([tuple(p.co) for p in bm.verts])
+    F = [[p.index for p in q.verts] for q in bm.faces]
+    N = smooth(V, F)
+    lookup = {}
+    for fi, q in enumerate(F):
+        for c, i in enumerate(q):
+            lookup[fi, i] = N[fi][c]
+    tris, poly, normals = [], [], []
+    bm.faces.index_update()
+    for loop in bm.calc_loop_triangles():
+        fi = loop[0].face.index
+        k = [l.vert.index for l in loop]
+        if np.linalg.norm(np.cross(V[k[1]] - V[k[0]], V[k[2]] - V[k[0]])) < 1e-9:
+            continue
+        tris.append(k)
+        poly.append(fi)
+        normals.append([lookup[fi, i] for i in k])
+    bm.free()
+    return V, F, np.array(tris), np.array(poly), np.array(normals)
+
+
+def assemble(V):
+    """All components as welded vertex tables, in table units and absolute places."""
+    comps = []
+    for c in V.comps:
+        P, F, tris, poly, N = build(c)
+        if not len(tris):
+            continue
+        places = c['more'] or [np.eye(4)]
+        table = np.column_stack((P[tris].reshape(-1, 3), N.reshape(-1, 3))).round(5)
+        u, inv = np.unique(table, axis=0, return_inverse=True)
+        comps.append(dict(c, p=u[:, :3], n=u[:, 3:], tri=inv.reshape(-1, 3), poly=poly, polys=[P[q] for q in F],
+                          places=places))
+    return comps
+
+
+def cull(comps, air):
+    """Drop triangles nobody can see: those buried in other pieces of the same part.
+    Parts move against each other, so they do not hide one another."""
+    from mathutils.bvhtree import BVHTree
+    k = np.arange(48) + .5
+    y = 1 - k / 48 * (2 if air else 1.3)          # the camera is always above the table
+    a = np.pi * (1 + 5 ** .5) * k
+    dirs = np.column_stack((np.cos(a) * np.sqrt(1 - y * y), y, np.sin(a) * np.sqrt(1 - y * y)))
+    r = np.random.default_rng(3).random((140, 2))
+    r[r.sum(1) > 1] = 1 - r[r.sum(1) > 1]
+    spots = np.vstack((((.34, .33, .33), (.8, .1, .1), (.1, .8, .1), (.1, .1, .8)), np.column_stack((1 - r.sum(1), r))))
+    for part in {c['part'] for c in comps}:
+        own = [c for c in comps if c['part'] == part]
+        P, T, o = [], [], 0
+        for c in own:
+            for m in c['places']:
+                P.append(c['p'] @ m[:3, :3].T + m[:3, 3])
+                T.append(c['tri'] + o)
+                o += len(c['p'])
+        tree = BVHTree.FromPolygons(np.concatenate(P).tolist(), np.concatenate(T).tolist(), all_triangles=True)
+        for c in own:
+            seen = np.zeros(len(c['tri']), bool)
+            some = c['places'] if len(c['places']) < 9 else c['places'][::max(1, len(c['places']) // 8)]
+            for m in some:
+                q = (c['p'] @ m[:3, :3].T + m[:3, 3])[c['tri']]
+                n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]) * np.sign(np.linalg.det(m[:3, :3]))
+                big = np.linalg.norm(n, axis=1)
+                n /= np.maximum(1e-12, big)[:, None]
+                for i in np.flatnonzero(~seen):
+                    for w in spots[:4 + min(140, int(big[i] * 60))]:
+                        at = w @ q[i] + n[i] * .002
+                        for d in dirs[dirs @ n[i] > .06]:
+                            if tree.ray_cast(at.tolist(), d.tolist())[0] is None:
+                                seen[i] = True
+                                break
+                        if seen[i]:
+                            break
+            c['tri'], c['poly'] = c['tri'][seen], c['poly'][seen]
+    return [c for c in comps if len(c['tri'])]
+
+
+def swatches(comps):
+    """Bolts, wires and bars are thinner than a texel: they take a flat patch of their material."""
+    big, small = [], []
+    for c in comps:
+        d = np.sort(np.ptp(c['p'][c['tri']].reshape(-1, 3), axis=0))
+        tiny = c['mat'] not in ('team', 'lamp', 'red', 'amber') and (d[1] < .075 or d[2] < .13)
+        (small if tiny else big).append(c)
+    for i, mat in enumerate(sorted({c['mat'] for c in small})):
+        o = np.array((i * 2., 60., 0.))
+        v = o + .075 * np.array(((-1, 0, -1), (-1, 0, 1), (1, 0, 1), (1, 0, -1.)))
+        big.append(dict(part=None, mat='body2' if mat == 'body' else mat, density=1., panel=0, ref=0, places=[np.eye(4)], swatch=mat, bevel=0,
+                        p=v, n=np.tile((0, 1., 0), (4, 1)), tri=np.array(((0, 1, 2), (0, 2, 3))), poly=np.zeros(2, int), polys=[v]))
+    return big, small
+
+
+def unwrap(comps):
+    """One atlas for the first copy of every component; the search ends at the densest fit."""
+    self_charts = [0]
+
+    def run(tpu):
+        A = xatlas.Atlas()
+        for c in comps:
+            k = c['density']
+            A.add_mesh((c['p'] * k).astype('f4'), c['tri'].astype('u4'), c['n'].astype('f4'))
+        o = xatlas.ChartOptions()
+        o.max_cost = 8.
+        o.normal_deviation_weight = .6
+        o.normal_seam_weight = 1.
+        o.max_iterations = 1 if FAST else 2
+        p = xatlas.PackOptions()
+        p.padding, p.resolution, p.texels_per_unit = 3, RES, tpu
+        p.bruteForce = False
+        A.generate(o, p)
+        self_charts[0] = A.chart_count
+        return A
+    lo, hi, best = 20., 400., None
+    for _ in range(5 if FAST else 8):
+        m = (lo * hi) ** .5
+        A = run(m)
+        if A.atlas_count == 1 and max(A.width, A.height) <= RES:
+            lo, best = m, A
+        else:
+            hi = m
+    if best is None:
+        raise ValueError('does not fit the atlas')
+    for i, c in enumerate(comps):
+        remap, tri, uv = best[i]
+        tri = tri.reshape(-1, 3)
+        c['rp'], c['rn'], c['ruv'], c['rtri'] = c['p'][remap], c['n'][remap], uv * [best.width, best.height] / RES, tri
+        # xatlas keeps the order of the triangles
+        if len(tri) != len(c['poly']) or not (remap[tri] == c['tri']).all():
+            raise ValueError('triangle order')
+    print('   charts', self_charts[0], 'atlas', best.width, best.height)
+    return lo
+
+
+def raster(tri_uv, size):
+    """The triangle under every texel, with its place inside it."""
+    ids = np.full((size, size), -1, np.int32)
+    bary = np.zeros((size, size, 2), np.float32)
+    x, y = np.meshgrid(np.arange(size) + .5, np.arange(size) + .5)
+    for t, q in enumerate(tri_uv * size):
+        ax, ay = q[0]
+        bx, by = q[1] - q[0]
+        dx, dy = q[2] - q[0]
+        det = bx * dy - by * dx
+        l, r = max(0, int(q[:, 0].min())), min(size, int(q[:, 0].max()) + 1)
+        s, e = max(0, int(q[:, 1].min())), min(size, int(q[:, 1].max()) + 1)
+        if abs(det) < 1e-9:
+            continue
+        R = np.s_[s:e, l:r]
+        i, j = x[R] - ax, y[R] - ay
+        u, v = (i * dy - j * dx) / det, (j * bx - i * by) / det
+        ok = (u >= -.02) & (v >= -.02) & (u + v <= 1.02)
+        inside = (u >= 0) & (v >= 0) & (u + v <= 1)
+        ok &= inside | (ids[R] < 0)
+        ids[R][ok] = t
+        bary[R][ok] = np.stack((u, v), -1)[ok]
+    return ids, np.clip(bary, 0, 1)
+
+
+# ------------------------------------------------------------------ cycles
+def scene_mesh(name, p, tri, n=None, uv=None):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(p.tolist(), [], tri.tolist())
+    if uv is not None:
+        me.uv_layers.new(name='u').data.foreach_set('uv', uv.astype('f4').ravel())
+    if n is not None:
+        me.polygons.foreach_set('use_smooth', np.ones(len(tri), bool))
+        me.normals_split_custom_set(n.reshape(-1, 3).tolist())
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def cycles(comps, small, ground):
+    """Occlusion near and far, rounded normals. In metres; both turned to Blender's axes by nothing at all."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    S = bpy.context.scene
+    S.render.engine = 'CYCLES'
+    S.cycles.device = 'CPU'
+    S.render.threads_mode = 'FIXED'
+    S.render.threads = THREADS
+    S.cycles.use_denoising = False
+    S.render.bake.margin = 0
+    S.render.bake.use_clear = True
+    P, T, N, U = [], [], [], []
+    o = 0
+    for c in comps:
+        m = c['places'][c['ref']]
+        p = c['rp'] @ m[:3, :3].T + m[:3, 3]
+        n = c['rn'] @ m[:3, :3].T
+        t = c['rtri']
+        uv = c['ruv'][t]
+        if np.linalg.det(m[:3, :3]) < 0:
+            t, uv = t[:, ::-1], uv[:, ::-1]
+        P.append(p), T.append(t + o), N.append(n[t]), U.append(uv)
+        o += len(p)
+    uv = np.concatenate(U).reshape(-1, 2) * [1, -1] + [0, 1]
+    target = scene_mesh('target', np.concatenate(P), np.concatenate(T), np.concatenate(N), uv)
+    # the other copies only cast their shade
+    P, T, o = [], [], 0
+    for c in comps + small:
+        for k, m in enumerate(c['places']):
+            if k == c['ref'] and 'swatch' not in c and any(c is q for q in comps):
+                continue
+            P.append(c['rp'] @ m[:3, :3].T + m[:3, 3])
+            T.append(c['rtri'] + o)
+            o += len(c['rp'])
+    if P:
+        scene_mesh('others', np.concatenate(P), np.concatenate(T))
+    if ground:
+        g = 30.
+        scene_mesh('ground', np.array([(-g, 0, -g), (g, 0, -g), (g, 0, g), (-g, 0, g)]), np.array([(0, 1, 2), (0, 2, 3)]))
+    mat = bpy.data.materials.new('bake')
+    mat.use_nodes = True
+    L = mat.node_tree
+    L.nodes.clear()
+    end, emit = L.nodes.new('ShaderNodeOutputMaterial'), L.nodes.new('ShaderNodeEmission')
+    L.links.new(emit.outputs[0], end.inputs[0])
+    target.data.materials.append(mat)
+    pic = L.nodes.new('ShaderNodeTexImage')
+    L.nodes.active = pic
+    bpy.context.view_layer.objects.active = target
+    target.select_set(True)
+
+    def shoot(name, socket, samples, color):
+        im = bpy.data.images.new(name, RES, RES, float_buffer=True, is_data=True)
+        pic.image = im
+        S.cycles.samples = samples if not FAST else max(4, samples // 4)
+        L.links.new(socket, emit.inputs[0])
+        bpy.ops.object.bake(type='EMIT', use_clear=True, margin=0)
+        a = np.empty(RES * RES * 4, 'f4')
+        im.pixels.foreach_get(a)
+        return a.reshape(RES, RES, 4)[::-1, :, :3].copy()
+
+    def ao(dist):
+        n = L.nodes.new('ShaderNodeAmbientOcclusion')
+        n.inputs['Distance'].default_value = dist
+        n.samples = 8
+        n.only_local = False
+        return n.outputs['AO']
+    join = L.nodes.new('ShaderNodeCombineColor')
+    for k, d in enumerate((.12, .45, 1.8)):
+        L.links.new(ao(d), join.inputs[k])
+    shade = shoot('ao', join.outputs[0], 24, True)
+    b = L.nodes.new('ShaderNodeBevel')
+    b.samples = 8
+    b.inputs['Radius'].default_value = .035
+    half = L.nodes.new('ShaderNodeVectorMath')
+    half.operation = 'MULTIPLY_ADD'
+    half.inputs[1].default_value = (.5, .5, .5)
+    half.inputs[2].default_value = (.5, .5, .5)
+    L.links.new(b.outputs[0], half.inputs[0])
+    return shade, shoot('bevel', half.outputs[0], 16, False) * 2 - 1
+
+
+# -------------------------------------------------------------------- pack
 def delta(a):
-    # Per component and modulo the native word width. The browser reconstructs
-    # the column in place, so even the largest tank needs no temporary arrays.
-    a = np.ascontiguousarray(a)
+    a = np.ascontiguousarray(a).copy()
     a[1:] = a[1:] - a[:-1]
     return a.tobytes()
 
 
 def packet(model, arrays):
-    payload = bytearray()
-    for key in ('hull','turret','gun'):
-        p, n, uv, index = arrays[key]
-        payload.extend(delta(p))
-        payload.extend(n.tobytes())
-        payload.extend(delta(uv))
-        payload.extend(delta(index.ravel()))
-    header = json.dumps(model,separators=(',',':')).encode()
-    header += b' ' * (len(header) % 2)
-    return b'DWV1'+struct.pack('<I',len(header))+header+payload
-
-
-def area(a):
-    return np.linalg.norm(np.cross(a[:, 1]-a[:, 0], a[:, 2]-a[:, 0]), axis=1)
-
-
-def prepare(model):
-    atlas = xatlas.Atlas()
-    meshes = []
-    for key, raw in model['parts'].items():
-        p, n, c = (data(raw[k]) for k in ('p', 'n', 'c'))
-        # Weld coincident vertices, keeping hard edges and painted seams.
-        vertices = np.column_stack((p, n, c)).round(6)
-        v, order = np.unique(vertices, axis=0, return_inverse=True)
-        index = order.reshape(-1, 3).astype(np.uint32)
-        index = index[area(v[index, :3]) > 1e-10]
-        atlas.add_mesh(np.ascontiguousarray(v[:, :3]), index, np.ascontiguousarray(v[:, 3:6]))
-        meshes.append((key, v))
-    options = xatlas.PackOptions()
-    options.padding = 2
-    options.resolution = RES
-    chart = xatlas.ChartOptions()
-    chart.max_iterations = 1
-    atlas.generate(chart, options)
-    if atlas.atlas_count != 1:
-        raise ValueError('Expected a single atlas')
-    parts = {}
-    for i, (key, v) in enumerate(meshes):
-        remap, index, uv = atlas[i]
-        verts = v[remap]
-        parts[key] = (verts[:, :3], verts[:, 3:6], verts[:, 6:], uv, index)
-    return parts
-
-
-def rasterize(parts, pivots):
-    # Every source face has one material. Coverage is rasterized with padding
-    # near seams. A world-space G-buffer allows coating wear to cross UV seams.
-    xyzn = np.zeros((RES, RES, 6), np.float32)
-    tint = np.zeros((RES, RES, 3), np.float32)
-    x, y = np.meshgrid(np.arange(RES, dtype=np.float32)+.5, np.arange(RES, dtype=np.float32)+.5)
-    used = np.zeros((RES, RES), np.uint8)
-    for name, (p, n, c, uv, index) in parts.items():
-        puv = uv * RES
-        pn = np.column_stack((p + np.asarray(pivots[name], dtype='f'), n))
-        for a, b, d in index:
-            ax, ay = puv[a]
-            bx, by = puv[b] - puv[a]
-            dx, dy = puv[d] - puv[a]
-            det = bx * dy - by * dx
-            if abs(det) < 1e-7:
-                continue
-            l = max(0, int(min(ax, ax+bx, ax+dx)))
-            r = min(RES, int(max(ax, ax+bx, ax+dx))+1)
-            t = max(0, int(min(ay, ay+by, ay+dy)))
-            end = min(RES, int(max(ay, ay+by, ay+dy))+1)
-            region = np.s_[t:end, l:r]
-            i, j = x[region]-ax, y[region]-ay
-            u, v = (i*dy-j*dx)/det, (j*bx-i*by)/det
-            ok = (u >= -.0001) & (v >= -.0001) & (u+v <= 1.0001)
-            if not ok.any():
-                # Retain tiny bolts even when smaller than one atlas texel.
-                xx, yy = min(RES-1,int(ax+(bx+dx)/3)), min(RES-1,int(ay+(by+dy)/3))
-                if not used[yy,xx]:
-                    xyzn[yy,xx] = pn[a]
-                    tint[yy,xx] = c[a]
-                    used[yy,xx] = 1
-                continue
-            xyzn[region][ok] = pn[a] + u[ok,None]*(pn[b]-pn[a]) + v[ok,None]*(pn[d]-pn[a])
-            tint[region][ok] = c[a]
-            used[region][ok] = 1
-    return xyzn, tint, used
-
-
-def ambient(P, N):
-    # Sample mip levels of the occupied volume along the normal. Closely
-    # spaced plates, vents, and the running gear pick up contact shadows.
-    scale = 155
-    v = (P-P.min(axis=0))*scale+12
-    size = (v.max(axis=0)+15).astype(int)
-    occ = np.zeros(tuple(size), np.float32)
-    occ[tuple(v.astype(int).T)] = 1
-    ao = np.zeros(len(P), np.float32)
-    for r, strength in [(2, .44), (5, .42), (10, .35)]:
-        blur = occ
-        for axis in range(3):
-            a = np.moveaxis(blur,axis,0)
-            prefix = np.cumsum(np.pad(a,((r+1,r),(0,0),(0,0))),axis=0)
-            blur = np.moveaxis((prefix[2*r+1:]-prefix[:-2*r-1])/(2*r+1),0,axis)
-        sample = (v+N*(r+.7)).astype(int)
-        ao += strength * np.clip(blur[tuple(sample.T)]*(r*1.55),0,1)
-    return np.clip(1.01-ao, .52, 1)
-
-
-def paint(model, parts, name):
-    xyzn, col, used = rasterize(parts, model['pivots'])
-    valid = used.astype(bool)
-    V = xyzn[valid]
-    P, N = V[:,:3], V[:,3:]
-    N /= np.maximum(.001, np.linalg.norm(N,axis=1)[:,None])
-    srgb = np.clip(1.055*col[valid]**(1/2.4)-.055,0,1)
-    x, y, z = P.T
-    r, g, b = srgb.T
-    rng = np.random.default_rng(zlib.crc32(name.encode()))
-    dirt = np.sin(x*31+np.cos(z*52))*np.sin(z*22-y*15)+np.cos(x*82+z*30)*.55
-    grit = rng.standard_normal(len(x)).astype(np.float32)
-    coat = (r > .37) & (r > g*1.04) & (g > b*1.15)
-    lamp = (b>r*1.23) & (b>.67)
-    metal = (np.max(srgb,axis=1)-np.min(srgb,axis=1)<.13) & (r>.19)
-    ao = ambient(P, N)
-    # Faded desert yellow on armour, lighter dusty residue on the running gear.
-    dry = np.array([.81,.758,.617])
-    # Mute orange pigments in the modelling palette to match the pale
-    # ochre of the original main tank under neutral and warm table lights.
-    srgb[coat] = srgb[coat]*.32 + dry*.68
-    srgb[coat] *= [.946,1.005,1.055]
-    rubber = (r<.32) & (g<.32) & (b<.32)
-    dust = (.12+.22*np.clip(1-y*4,0,1)) * rubber
-    srgb += (dry-srgb) * dust[:,None]
-    edge = cv2.distanceTransform(used,cv2.DIST_L2,5)[valid]
-    rim = np.clip((3.7-edge)/2.6,0,1)
-    # Scribed outlines, fasteners and chipped paint on the edges of panels.
-    grooves = np.zeros((RES,RES),np.uint8)
-    count, regions, stats, _ = cv2.connectedComponentsWithStats(used)
-    for j in range(1,count):
-        u,v,w,h,area = stats[j]
-        if min(w,h)<17 or area<550 or area/(w*h)<.76:
-            continue
-        k = 3 if min(w,h)<40 else 5
-        srt = min(w,h)
-        t = int(rng.integers(93,157))
-        cv2.rectangle(grooves,(u+k,v+k),(u+w-k-1,v+h-k-1),t,1)
-        for ox in [u+k+2,u+w-k-3]:
-            for oy in [v+k+2,v+h-k-3]:
-                cv2.circle(grooves,(ox,oy),1,149,1)
-        if srt>=42 and (w>78 or h>78):
-            if w>h:
-                cv2.line(grooves,(u+w//3,v+k),(u+w//3,v+h-k-1),t,1)
-            else:
-                cv2.line(grooves,(u+k,v+h//3),(u+w-k-1,v+h//3),t,1)
-        if srt>38 and rng.random()<.43:
-            for i in range(5):
-                a = v+9+i*3
-                cv2.line(grooves,(u+10,a),(u+min(w//2,32),a),115,1)
-    groove = grooves[valid]/255 * coat
-    # Dull, hairline scratches. Seeded per vehicle and confined to painted parts.
-    scars = np.zeros_like(used)
-    for i in range(1770):
-        u,v = rng.integers(RES,size=2)
-        cv2.line(scars,(u,v),(u+int(rng.integers(-14,15)),v+int(rng.integers(-7,8))),int(rng.integers(50,152)),1,cv2.LINE_AA)
-    scratches = scars[valid]/255 * coat
-    # Mottling and dust collect near seams, leaving broad painted areas
-    # relatively clear. Low-frequency wear survives mip filtering.
-    patches = cv2.resize(rng.standard_normal((116,116)).astype(np.float32),
-                         (RES,RES),interpolation=cv2.INTER_CUBIC)[valid]
-    chips = np.clip((patches+dirt*.5+grit*.22+.73*rim-1.54)*1.5,0,1)*coat
-    fade = (1.045 + .031*dirt + .021*grit + patches*.018 - groove*.82 - scratches*.78) * (.16+.84*ao) * (.92+.08*np.clip(y*5,0,1))
-    base = srgb * fade[:,None]
-    base += (.056*rim*coat)[:,None]
-    # Small exposed edges and travel dust near the tracks.
-    wear = np.clip(chips*.72 + (grit + dirt*.4 + rim*1.14 - 1.74)*.45,0,1) * coat
-    base = base + wear[:,None]*(np.array([.44,.437,.411])-base)
-    base[lamp] = (.18,.25,.26)
-    m = np.zeros_like(srgb)
-    m[:,0] = lamp*.45
-    m[:,1] = np.where(metal,.52,np.where(coat,.66,.85)) + grit*.019 + dirt*.024 + patches*.038 - scratches*.28
-    m[:,2] = np.where(metal,.79,np.where(coat,.36,.12)) + wear*.49
-    # Tangent-space normal and roughness. Do not bake sunlight into the atlas.
-    relief = np.zeros((RES,RES), np.float32)
-    relief[valid] = grit*.016 + dirt*.02 + patches*.032 - wear*.20 - groove*.8 - scratches*.29 + np.clip(edge/3.2,0,1)*.49
-    dx = cv2.Sobel(relief,cv2.CV_32F,1,0)[valid]*.43
-    dy = cv2.Sobel(relief,cv2.CV_32F,0,1)[valid]*.43
-    normal = np.column_stack((.5-dx,.5-dy,1-dx*dx-dy*dy))
-    # Nearest island dilation reduces edge bleed in the mip chain.
-    dist, labels = cv2.distanceTransformWithLabels(1-used,cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL)
-    for suffix, values, clear, quality in [('a',base,[124,110,80],89),
-                                             ('m',m,[0,173,82],77),
-                                             ('n',normal,[128,128,255],77)]:
-        tex = np.rint(np.clip(values,0,1)*255).astype(np.uint8)[labels-1]
-        tex[dist>5] = clear
-        if suffix!='a':
-            tex = cv2.resize(tex,(512,512),interpolation=cv2.INTER_AREA)
-        Image.fromarray(tex).save(DEST/(name+'_'+suffix+'.webp'),quality=quality,method=5)
+    data = bytearray()
+    for p, n, uv, index in arrays:
+        data += delta(p) + n.tobytes() + delta(uv) + delta(index.ravel())
+        # the reader walks the parts in the order of the header
+    head = json.dumps(model, separators=(',', ':')).encode()
+    head += b' ' * (len(head) % 2)
+    return b'DWV1' + struct.pack('<I', len(head)) + head + data
 
 
 def bake(name):
-    model = json.loads(subprocess.check_output(['node',str(HERE/'geometry.mjs'),name],text=True))
-    parts = prepare(model)
-    paint(model,parts,name)
-    result = {'pivots':model['pivots'],'meta':{'armory':True,'muzzle':model['muzzle']},
-              'emissive':True,'parts':{}}
-    bounds=[]
-    arrays={}
-    for key,(p,n,c,uv,index) in parts.items():
+    t0 = time.time()
+    V = livery.vehicle(name)
+    comps, small = swatches(cull(assemble(V), V.opt.get('air')))
+    tpu = unwrap(comps)
+    for c in small:
+        s = next(q for q in comps if q.get('swatch') == c['mat'])
+        seen, tri = np.unique(c['tri'], return_inverse=True)
+        c.update(rp=c['p'][seen], rn=c['n'][seen], rtri=tri.reshape(-1, 3), ruv=np.tile(s['ruv'].mean(0), (len(seen), 1)))
+    t1 = time.time()
+    # one table of all unique triangles, at the place of the reference copy
+    tables = {k: [] for k in ('uv', 'p', 'n', 'comp', 'poly', 'flip')}
+    for i, c in enumerate(comps):
+        m = c['places'][c['ref']]
+        t = c['rtri']
+        tables['uv'].append(c['ruv'][t])
+        tables['p'].append((c['rp'] @ m[:3, :3].T + m[:3, 3])[t])
+        tables['n'].append((c['rn'] @ m[:3, :3].T)[t])
+        tables['comp'].append(np.full(len(t), i))
+        tables['poly'].append(c['poly'])
+    G = {k: np.concatenate(v) for k, v in tables.items() if v}
+    G['ids'], G['bary'] = raster(G['uv'], RES * SUPER)
+    shade, bevel = cycles(comps, small, not V.opt.get('air'))
+    t2 = time.time()
+    livery.paint(V, comps, G, shade, bevel, tpu * V.scale, DEST, RES, SUPER)
+    # the mesh: every copy of every component
+    parts, bounds = {}, []
+    comps = [c for c in comps if c['part']] + small
+    order = [k for k in ('hull', 'turret', 'gun') if any(c['part'] == k for c in comps)]
+    order += sorted({c['part'] for c in comps} - set(order))
+    for k in order:
+        P, N, U, T, o = [], [], [], [], 0
+        for c in comps:
+            if c['part'] != k:
+                continue
+            first = np.unique(c['rtri'], return_index=True)
+            seq = first[0][np.argsort(first[1])]
+            back = np.empty(len(c['rp']), int)
+            back[seq] = np.arange(len(seq))
+            for m in c['places']:
+                P.append((c['rp'][seq] @ m[:3, :3].T + m[:3, 3] - V.pivots[k]) * V.scale)
+                N.append(c['rn'][seq] @ m[:3, :3].T)
+                U.append(c['ruv'][seq])
+                t = back[c['rtri']]
+                T.append((t[:, ::-1] if np.linalg.det(m[:3, :3]) < 0 else t) + o)
+                o += len(seq)
+        parts[k] = [np.concatenate(a) for a in (P, N, U, T)]
+        bounds.append(parts[k][0] + V.pivots[k] * V.scale)
+    model = {'pivots': {k: (V.pivots[k] * V.scale).round(5).tolist() for k in order}, 'meta': {'armory': True}, 'emissive': True, 'parts': {}}
+    if V.muzzle is not None:
+        model['meta']['muzzle'] = (np.asarray(V.muzzle) * V.scale).round(5).tolist()
+    arrays = []
+    for k, (p, n, uv, tri) in parts.items():
+        if len(p) > 65535:
+            raise ValueError(name + ' ' + k + ' has too many points: ' + str(len(p)))
         ext = float(np.abs(p).max())
-        normal = np.column_stack((n,np.zeros(len(n))))
-        if len(p)>65535:
-            raise ValueError(name+' needs a smaller part for 16-bit indices')
-        bounds.append(p+model['pivots'][key])
-        result['parts'][key] = dict(ext=ext,n=len(p),tris=len(index))
-        arrays[key] = (np.rint(p/ext*32767).astype('<i2'),
-                       np.rint(normal*127).astype('i1'),
-                       np.rint(np.clip(uv,0,1)*65535).astype('<u2'),
-                       index.astype('<u2'))
-    result['size'] = np.ptp(np.concatenate(bounds), axis=0).round(5).tolist()
-    raw = packet(result,arrays)
-    packed = gzip.compress(raw,compresslevel=9,mtime=0)
-    (DEST/(name+'.bin')).write_bytes(packed)
-    sizes=[len(packed)]+[(DEST/(name+'_'+c+'.webp')).stat().st_size for c in 'anm']
-    print(name, sum(len(p[-1]) for p in parts.values()),'triangles',sizes,'=',round(sum(sizes)/1024),'KiB',flush=True)
+        n = n / np.linalg.norm(n, axis=1)[:, None]
+        model['parts'][k] = dict(ext=ext, n=len(p), tris=len(tri))
+        arrays.append((np.rint(p / ext * 32767).astype('<i2'), np.rint(np.column_stack((n, np.zeros(len(n)))) * 127).astype('i1'),
+                       np.rint(np.clip(uv, 0, 1) * 65535).astype('<u2'), tri.astype('<u2')))
+    model['size'] = np.ptp(np.concatenate(bounds), axis=0).round(5).tolist()
+    packed = gzip.compress(packet(model, arrays), compresslevel=9, mtime=0)
+    DEST.mkdir(parents=True, exist_ok=True)
+    (DEST / (name + '.bin')).write_bytes(packed)
+    sizes = [len(packed)] + [(DEST / f'{name}_{c}.webp').stat().st_size for c in 'anm']
+    tri = {k: q['tris'] for k, q in model['parts'].items()}
+    print(name, sum(tri.values()), 'triangles', tri, sum(q['n'] for q in model['parts'].values()), 'points', [round(s / 1024) for s in sizes], '=', round(sum(sizes) / 1024), 'KiB',
+          'size', model['size'], 'pivots', model['pivots'], 'muzzle', model['meta'].get('muzzle'), f'tpu {tpu * RES / RES:.0f}/m',
+          f'{t1 - t0:.0f}+{t2 - t1:.0f}+{time.time() - t2:.0f}s', flush=True)
 
 
 if __name__ == '__main__':

@@ -143,8 +143,14 @@ console.log('局部指挥，车辆移动、打断移动、步兵班命令、指�
   assert(fought&&v.order?.adv,'halts and fires on the advance');
   for(let i=0;i<900&&v.order;i++){foe.x=-15;foe.z=7;G.step(1/60);}
   assert(Math.hypot(v.x-6.5,v.z+3)<1.6,'then goes on');
+  // and both are given back to themselves
+  assert(!G.command(0,['f',together([foe.id])]),'as you see fit ignores the enemy');
+  assert(G.command(0,['f',together([u.id,...q.men.map(m=>m.id)])]));
+  assert.equal(u.order,null);assert(!q.order?.stay,'squad is free again');
+  set(u,-4,0);set(foe,14,0);foe.hp=foe.max;const w0=[u.x,u.z];for(let i=0;i<900;i++)G.step(1/60);
+  assert(Math.hypot(u.x-w0[0],u.z-w0[1])>1,'a vehicle left to itself looks for the enemy');
 }
-console.log('坚守与推进，车辆和步兵班通过');
+console.log('坚守、推进与自主，车辆和步兵班通过');
 
 // What the land is worth: undergrowth hides, a shot gives away, height reaches farther and hits harder.
 {
@@ -168,11 +174,11 @@ for(const k of keys){
 }
 // Fixed-range firing lane. Hold the target still, with no interceptors and
 // no return fire. A volley must come from the designated unit and do damage.
-for(const type of keys){
+for(const type of keys){if(TYPES[type].gun.kind==='none')continue;
   const shots=[];
   const sim=new SquadBattle(flatField(),{seed:222,human:2,men:[0,0],army:[[type],['heavy']],strikes:0,
     emit:(kind,e)=>{
-      if(e.u?.team===0 && ['fire','round','launch'].includes(kind))shots.push([kind,e.u.tgt?.id,e.k]);
+      if(e.u?.team===0 && ['fire','round','launch','beam'].includes(kind))shots.push([kind,e.u.tgt?.id,e.k]);
     }});
   const [unit,target]=sim.veh,{range,gun}=unit.T,distance=(range[0]+range[1])/2;
   for(const u of sim.veh){
@@ -184,7 +190,7 @@ for(const type of keys){
     sim.step(1/60);target.x=distance/2;target.z=0;target.v=0;
     assert(sim.shots.every(p=>[p.x,p.y,p.z,p.vx,p.vy,p.vz].every(Number.isFinite)),type+' projectile');
   }
-  const expected={lob:'fire',shell:'fire',round:'round',rocket:'launch',missile:'launch'}[gun.kind];
+  const expected={lob:'fire',shell:'fire',round:'round',rocket:'launch',missile:'launch',beam:'beam'}[gun.kind];
   const volley=shots.slice(0,gun.n||1);
   assert.equal(volley.length,gun.n||1,type+' volley length');
   assert(volley.every(([event,id,k],i)=>event===expected && id===target.id && (gun.n?i===k:true)),type+' port order');

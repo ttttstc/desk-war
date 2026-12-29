@@ -1,27 +1,21 @@
-# 车辆微缩模型
+# 中国装备
 
-这三辆车是根据公开照片观察轮廓、原创绘制的游戏模型，并非测绘模型。尺寸为了游戏辨识经过压缩；涂装和细节是艺术化演绎。没有使用第三方游戏素材或复制照片像素。
+六款均为原创程序化模型，没有使用第三方素材。制作流程、文件格式和预算见 [world-models.md](world-models.md)。
 
-## 外观参考
+| id | 装备 | 桌面单位/米 | 辨识点 |
+| --- | --- | ---: | --- |
+| `ztz99a` | 99A 主战坦克 | 0.129 | 楔形炮塔前装甲、尾部格栅储物架、六对负重轮、前上装甲反应块 |
+| `phl191` | 191 箱式火箭炮 | 0.112 | 四轴卡车、两个四联发射箱、驻车支腿 |
+| `zbl08` | 08 轮式步战车 | 0.122 | 船形八轮车体、尖长车首、炮塔两侧导弹 |
+| `pgz09` | 09 式双管自行高炮 | 0.143 | 炮塔两侧机炮、车尾搜索雷达、前部跟踪雷达 |
+| `ztz100` | 100 式主战坦克 | 0.139 | 低矮无人炮塔、炮塔四角雷达面板、两组四联拦截弹、全高侧裙 |
+| `gj11` | 攻击-11 无人机 | 0.088 | 无尾飞翼、机背进气口、扁平尾喷口、双弹舱 |
 
-- ZTZ-99A：[中国人民革命军事博物馆展车正面](https://commons.wikimedia.org/wiki/File:ZTZ-99A_tank_front_20170902.jpg) 和 [右前侧](https://commons.wikimedia.org/wiki/File:ZTZ-99A_tank_front_right_20170902.jpg)，照片作者 Tyg728，CC BY-SA 4.0。观察履带、楔形炮塔和车顶设备。
-- PHL-191：[ODIN PHL-16 / PCL-191 图片及外形](https://odin.t2com.army.mil/WEG/Asset/cb59b4d627a67c7761e0af430d7daa6c)，观察四轴驾驶室底盘和箱式发射模块；不同资料存在命名差异。
-- ZBL-08：[澳大利亚陆军 Red Book，ZBL-08 图片](https://date.army.gov.au/sites/default/files/2026-01/FORCOMD%20REDBOOK%20COMP_21.pdf#page=68)，观察八轮车体、低矮炮塔和炮管。
+地面装备使用四色数码迷彩，攻击-11 为低反差灰色。编号为虚构。
 
-## 接口
+## 新增两款的资料
 
-`chinaModel(id, team)` 接受下列车辆 ID 和 0（蓝）或 1（红）。返回未挂接的 `body`、`turret`、`gun`，按 `body.add(turret); turret.add(gun)` 连接；位置已预置。`muzzle` 是相对 gun 的 `THREE.Vector3`。+X 为车头，Y 向上。几何与材质跨实例共享，请勿在单个实例销毁时 dispose。
+- 100 式：[维基百科](https://en.wikipedia.org/wiki/Type_100_tank)、[中国日报](https://www.chinadaily.com.cn/a/202509/03/WS68b7a20aa3108622abc9e9b0.html)、[Army Recognition](https://www.armyrecognition.com/archives/archives-defense-exhibitions/2026-archives-news-defense-exhibitions/airshow-china-zhuhai-2026/china-set-to-unveil-hybrid-ztz-100-main-battle-tank-with-unmanned-turret-at-airshow-china-2026)。无人炮塔、炮塔四角的相控阵雷达和两组四联拦截弹有文字依据；负重轮数量和侧裙分块没有查到依据，属于推测。
+- 攻击-11：[维基百科](https://en.wikipedia.org/wiki/Hongdu_GJ-11)。各来源给出的翼展约 14 米，长度在 10 至 12.2 米之间；机背进气口和双弹舱有依据，后缘平面形状属于推测。
 
-| 车辆 | turret 相对 body | gun 相对 turret | muzzle 相对 gun |
-| --- | --- | --- | --- |
-| ZTZ-99A | (-0.03, 0.255, 0) | (0.19, 0.065, 0) | (0.52, 0, 0) |
-| PHL-191 | (-0.11, 0.245, 0) | (-0.39, 0.045, 0) | (0.535, 0.055, 0) |
-| ZBL-08 | (-0.07, 0.29, 0) | (0.16, 0.05, 0) | (0.413, 0, 0) |
-| PGZ-09 (`pgz09`) | (-0.035, 0.255, 0) | (0.16, 0.06, 0) | (0.423, 0, 0.07) |
-| M2A3 (`bradley`) | (-0.09, 0.275, 0) | (0.17, 0.06, 0) | (0.39, 0, 0) |
-| M142 (`himars`) | (-0.1, 0.24, 0) | (-0.33, 0.05, 0) | (0.55, 0.06, 0) |
-| Pantsir-S1 (`pantsir`) | (-0.13, 0.24, 0) | (0.05, 0.14, 0) | (0.45, -0.03, 0.135) |
-
-当前源模型统一沙黄色车体，并保留金属、玻璃、轮胎和阵营识别灯的颜色；发射箱整体随 gun 俯仰。几何数据按活动部件分组，可供后续离线处理。
-
-新增四车按公开外观常识进行美术化简化：PGZ-09 为双管履带防空车辆，M2A3 为履带步战车与侧置箱体，M142 为三轴底盘和单箱体，Pantsir-S1 为四轴底盘、中央雷达及两侧组件。新增四车尚未逐一对照具体照片，不应视为精确复原。双管或多组件车型返回其中一个炮口位置，其他炮口未单独暴露。
+资料通过搜索结果的摘要查阅，没有取得可对照的照片。模型用于游戏辨认，不是精确复原。

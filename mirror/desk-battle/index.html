@@ -59948,7 +59948,7 @@ window.roundUI=function($){
   for(const id of ['sheet','homeBtn','begin'])show(id,true);
   show('restart',pause);show('guide',pause);show('plan',!(pause||end));
   show('rules',!round);show('recap',round||end);
-  show('quality',false);show('drawer',false);
+  show('quality',false);
   const next=match.number+Number(round);
   let title='第 '+next+' 回合',brief='回合规则';
   if(pause){
@@ -60646,7 +60646,7 @@ async function ready(){
  $('startup').hidden=true;command=window.orderMode;menu('brief');
  requestAnimationFrame(loop)
 }
-ready().catch(e=>{window.onerror(String(e),'',0)});
+ready().catch(e=>{console.error(e);window.onerror(String(e),'',0)});
 return {w,project,ground,clock,slow:()=>focusing,rate:()=>rate,get match(){return match},state:()=>({state,rate:hold?0:rate,frame,zoom,hold,command,armed,selected:[...selected],sound,level,focusing,energy}),camera,overlay}
 })();
 

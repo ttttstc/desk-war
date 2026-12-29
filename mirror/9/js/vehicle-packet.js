@@ -12,8 +12,7 @@ export function unpackVehicle(data) {
     if (stride) for (let i=stride;i<count;i++) column[i]+=column[i-stride];
     return column;
   }
-  for (const key of ['hull','turret','gun']) {
-    const p=model.parts[key];
+  for (const p of Object.values(model.parts)) {
     p.p=take(Int16Array,p.n*3,3);
     p.nr=take(Int8Array,p.n*4,0);
     p.uv=take(Uint16Array,p.n*2,2);
