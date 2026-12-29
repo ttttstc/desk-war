@@ -4,6 +4,7 @@
 //                const ar = await createAR({ canvas, gl, base, motion, onStatus });  ar.onFrame = (f) => {...};  await ar.start();
 // World: right-handed, y up, the table is y = 0 from the moment ar.table.found is true. The unit is close to a metre, not a metre: ar.unitsPerMetre is the estimate.
 import { ArError, V, LightMeter, coverCrop, projectionFor, uvFor, rayToTable, quatMul, quatRotate, quatConj, quatFromTo, mat4FromPose } from './arcommon.js';
+import { LiveCover } from './live-cover.js';
 import { Lock, picture, poseOf, quatOf, compose, invert, expR, logR, twist } from './lock.js';
 
 export const ENGINE = new URL('../vendor/xr.js', import.meta.url).href;
@@ -104,7 +105,7 @@ export async function createAR({ canvas, gl = null, base = './', motion = null, 
   let hold = null; const part = (T, k) => { const l = logR(T.R); return { R: expR(l[0] * k, l[1] * k, l[2] * k), p: [T.p[0] * k, T.p[1] * k, T.p[2] * k] }; }, guess = (r) => poseOf(toWorld(r.p), quatMul(lockQ, r.q));
   function holdTo(map, S, key) {
     const m = S.toWorld, c = S.cell, bare = S.stats?.flat ? null : (x, z) => { const a = x - m[12], b = z - m[14], i = Math.round((m[0] * a + m[2] * b - S.origin[0]) / c), j = Math.round((m[8] * a + m[10] * b - S.origin[1]) / c); for (const [e, g] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const u = i + e, v = j + g; if (u < 0 || v < 0 || u >= S.nx || v >= S.nz || !S.mask[v * S.nx + u] || S.height[v * S.nx + u] > 0) return false; } return true; };
-    const v = map.views[map.views.length - 1]; hold = { lock: new Lock(map, { unit: upm, ground: bare }), X: compose(poseOf(v.p, v.q), invert(guess(key))), off: [0, 0, 0], tall: map.pictures[0].h >= map.pictures[0].w, queue: [], placed: new Map(), now: null, past: [], miss: 0, ease: null, ms: [], n: 0, lost: 0 };
+    const v = map.views[map.views.length - 1]; hold = { reference: map, lock: new Lock(map, { unit: upm, ground: bare }), X: compose(poseOf(v.p, v.q), invert(guess(key))), off: [0, 0, 0], tall: map.pictures[0].h >= map.pictures[0].w, queue: [], placed: new Map(), now: null, past: [], miss: 0, ease: null, ms: [], n: 0, lost: 0 };
   }
   function letGo(keep = true) {
     const h = hold; if (!h) return; hold = null; h.help?.then?.((q) => q?.close()); f.shot = null; for (const q of h.queue) if (q.job) done(q.job, false);
@@ -131,6 +132,10 @@ export async function createAR({ canvas, gl = null, base = './', motion = null, 
     if (!q.pic) { const old = h.spare; h.spare = null; q.pic = picture(done(q.job, true, old?.L[0].g || null), q.job.w * 4, q.l, [L.K[0], L.K[0], q.w / 2, q.l / 2], old); q.job = null; }
     const same = (q.l >= q.w) === h.tall, a = h.past[0], b = h.past[h.past.length - 1], tw = same && a && b.t - a.t > 20 && b.t - a.t < 250 ? twist(a.C, b.C, (b.t - a.t) / 1000) : null; let r = L.track(q.pic, go, tw);
     if (!r && early) { L.miss = miss; h.early = (h.early || 0) + 1; if (q.own) { h.spare = q.pic; q.pic = null; } return failed(); } if (!r && b && q.t - b.t < 300) r = L.track(q.pic, b.C, tw);      // the engine itself may have jumped
+    if (r && h.cover) {
+      try { h.cover.observe(q.pic,r,q.t,h.sendCover); }
+      catch (error) { h.cover = null; console.warn('实物变化识别已暂停',error.message); }
+    }
     h.spare = q.pic.kept ? null : q.pic; q.pic = null; h.on = r?.on || 0; h.px = r?.px || 0; h.n++; if (r) { if (h.now && h.miss > 1) h.back = q.E ? compose(h.X, q.E) : h.now.C; q.C = r.C; if (q.E) h.X = compose(r.C, invert(q.E)); h.miss = 0; if (!(q.t <= b?.t)) h.past.push({ C: r.C, t: q.t }); if (h.past.length > 3) h.past.shift(); } else { h.miss++; h.lost++; if (h.miss > 3) h.past.length = 0; q.gone = true; }
     if (L.grew) { L.grew = false; mend(h); } return r && r.C;
   }
@@ -280,6 +285,12 @@ export async function createAR({ canvas, gl = null, base = './', motion = null, 
   const listen = (t, k, fn) => { t.addEventListener(k, fn); off.push(() => t.removeEventListener(k, fn)); };
 
   const api = {
+    watchCover(surface,tank,send) {
+      if (!hold || surface.stats?.flat) return false;
+      hold.cover = new LiveCover(surface,tank,hold.reference);
+      hold.sendCover = send;
+      return true;
+    },
     kind: '8thwall', gl, canvas, onFrame: () => {}, hint: 'look-down', table: { found: false, point: [0, 0, 0], normal: [0, 1, 0] },
     get frame() { return last; }, get unitsPerMetre() { return upm; }, get video() { return video; }, get raw() { return raw; }, get held() { return hold && { stat: hold.lock.stat, on: hold.on, px: hold.px, miss: hold.miss, lost: hold.lost, late: hold.late || 0, early: hold.early || 0, passed: hold.passed || 0, none: hold.none || 0, n: hold.n, ms: median(hold.ms.length ? hold.ms : [0]), views: hold.lock.views.length, points: hold.lock.points.length, mended: hold.mended || 0, lens: hold.lock.K[0] / hold.lock.f0 }; },
     async start() {

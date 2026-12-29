@@ -18,30 +18,47 @@ node tools/serve.mjs            # 默认 8787；也可 node tools/serve.mjs 9000
 
 打开 <http://localhost:8787/> 选择玩法。手机端横屏游玩，竖屏时提示旋转。部分浏览器会拒绝全屏或锁定方向，此时请手动横屏。
 
-### 两种玩法共用战场
+### 战场
 
-- 先建地图时，从大厅点「导入照片或视频」，检查掩体轮廓、高度和路径，保存后在「我的战场」选择军团对战或小队对战。
-- 先选玩法时，从对应菜单进入「我的战场」，选取已有地图或新建。军团自定义地图用于本地对战，原有虚拟地图、相机扫描与联机入口保留。
-- 「我的战场」用 IndexedDB 在当前浏览器保存一张画面和可编辑的地图数据，不保存整段视频。不同设备、端口或主机名（包括 localhost 和 127.0.0.1）之间不共享数据，清除站点数据会删除地图。
-- 军团模式把相同的掩体轮廓和高度转换为地形网格，用于绕行、视线和弹道检测。网格边缘有采样误差，高度来自估算，可在共用编辑器中校正。
+大厅只有两种玩法和「管理战场」。所有战场集中在 `maps.html`，分三类：
+
+- **我的桌面**：导入照片或视频，检查掩体轮廓、高度和路径后保存，两种玩法都能用。手机上还可以用相机扫描真实桌面。
+- **历史战役**：16 场二战陆战，地图全部由代码绘制，见下文。
+- **预设桌面**：11 张立体桌面，其中 5 张是国内日常的办公桌、出租屋、家常厨房、维修台和快递角，6 张是原有场景。小队对战另有一张实拍木桌。
+
+「我的桌面」用 IndexedDB 在当前浏览器保存一张画面和可编辑的地图数据，不保存整段视频。不同设备、端口或主机名（包括 localhost 和 127.0.0.1）之间不共享数据，清除站点数据会删除地图。军团模式把同一份掩体轮廓和高度转换为地形网格，用于绕行、视线和弹道检测。网格边缘有采样误差，高度来自估算，可在编辑器中校正。
+
+### 历史战役
+
+大型战役使用更大的战场，不按统一比例尺，优先突出地形特点。地形会影响战斗：高地增加射程和伤害；树林和草丛里不开火就不容易被发现；战壕保护步兵；碉堡是坚固掩体；河流只能从桥梁或浅滩通过。两种玩法都能选用。
+
+### 局部指挥
+
+- 在军团虚拟桌面上，双指平移、捏合缩放或扭转视角。鼠标右键拖动旋转，中键拖动平移，滚轮缩放。
+
+军团对战中可以点选、框选或用底部兵种栏选择部分单位：
+
+- 右键（或点按）地面移动，点敌人集火，也可以攻击移动、坚守和恢复自主作战。
+- `Ctrl+数字` 编组，按数字键选中该组。
+- 联机时命令按同一套确定性模拟同步。
 
 ### 军团对战
 
 选择「自选部队」或「快速开局」，再点「开始游戏」。触屏设备选择「不用相机，直接玩」即可进入虚拟战场。
 
-首页和战斗暂停菜单可以打开「兵种与技能」，编队页点「图鉴」也能查看 24 种单位、4 种技能及晋升规则。鼠标悬停在编队卡片上可查看单项说明。图鉴不会消耗点数。双人对战中打开暂停菜单不会暂停对局。
+兵种图鉴可以从军团首页、编队页和暂停菜单打开。编队页可以按国家筛选，中、美、俄、英、法、德共有 26 款专属装备。双人对战中打开暂停菜单不会暂停对局。
 
 ### 小队对战（六国小队）
 
-选择「导入图片或视频」，也可以将文件拖入页面。手机可选择相册文件或用「拍摄桌面」录制视频。建议横向俯拍，桌面两端留出出生区域。选择「路径」检查连通性，按需调整灵敏度、轮廓和高度，再点「部署」或「开战」。选择双方国家和小队加成后进入战斗。
+在「更换战场」里选择「导入照片或视频」，也可以将文件拖入编辑页。建议横向俯拍，桌面两端留出出生区域。选择「路径」检查连通性，按需调整灵敏度、轮廓和高度，再点「部署」或「开战」。选择双方国家和小队加成后进入战斗。
 
 照片解码为单帧，视频按原算法抽取 5 至 10 帧，交给同一个 DeskVision 分析器识别掩体并检查路线。立体高度是估计值，可以手动修正。原始素材由浏览器本地处理，成功部署后会尝试将单帧和地图保存在当前标签页的会话存储中。军团对战保留原有相机扫描和虚拟地图。
 
-界面、战场文字和加载转场共用本地思源宋体子集（Desk Song），字重范围 250 至 900。自定义名称和新增文案中的未收录字符使用系统宋体或衬线字体。减少动态效果设置会关闭雷达与扫场动画。
+界面使用得意黑、思源黑体和 Barlow Condensed 的本地子集（`mirror/fonts/`，SIL OFL 1.1）。新增界面文字后需重新运行 `tools/build-fonts.py`，未收录的字使用系统黑体。
 
 ### 验收
 
-运行 `node tools/verify.mjs` 校验文件。已安装 Playwright 和 Chromium 时，在服务运行期间执行 `node tools/check-modes.cjs`，可复验两个入口、图片和视频生成障碍物、跨玩法地图读取、军团地形采样与阻挡、部署、实战及扫描恢复。军团测试使用项目已有的 TW_TEST 跳过首页演示。真机摄像头需要另行验收。
+运行 `node tools/verify.mjs` 校验文件，并运行 `node tools/check-armory.mjs` 与 `node tools/check-tactics.mjs` 校验六国装备解码和战术/战役/动态掩体回归。已安装 Playwright 和 Chromium 时，在服务运行期间执行 `node tools/check-modes.cjs`（可加端口和 `image`、`video`、`tables` 分段运行），可复验两个入口、图片和视频生成障碍物、跨玩法地图读取、军团地形采样与阻挡、部署、实战及扫描恢复。军团测试使用项目已有的 TW_TEST 跳过首页演示。真机摄像头需要另行验收。
 
 
 - 必须经 HTTP 提供；直接双击 `mirror/index.html`（`file://`）不行（ES Module + `fetch` 受浏览器限制）。
@@ -52,46 +69,60 @@ node tools/serve.mjs            # 默认 8787；也可 node tools/serve.mjs 9000
 
 ```
 mirror/            离线站点根（也可整个拿去做静态托管）
-  index.html       双玩法首页
-  maps.html        本机战场库
-  desk-song.woff2  思源宋体简体中文可变字体子集，授权见 desk-song-LICENSE.txt
+  index.html       大厅
+  maps.html        战场：我的桌面、历史战役、预设桌面
+  campaigns.html   旧地址，跳转到历史战役
+  scenes/          各页背景图，由 tools/places/poster.py 渲染
+  fonts/           界面字体子集
   desk.js/desk.css 共用存储、横屏提示和界面样式
+  army.css         军团对战样式
   army.html        军团对战，含本地 importmap 和图鉴布局
   desk-battle/     六国小队，含内联游戏、图像识别、地图编辑和分享图
-  9/js/            39 个 ES 模块，含自定义地形转换 photo-field.js
-  9/models/        21 个模型 = 20 个载具/飞机 + soldier（每个 <name>.json + _a/_n/_m.webp 三张 PBR 贴图）
-  9/tables/        6 张虚拟桌面（table/store/kitchen/shelves/kids/workshop），每张 9 个文件（table.json、shape.bin、near/near-s/gloss/metal/far/env/grain.webp）
+  9/js/            51 个 ES 模块，含历史战役、局部指挥、实景动态掩体与装备解码模块
+  9/models/        22 个原有/派生模型（含由 hornet 缩放派生的 fpv）+ 26 款六国专属装备 .bin 及 PBR 贴图
+  9/tables/        6 张原有桌面（table/store/kitchen/shelves/kids/workshop），每张 9 个文件（table.json、shape.bin、near/near-s/gloss/metal/far/env/grain.webp）
+                   5 张新桌面（office/dorm/cook/repair/parcels），每张 6 个文件，房间沿用原有桌面，桌上物件换新
   9/fx/            fx.json + 16 张序列帧/运动矢量贴图
   9/snd/           21 个音效 mp3
   9/lib/           深度模型 depth.json + depth-0.bin + depth-1.bin（30.7 MB）
-  9/ui/            logo.webp、fight.mp4、fight.webp、tables.webp、units.webp
+  9/ui/            logo.webp、fight.mp4、fight.webp、tables.webp、units.webp 、fields/ 下 11 张桌面预览及 armory/ 下 26 张装备缩略图
   9/vendor/        three.module.min.js + three.core.min.js（three@0.183.0 原样）
                    xr.js + xr-slam.js（@8thwall/engine-binary@1.0.0 原样；xr.js 运行时会 import 同目录的 xr-slam.js）
+docs/              六国装备外观参考与挂接说明
 original/          原始入口和修改前的脚本备份
 original/table-war2/   六国小队源文件、启动脚本、原说明和存档压缩包
-manifest.json      235 个文件：path / url / bytes / sha256；被改文件带 patched、originalSha256
+manifest.json      349 个文件：path / bytes / sha256；被改文件带 patched/originalSha256，派生文件带 derived/derivedFrom，新增本地文件带 local
 tools/mirror.mjs   下载器（增量、幂等；资源清单从代码与清单自动推导）
+tools/derive-fpv.mjs  补齐源站缺失的 4 个 FPV 资源：从 hornet 派生 fpv.json + fpv_{a,n,m}.webp，更新 manifest（幂等）
+tools/places/      新桌面与海报：按实物尺寸建模、实拍包装贴图、光照烘焙；素材来源见 tools/places/art/CREDITS.md
+tools/build-fonts.py  字体裁剪
+tools/armory/      六国专属装备程序化建模、烘焙与缩略图生成脚本
+tools/check-routes.mjs   5 张桌面和 16 张战役的三档尺寸、三路通行与出生点连通性
+tools/check-balance.mjs  5 组等点阵容在 21 张地图换边对战，共 210 场，可在命令后指定地图 ID
+tools/check-armory.mjs   六国装备解码与体积预算校验
+tools/check-tactics.mjs  16 张历史战役、动态掩体、局部指挥与 26 款装备射击回归
 tools/patch.mjs    打最小离线补丁（幂等）
+tools/manifest.mjs 改动 mirror/ 后更新 manifest.json
 tools/verify.mjs   静态校验：sha256、多余文件、CDN 残留、importmap/ENGINE 指向
 tools/serve.mjs    本地静态服务器（127.0.0.1:8787）
 ```
 
-镜像体量（`manifest.json` 的 totals）：**235 个文件 / 104.53 MiB**
+镜像体量（`manifest.json` 的 totals）：**431 个文件 / 122.35 MiB**
 
 | 目录 | 文件数 | 大小 |
 |---|---:|---:|
-| `9/lib`（深度模型权重） | 3 | 30.74 MB |
-| `9/tables`（6 张虚拟桌面） | 54 | 29.81 MB |
-| `9/models`（21 个模型 + 贴图） | 82 | 19.69 MB |
-| `9/fx` | 17 | 11.21 MB |
-| `9/vendor`（CDN 依赖本地化） | 4 | 6.98 MB |
-| `9/ui` | 5 | 2.41 MB |
-| `9/js` | 38 | 0.78 MB |
-| `9/snd` | 21 | 0.55 MB |
-| `army.html` | 1 | 0.05 MB |
-| 双玩法首页及 `desk-battle/` | 3 | 1.83 MB |
+| `9/lib`（深度模型权重） | 3 | 30.74 MiB |
+| `9/tables`（11 张虚拟桌面） | 84 | 36.77 MiB |
+| `9/models`（22 个模型 + 26 款专属装备与贴图） | 190 | 29.05 MiB |
+| `9/fx` | 17 | 11.21 MiB |
+| `9/vendor`（CDN 依赖本地化） | 4 | 6.98 MiB |
+| `9/ui`（含 `armory/` 26 张缩略图、`fields/` 11 张桌面预览） | 42 | 3.33 MiB |
+| `9/js` | 51 | 0.90 MiB |
+| `9/snd` | 21 | 0.55 MiB |
+| `army.html` | 1 | 0.02 MiB |
+| 首页、公共页面样式、`scenes/`、`fonts/` 及 `desk-battle/` | 18 | 2.81 MiB |
 
-原站即缺失、本镜像同样登记在 `manifest.absent`（4 条）：`9/models/fpv.{json,_a,_m,_n}.webp`（`TYPES` 里有 `fpv` 条目但线上无模型文件）；另 `9/js/replay.js` 在原站也是 404（只在 `TW_TEST.src` 回放模式被 `import()`，正常流程不加载）。
+FPV 无人机的 4 个资源（`9/models/fpv.{json,_a,_m,_n}.webp`）在源站各版本都是 404：`TYPES` 里有 `fpv` 条目，但源站不给它单独建模——`game.js` 用 `{ ...lib.hornet, k: TYPES.fpv.size / TYPES.hornet.size }` 把 hornet 整体缩放来画 FPV 无人机。本镜像按源站同一条规则从 hornet 资源**派生补齐**（`tools/derive-fpv.mjs`）：`fpv_{a,n,m}.webp` 与 `hornet_{a,n,m}.webp` 逐字节相同；`fpv.json` 几何同 `hornet.json`，`size` / `pivots` / 各部件 `ext` 乘 k = 0.34 / 0.72 = 0.4722（`loadModels` 不读 `k`，所以比例预先乘进元数据，单独加载即 `TYPES.fpv.size` 的大小）。`manifest.json` 里这 4 条带 `derived: true`、`derivedFrom`，`manifest.absent` 现为 0 条。另 `9/js/replay.js` 在原站也是 404（只在 `TW_TEST.src` 回放模式被 `import()`，正常流程不加载，不纳入镜像）。
 
 ## 3. 离线化和汉化改动
 
@@ -103,7 +134,7 @@ tools/serve.mjs    本地静态服务器（127.0.0.1:8787）
 - `xr.js` 以 `new URL('./', currentScript.src)` 为 base 再 `import(base + 'xr-slam.js')`，所以 `xr-slam.js` 放在同一目录即可；两个文件都是 npm 包原样（内嵌 wasm）。
 - `three.module.min.js` 内部 `import "./three.core.min.js"`，因此 core 也一并放进 `vendor/`。
 - 简体中文界面和图鉴涉及 `army.html`、`9/js/main.js` 和 `9/js/muster.js`。战斗规则、存档字段和联机协议保持原样。
-- 217 个未修改的非本地资源保留镜像哈希（sha256 见 `manifest.json`）；补丁原文存 `original/`。
+- 208 个未修改的非本地资源保留镜像哈希（sha256 见 `manifest.json`）；补丁原文存 `original/`。
 - 未改动但需要知道：`army.html` 里 `window.TW_ROOMS = 'wss://table-wars-rooms.greenlightdash.pro'` 只用于首页「双人对战」联机房间，离线点它会连接失败，不影响其它功能。
 - 入口要点：WordPress 页 2715 的 iframe 于 2026-12-28 12:55 UTC 更新为 `index.html?v=9`；**不带 query 或 `?v=4` 会被 CDN 返回 12-25 的旧版 v4 页面**（base `4/`）。所以 `mirror.mjs` 固定抓 `index.html?v=9` 并断言 `<base href="9/">`。
 
@@ -153,6 +184,7 @@ OK   游戏自身文件无 CDN 残留引用
 - **多人「双人对战」**依赖 `wss://table-wars-rooms.greenlightdash.pro`，离线不可用（未改该常量，与原站一致）。
 - 离线版固定使用简体中文。首页扫码和相机帮助中的原站链接仍指向外部站点，不包含本地汉化。
 - 旧版本目录（v1–v4 为 12-25 旧单机版；v5–v9 为 12-27~12-28 迭代）仍在线上，本次只镜像当前入口 v9。
+- 新桌面上出现真实品牌的商品包装，仅作场景道具，与品牌方没有合作或授权关系。照片授权见 `tools/places/art/CREDITS.md`，商标和包装设计的权利不在其中，公开运营或商用前需要另行处理。
 - 版权：游戏代码与素材归 GreenLight Dash 所有；第三方许可见页内「制作与鸣谢」（8th Wall engine licence、three.js MIT、Depth Anything 3 Apache 2.0 等）。本镜像仅作本地研究/存档，勿公开再分发。
 
 ## 6. 重新生成 / 复现
@@ -162,7 +194,8 @@ OK   游戏自身文件无 CDN 残留引用
 ```powershell
 # 在项目根目录执行
 $env:NODE_USE_ENV_PROXY=1      # 走系统代理时需要；直连可省略
-node tools/mirror.mjs          # 增量下载 → manifest.json（已存在且 sha256 一致的文件跳过）
+node tools/mirror.mjs          # 增量下载 → manifest.json（已存在且 sha256 一致的文件跳过；已派生的 4 个 fpv 条目会被保留）
+node tools/derive-fpv.mjs      # FPV 4 个资源从 hornet 派生补齐（幂等；源站 404，从零重抓后需再跑一次）
 node tools/patch.mjs           # 两处离线补丁（幂等），原版存 original/
 node tools/verify.mjs          # 静态校验，期望 exit 0
 node tools/serve.mjs           # http://localhost:8787/

@@ -3,7 +3,7 @@
 // What goes out is always the whole present state, never a change of it, so a message that was lost, late or doubled does no harm.
 import { checked } from './army.js';
 
-export const PROTOCOL = 'tw-6', TURN = 4, STEP = 1 / 60;
+export const PROTOCOL = 'desk-war-12', TURN = 4, STEP = 1 / 60;
 const LOW = 3, HIGH = 14, SUMS = 16, AWAY = 30, GONE = 45, FULL = 3900, LOAD = 12000;      // turns of delay; every how many turns the two fights are compared; seconds until the computer takes over, until a partner who is not in a fight counts as gone; bytes in one message; letters of a scanned table in one message
 const int = v => Number.isInteger(v), size = o => JSON.stringify(o).length, dice = () => Math.random() * 0x3fffffff | 0;
 const buf = new Float64Array(1), two = new Uint32Array(buf.buffer);

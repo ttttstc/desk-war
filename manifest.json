@@ -109,11 +109,11 @@
   {
    "path": "9/js/ar.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/ar.js",
-   "bytes": 46657,
-   "sha256": "6236da85b3a67e6c6d22a68053f64ef52f0d829469e311fd977568196c213c08",
+   "bytes": 47111,
+   "sha256": "61eceb78e8a722fd4e3fef568b0f88795c1006ffcb2d47242529a7a02960ea7d",
    "patched": true,
    "originalSha256": "75d5bb835a8382c87297cd48e0c05fdef0c8f8147a59b81a9f5605709fd2e4c6",
-   "patchWhy": "8th Wall 引擎脚本指向本地 9/vendor/xr.js（同目录的 xr-slam.js 随之为本地）"
+   "patchWhy": "8th Wall 引擎脚本指向本地 9/vendor/xr.js（同目录的 xr-slam.js 随之为本地）、接入实景动态掩体检测"
   },
   {
    "path": "9/js/arcommon.js",
@@ -124,8 +124,17 @@
   {
    "path": "9/js/army.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/army.js",
-   "bytes": 8276,
-   "sha256": "41aea34ab7894d34824413a76a050f3158f13aa94db4129de3dec58b6a4dea21"
+   "bytes": 8456,
+   "sha256": "ef6f67d5250abef72822405bde33aa9eb97f61b7e2c2ad28f2bbfad6cafa727e",
+   "patched": true,
+   "originalSha256": "41aea34ab7894d34824413a76a050f3158f13aa94db4129de3dec58b6a4dea21",
+   "patchWhy": "接入六国专属装备商店"
+  },
+  {
+   "path": "9/js/arsenal.js",
+   "bytes": 12235,
+   "sha256": "e9f8b59b4fab497d0f34e243f3242bfe93ee8afb4cf67464370fc3269609f7d0",
+   "local": true
   },
   {
    "path": "9/js/audio.js",
@@ -136,14 +145,53 @@
   {
    "path": "9/js/battle.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/battle.js",
-   "bytes": 105375,
-   "sha256": "9c113e949822eecf6230fdc6b1ab48bc8ac228b3c66193db8675c305e9791831"
+   "bytes": 112708,
+   "sha256": "27581ed0a6bc010f147dddda01d575435c7a52ada7525149ad45475575a8f311",
+   "patched": true,
+   "originalSha256": "9c113e949822eecf6230fdc6b1ab48bc8ac228b3c66193db8675c305e9791831",
+   "patchWhy": "接入六国装备、局部指挥与实景动态掩体更新"
   },
   {
    "path": "9/js/body.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/body.js",
    "bytes": 14295,
    "sha256": "457a1b62a2241d0028cf16ab716fea0cea1df82ff98610399c3a00ecf795df21"
+  },
+  {
+   "path": "9/js/campaign-hud.js",
+   "bytes": 4359,
+   "sha256": "a70f34abfcd297402cdda28314eddaa656fca315f27fecec5dd5e12761666e96",
+   "local": true
+  },
+  {
+   "path": "9/js/campaign-table.js",
+   "bytes": 2737,
+   "sha256": "b891bcf0908952d53082c705d4ff76b6af15e789fd4cfeea22239f8ed24d5161",
+   "local": true
+  },
+  {
+   "path": "9/js/campaigns.js",
+   "bytes": 23135,
+   "sha256": "c79fa505b419f955cc94cf53039a8da459ff6a50fd9bc4bfad58750d571ffe98",
+   "local": true
+  },
+  {
+   "path": "9/js/cartography.js",
+   "bytes": 12476,
+   "sha256": "d480ddc77bb1e510b32bd4d5a8c02d90750c4f81d8910cc4ab53ac5a4bbd87e9",
+   "local": true
+  },
+  {
+   "path": "9/js/commands.js",
+   "bytes": 11829,
+   "sha256": "81798b8eeffdf0758f6e4f7d32acea606f177136d4c541aacebf21c396e8248c",
+   "local": true
+  },
+  {
+   "path": "9/js/contact.js",
+   "bytes": 3199,
+   "sha256": "ae67bb45ed6becab033f7a3113bc8a41f8b2860ca03f47954442d8e58d1257f3",
+   "local": true
   },
   {
    "path": "9/js/copter.js",
@@ -169,11 +217,11 @@
   {
    "path": "9/js/demo.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/demo.js",
-   "bytes": 19616,
-   "sha256": "73078704b739e373897a573a71923879742fc9ae6d560b9843272790b30c49d8",
+   "bytes": 23169,
+   "sha256": "bd916ebac2e686dc613d68f2c07e71011f90d76da247ab1a348a6ff73b096200",
    "originalSha256": "7c220e78f4ce030b3619e0f166642e686c84aa83297442c5269ee6d7a13ec8c7",
    "patched": true,
-   "patchWhy": "横屏布局与共享战场"
+   "patchWhy": "横屏布局与共享战场、适配历史战役与专属装备演示"
   },
   {
    "path": "9/js/depth.js",
@@ -184,8 +232,11 @@
   {
    "path": "9/js/field.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/field.js",
-   "bytes": 18127,
-   "sha256": "faeee463074150bff1e6da89fd22bb1ae8b8b59f857b0159ba5737e13b23533b"
+   "bytes": 21480,
+   "sha256": "631b1abdf9522033b40885aa746f9b20c80632cfc11cea3838025f5ee009e03a",
+   "patched": true,
+   "originalSha256": "faeee463074150bff1e6da89fd22bb1ae8b8b59f857b0159ba5737e13b23533b",
+   "patchWhy": "支持历史战役地形与实景动态掩体更新"
   },
   {
    "path": "9/js/flight.js",
@@ -196,23 +247,32 @@
   {
    "path": "9/js/fx.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/fx.js",
-   "bytes": 41457,
-   "sha256": "25becd8cfba58ba163ca5723b02091c806f67407ecb9b5cfa180ed519a6a9a97",
+   "bytes": 41778,
+   "sha256": "17ab7a8e67f8b306e68e0ed6e5d8e78275232fcb1017f688aeb55453bf3d2597",
    "originalSha256": "ec6e1048bca609da0b94f9e81b6073706b32a6e6c78c4a6b6e5a9950426d6a62",
    "patched": true,
-   "patchWhy": "统一战场材质与特效"
+   "patchWhy": "统一战场材质与特效、适配专属装备发射与命中特效"
   },
   {
    "path": "9/js/game.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/game.js",
-   "bytes": 70532,
-   "sha256": "2c185ac4318e50a79b138da58a7da2916f4958b242714ae9d51a21fba70d90ab"
+   "bytes": 70202,
+   "sha256": "c616b000b394578c5771e06d26621059d97fc677e8517158977363d763396e0b",
+   "patched": true,
+   "originalSha256": "2c185ac4318e50a79b138da58a7da2916f4958b242714ae9d51a21fba70d90ab",
+   "patchWhy": "支持历史战役、动态掩体与专属装备渲染"
   },
   {
    "path": "9/js/gore.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/gore.js",
    "bytes": 8662,
    "sha256": "fbde8aa80b8586a2eb4c715856199b19ea7de04bb4a29c7f5732d9083ba5ae1f"
+  },
+  {
+   "path": "9/js/landscape.js",
+   "bytes": 13843,
+   "sha256": "3c884d1af775332d43657e9b24801b0e41a8e34e866c559b15e62a77039093b7",
+   "local": true
   },
   {
    "path": "9/js/level.js",
@@ -227,6 +287,12 @@
    "sha256": "73075e37037ea0bd15c0624a1683121e380b9f924478c5dfcce7121255409980"
   },
   {
+   "path": "9/js/live-cover.js",
+   "bytes": 6374,
+   "sha256": "ff3673ae586bbbb65ecdd6fe9aa1fdd7156814bbf42a49143587d3595aa379fb",
+   "local": true
+  },
+  {
    "path": "9/js/lock.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/lock.js",
    "bytes": 47814,
@@ -235,11 +301,11 @@
   {
    "path": "9/js/main.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/main.js",
-   "bytes": 61449,
-   "sha256": "37ebf7b1151e2caf8f54c0732b2a0c9592b15ca7a2134d1a206da7a2df917c73",
+   "bytes": 61713,
+   "sha256": "90734cdbb861c9ffecfae97fcf0c1eac96ab64b4e659ff6fb00abaa0f87e3b66",
    "patched": true,
    "originalSha256": "044922dd711a7adcb170f81f19ffd4dbea383826730e985160c6307e05bc8617",
-   "patchWhy": "简体中文词表、战斗提示与分享标题、横屏布局与共享战场"
+   "patchWhy": "简体中文词表、战斗提示与分享标题、横屏布局与共享战场、历史战役与实景动态掩体及局部指挥入口"
   },
   {
    "path": "9/js/meet.js",
@@ -250,11 +316,11 @@
   {
    "path": "9/js/models.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/models.js",
-   "bytes": 22408,
-   "sha256": "9f3102fbcc087924a4b1121f22d0638414531321279ae1724075ef71c693eb7f",
+   "bytes": 23197,
+   "sha256": "3853f7c874de8682da7203f50f58fdd328aef65846a0c55daf53ef256d1a54ad",
    "originalSha256": "d5ff3c616451733fc582c9dfc5691519d623a381d2ed5c057a8da1d76b7814ff",
    "patched": true,
-   "patchWhy": "统一战场材质与特效"
+   "patchWhy": "统一战场材质与特效、接入六国专属装备压缩模型解码与加载"
   },
   {
    "path": "9/js/mortar.js",
@@ -265,17 +331,20 @@
   {
    "path": "9/js/muster.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/muster.js",
-   "bytes": 17321,
-   "sha256": "bd8ff07fff87e768156819674aed7b3f5a7cabeb63b771bfbdfc08f171be2b66",
+   "bytes": 23161,
+   "sha256": "65d5a2ce50cad0fa28556553b6e2426211eb56aec708fbcdf98f6f028005379d",
    "patched": true,
    "originalSha256": "ef6f19e177bc43c6fa433f2ee3adba68d66748df75940be1c95257de5a04cf52",
-   "patchWhy": "兵种能力和技能说明、图鉴与卡片提示"
+   "patchWhy": "兵种能力和技能说明、图鉴与卡片提示、六国专属装备图鉴与编队卡片"
   },
   {
    "path": "9/js/net.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/net.js",
-   "bytes": 28047,
-   "sha256": "ff23bed9f1d21fa4089be91bf6f770e496aaf24612de68159e64ee0027209ff9"
+   "bytes": 28054,
+   "sha256": "d6168bbb6767396daa4420c137d4373098385981bdd1d24552aa4a18cc71edd5",
+   "patched": true,
+   "originalSha256": "ff23bed9f1d21fa4089be91bf6f770e496aaf24612de68159e64ee0027209ff9",
+   "patchWhy": "允许联机同步动态掩体指令"
   },
   {
    "path": "9/js/photo-field.js",
@@ -304,8 +373,11 @@
   {
    "path": "9/js/render.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/render.js",
-   "bytes": 30579,
-   "sha256": "69331701a257fddefb5d4aa34409fecba5e6771aa0e44eb2299290909c298f28"
+   "bytes": 30999,
+   "sha256": "1882a4d024c5a7a5bd8053601a4a89a57c7db467bda85f30afc9807d6aee7e74",
+   "patched": true,
+   "originalSha256": "69331701a257fddefb5d4aa34409fecba5e6771aa0e44eb2299290909c298f28",
+   "patchWhy": "支持历史战役地景与动态掩体渲染"
   },
   {
    "path": "9/js/same.js",
@@ -328,8 +400,11 @@
   {
    "path": "9/js/scars.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/scars.js",
-   "bytes": 12974,
-   "sha256": "71f9af5d74f1db33ee7cb12154d2205a28ca00805b53bf77db28235361103fad"
+   "bytes": 13572,
+   "sha256": "29db3c3f09d6caedb23d279b168e9b293c03d92d2558ec4d61a29b495aa660fc",
+   "patched": true,
+   "originalSha256": "71f9af5d74f1db33ee7cb12154d2205a28ca00805b53bf77db28235361103fad",
+   "patchWhy": "动态掩体变化时重塑并清理失效弹痕"
   },
   {
    "path": "9/js/shape.js",
@@ -344,22 +419,46 @@
    "sha256": "50f8c9d69df1d58787e1f01a41aa79f5bd3dc371ec56ae050729724694c36a3e"
   },
   {
+   "path": "9/js/squad-campaign.js",
+   "bytes": 2681,
+   "sha256": "388e8353dd464cee994d1b6ac08c0c58d2ac611179c4c816a3e388e96247b3fe",
+   "local": true
+  },
+  {
    "path": "9/js/squads.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/squads.js",
-   "bytes": 57254,
-   "sha256": "07020856d48b41ab5beea0f7992dfc857a443aa8c3aa8f70b6fb5767da1af579"
+   "bytes": 58407,
+   "sha256": "2cafaf576e34aabe46c62719f05b13dc0b3460b97181768f0515adf07acce17e",
+   "patched": true,
+   "originalSha256": "07020856d48b41ab5beea0f7992dfc857a443aa8c3aa8f70b6fb5767da1af579",
+   "patchWhy": "界面重构、地形战术与桌面场景"
   },
   {
    "path": "9/js/table.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/table.js",
-   "bytes": 279,
-   "sha256": "2050190be452d5364c19b8234c94165ef0dd89057171319f9f2be09497fecb09"
+   "bytes": 587,
+   "sha256": "84a5856b97efa50dda38e1dd787cebfff443084cc7be433cc1e613e4bdb52c47",
+   "patched": true,
+   "originalSha256": "2050190be452d5364c19b8234c94165ef0dd89057171319f9f2be09497fecb09",
+   "patchWhy": "界面重构、地形战术与桌面场景"
+  },
+  {
+   "path": "9/js/terrain.js",
+   "bytes": 2372,
+   "sha256": "3f01510eec45dec4a330b541f6e421968c9ca20de7c146f88ebd40035f92a999",
+   "local": true
   },
   {
    "path": "9/js/troops.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/troops.js",
    "bytes": 13329,
    "sha256": "f007fb67990eefacdbe60c1911d0404740bf8045d18ae41fe8df228478e0a3c4"
+  },
+  {
+   "path": "9/js/vehicle-packet.js",
+   "bytes": 981,
+   "sha256": "93dfff7e1042de34336001a9e89286015efc732c51cc4243321b9b63038820fe",
+   "local": true
   },
   {
    "path": "9/lib/depth-0.bin",
@@ -378,6 +477,102 @@
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/lib/depth.json",
    "bytes": 10515,
    "sha256": "54090f197218537eb857573c454951d62eee1692b4d24af19c16b9d3bdb57d42"
+  },
+  {
+   "path": "9/models/abrams_a.webp",
+   "bytes": 141612,
+   "sha256": "622950772e0627d267f509b5f49560ecec6330c1e074038fcfba98b44fd0ec6f",
+   "local": true
+  },
+  {
+   "path": "9/models/abrams_m.webp",
+   "bytes": 25590,
+   "sha256": "f01cbdc0092508696b5f8a054805f676006cc7051e44b6c9a9575f8b9570b9ec",
+   "local": true
+  },
+  {
+   "path": "9/models/abrams_n.webp",
+   "bytes": 124362,
+   "sha256": "921ef11686641d5307b352aae7696bce3a12f7a731254ea7c7ab100a17ba6470",
+   "local": true
+  },
+  {
+   "path": "9/models/abrams.bin",
+   "bytes": 139010,
+   "sha256": "7aeea8a587041c8befad9e6e64badff5c1ed6932d3ae94e50c2d9f4917ff4501",
+   "local": true
+  },
+  {
+   "path": "9/models/ajax_a.webp",
+   "bytes": 115820,
+   "sha256": "fc250f12213e7af10176777db476e46b14112dcfc3c8e872d5b069faf0f38148",
+   "local": true
+  },
+  {
+   "path": "9/models/ajax_m.webp",
+   "bytes": 25184,
+   "sha256": "a5c9eb0357cb4b3089c1d461f8a3c9f90c355ebc8a7dd5bb769f36a10dda9037",
+   "local": true
+  },
+  {
+   "path": "9/models/ajax_n.webp",
+   "bytes": 126226,
+   "sha256": "8752f1531d99ffd004a7c4637acd452e4d806c889a1d77e240dc8db6360604b5",
+   "local": true
+  },
+  {
+   "path": "9/models/ajax.bin",
+   "bytes": 144886,
+   "sha256": "913792b4fc0207c37f51009f17e790f7f6f27fd3d5985640d50cbddb936d5bc6",
+   "local": true
+  },
+  {
+   "path": "9/models/amx10_a.webp",
+   "bytes": 103184,
+   "sha256": "a38a21025a2d4f0cc5f822761e8acd0c4809f70e850cd88a19e32e06a6aa9688",
+   "local": true
+  },
+  {
+   "path": "9/models/amx10_m.webp",
+   "bytes": 22436,
+   "sha256": "58a58662cd240a26b6c275b316c9567150b4328869348b07c710f37db79b0a36",
+   "local": true
+  },
+  {
+   "path": "9/models/amx10_n.webp",
+   "bytes": 114908,
+   "sha256": "54fdd1102db46f630c6f4e4d896ce417c532d2c113fe2332c0a57cc75ada3687",
+   "local": true
+  },
+  {
+   "path": "9/models/amx10.bin",
+   "bytes": 94707,
+   "sha256": "21bc388a50d2971d2ecbf6605c1dabeb41f96c42e3d6c227df3c79529cd048ca",
+   "local": true
+  },
+  {
+   "path": "9/models/as90_a.webp",
+   "bytes": 94902,
+   "sha256": "4109022d7ba63469bb7b1370b43886b42f1cc93e39c38d64db6637340e3fb041",
+   "local": true
+  },
+  {
+   "path": "9/models/as90_m.webp",
+   "bytes": 23376,
+   "sha256": "e17a9e8f6e4450ecce60f4778c2bd52a8de20c0845c5806a0e03022902859513",
+   "local": true
+  },
+  {
+   "path": "9/models/as90_n.webp",
+   "bytes": 105212,
+   "sha256": "ae91db636808e15c5d2c110be494e9ada39736ade8449e028ba820b30f46ed4e",
+   "local": true
+  },
+  {
+   "path": "9/models/as90.bin",
+   "bytes": 121525,
+   "sha256": "817226dcded3c312d0876682d1f154c2b216a6602d5d28e4f0207131ffade75a",
+   "local": true
   },
   {
    "path": "9/models/biker_a.webp",
@@ -404,6 +599,54 @@
    "sha256": "342f3bfe63114a1950dcacd1efe4db2bfd4f04d1176da847297c28ce8a802058"
   },
   {
+   "path": "9/models/bradley_a.webp",
+   "bytes": 141032,
+   "sha256": "359ab5b3968b6e1acabfed45f45eb2619f22b914f5a83391519ef8eacad5b888",
+   "local": true
+  },
+  {
+   "path": "9/models/bradley_m.webp",
+   "bytes": 25558,
+   "sha256": "11b133a6339d6be3a26720c8f9e60ae6ca3b0605274f5efab06ed676ef328c68",
+   "local": true
+  },
+  {
+   "path": "9/models/bradley_n.webp",
+   "bytes": 112878,
+   "sha256": "6bee6fa411e0cb6700fe97febf0ae405a83f96e4dd4557dae4d63d9bc6b21059",
+   "local": true
+  },
+  {
+   "path": "9/models/bradley.bin",
+   "bytes": 122285,
+   "sha256": "1da00def7558b05d1fcaecfe379b60566ef191462d311fc9830d0f8bb4b2f627",
+   "local": true
+  },
+  {
+   "path": "9/models/caesar_a.webp",
+   "bytes": 105880,
+   "sha256": "52f2e06eb2477aa1b98f5495ffa4c9d34950f75de3fb4de4ace984ce826b81d7",
+   "local": true
+  },
+  {
+   "path": "9/models/caesar_m.webp",
+   "bytes": 25524,
+   "sha256": "b188a4edd4c9453d4d258cd0ecc5fe213a8e82c6ccea1094540247732f9323e4",
+   "local": true
+  },
+  {
+   "path": "9/models/caesar_n.webp",
+   "bytes": 104326,
+   "sha256": "c8570722e8641f73a9453b2eb4a961ac77320e531a517544bd1757b81619d75c",
+   "local": true
+  },
+  {
+   "path": "9/models/caesar.bin",
+   "bytes": 80287,
+   "sha256": "7eab139193e73262b73422611cbe447e236963c030c86392f997f7b5b17dc033",
+   "local": true
+  },
+  {
    "path": "9/models/centauro_a.webp",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/centauro_a.webp",
    "bytes": 199834,
@@ -428,6 +671,30 @@
    "sha256": "c23bbc2f70069adaf9bb8e95324b6b8d20c21a18533024724b82b050e212dc55"
   },
   {
+   "path": "9/models/challenger_a.webp",
+   "bytes": 107646,
+   "sha256": "8357fc4febf9253b614c9a47ec749efe4cfee52f7bf9ba408ebd950060d62103",
+   "local": true
+  },
+  {
+   "path": "9/models/challenger_m.webp",
+   "bytes": 25880,
+   "sha256": "c855b978bb6d5a2248fb525f83ee384e07d32fff720c6881cc2c1e6e0fda2e82",
+   "local": true
+  },
+  {
+   "path": "9/models/challenger_n.webp",
+   "bytes": 125028,
+   "sha256": "3e2dc374db9b040643fb4fbe3b2fa138a186939ab024de5f08cb9f37900cef5f",
+   "local": true
+  },
+  {
+   "path": "9/models/challenger.bin",
+   "bytes": 128607,
+   "sha256": "2530a01b59717f28a2709e13248096fb4800faee2b543c5fbc8a730a203c9f21",
+   "local": true
+  },
+  {
    "path": "9/models/flak_a.webp",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/flak_a.webp",
    "bytes": 186884,
@@ -450,6 +717,91 @@
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/flak.json",
    "bytes": 311941,
    "sha256": "d9656b1016f051207218877681ef73a0f6c89e0a6af135bbbeffe6afb05b93fb"
+  },
+  {
+   "path": "9/models/fpv_a.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/fpv_a.webp",
+   "bytes": 138382,
+   "sha256": "7a050c72bffc6c934dbba58c58fe9c297881f5f723b5d36bf0b0bb6e947f7175",
+   "derived": true,
+   "derivedFrom": "9/models/hornet_a.webp",
+   "derivedWhy": "源站 404：与 hornet_a.webp 逐字节相同（FPV 无人机沿用 hornet 贴图）"
+  },
+  {
+   "path": "9/models/fpv_m.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/fpv_m.webp",
+   "bytes": 52010,
+   "sha256": "8395087317eef905a09d733a63c5437c617a25ccc9849e8c9e5e190b80adfb45",
+   "derived": true,
+   "derivedFrom": "9/models/hornet_m.webp",
+   "derivedWhy": "源站 404：与 hornet_m.webp 逐字节相同（FPV 无人机沿用 hornet 贴图）"
+  },
+  {
+   "path": "9/models/fpv_n.webp",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/fpv_n.webp",
+   "bytes": 82736,
+   "sha256": "9235b594c1782bbb1d776cf51e6b56e4f2295682a64696811611b4b8d0aa17c7",
+   "derived": true,
+   "derivedFrom": "9/models/hornet_n.webp",
+   "derivedWhy": "源站 404：与 hornet_n.webp 逐字节相同（FPV 无人机沿用 hornet 贴图）"
+  },
+  {
+   "path": "9/models/fpv.json",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/fpv.json",
+   "bytes": 164971,
+   "sha256": "0c79abb97ac5cdee4bd28f067f80e4afc478c98b73e3ecd4e25037bfa55290a9",
+   "derived": true,
+   "derivedFrom": "9/models/hornet.json",
+   "derivedK": 0.47222222222222227,
+   "derivedWhy": "源站 404：按源站 game.js 的 fpv 画法（hornet 整体乘 k = TYPES.fpv.size / TYPES.hornet.size）派生；几何同 hornet.json，size/pivots/ext 已乘 k"
+  },
+  {
+   "path": "9/models/gepard_a.webp",
+   "bytes": 96946,
+   "sha256": "1a147b6811c37cc886bbec5ac457c5e4efda701a638141848ac270b5270aeb98",
+   "local": true
+  },
+  {
+   "path": "9/models/gepard_m.webp",
+   "bytes": 22684,
+   "sha256": "df2fcca2fedfef677501d3c8f1a6ceea2e92d1a6183ebf4fa193cb5cc1bb3c4b",
+   "local": true
+  },
+  {
+   "path": "9/models/gepard_n.webp",
+   "bytes": 106586,
+   "sha256": "9c4b0394b2cf460c686b859874e6ee1cf5e941d033e5e924b3c67de3a4cf1ea4",
+   "local": true
+  },
+  {
+   "path": "9/models/gepard.bin",
+   "bytes": 105447,
+   "sha256": "402c6fe9aa350c49f5d7459222c68e125db450e01a7317767b6a48763bbea32f",
+   "local": true
+  },
+  {
+   "path": "9/models/gj11_a.webp",
+   "bytes": 86676,
+   "sha256": "292ae02bc64383890d431cf41e89c56b51b30042ec4105032eeda5c37e3d1ea0",
+   "local": true
+  },
+  {
+   "path": "9/models/gj11_m.webp",
+   "bytes": 17406,
+   "sha256": "ad50273de2088be0cedb7cff93672ac74fbd48bc39149ce573a158319a51b56a",
+   "local": true
+  },
+  {
+   "path": "9/models/gj11_n.webp",
+   "bytes": 97212,
+   "sha256": "c1d22cdf548f38841ba4beb294d5070c738d64881d8e01ab6a8badef3c5468be",
+   "local": true
+  },
+  {
+   "path": "9/models/gj11.bin",
+   "bytes": 44402,
+   "sha256": "b511075e86a9504b12091c4514bd1017553d5a2c7f54f049f5c95f346eb8828f",
+   "local": true
   },
   {
    "path": "9/models/heavy_a.webp",
@@ -500,6 +852,30 @@
    "sha256": "91fa5b3eec0b84277d4dbf31056bcfa3d882f3ffc719f986247e372dddddae2a"
   },
   {
+   "path": "9/models/himars_a.webp",
+   "bytes": 121706,
+   "sha256": "bbf8dc55e13d9d28f902cd3472193d643a1be188c5da158b4c01bed57ef0f0b3",
+   "local": true
+  },
+  {
+   "path": "9/models/himars_m.webp",
+   "bytes": 24568,
+   "sha256": "d6368274dfb51f35e56b40284fff24a438c04635236f414f856b2b69f819b538",
+   "local": true
+  },
+  {
+   "path": "9/models/himars_n.webp",
+   "bytes": 106248,
+   "sha256": "63e3b2cd0f03f82f1329b1b4626cd50a3ebfd7afb76ff72df2292b3255042db5",
+   "local": true
+  },
+  {
+   "path": "9/models/himars.bin",
+   "bytes": 74566,
+   "sha256": "66bbcf93a4b174a4a1c36254e933aded98ccf03821aba8c7079f8b49d75af677",
+   "local": true
+  },
+  {
    "path": "9/models/hornet_a.webp",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/hornet_a.webp",
    "bytes": 138382,
@@ -522,6 +898,30 @@
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/hornet.json",
    "bytes": 164945,
    "sha256": "35399270e05899ee0b50b94829b3fd724ab77133213c420fc1b00cc9bfbaae07"
+  },
+  {
+   "path": "9/models/jaguar_a.webp",
+   "bytes": 115744,
+   "sha256": "3150913f5784f43487b88217587b3581a78565d78d797d126da6774a4b64c0ce",
+   "local": true
+  },
+  {
+   "path": "9/models/jaguar_m.webp",
+   "bytes": 25912,
+   "sha256": "9cb207977945cb6ee526dfa6770db094b5189198072b94345dae609ae683fe87",
+   "local": true
+  },
+  {
+   "path": "9/models/jaguar_n.webp",
+   "bytes": 122868,
+   "sha256": "8890d863dffc4a101fcbfc0a5e478dcdaa489a710def06241fb0330c9d00c8e0",
+   "local": true
+  },
+  {
+   "path": "9/models/jaguar.bin",
+   "bytes": 97314,
+   "sha256": "3cd353a103cd5d21e08124d08455d5b9180bf76e2dba5f87525027ad0e438d6b",
+   "local": true
   },
   {
    "path": "9/models/jammer_a.webp",
@@ -572,6 +972,30 @@
    "sha256": "88608b17ec570d2e56b28010ae94220a0ef175160b438d7763781c37bde8db1f"
   },
   {
+   "path": "9/models/krasukha_a.webp",
+   "bytes": 117114,
+   "sha256": "141321df6390670d8e99e3cfd4f7c7760f1c0e4d0ff9dc3a24859b48df74ae97",
+   "local": true
+  },
+  {
+   "path": "9/models/krasukha_m.webp",
+   "bytes": 26912,
+   "sha256": "30e71783812bce41a2dd9f462a8fb001b4a1d1967ff4d8024cada931eb218961",
+   "local": true
+  },
+  {
+   "path": "9/models/krasukha_n.webp",
+   "bytes": 116048,
+   "sha256": "01675331999eea4d45d07e05ce85f02941ffa92decf7cd4e3f40641649b18589",
+   "local": true
+  },
+  {
+   "path": "9/models/krasukha.bin",
+   "bytes": 89553,
+   "sha256": "b3c44e35d154c62fa1dd9d88ed92f38a9b849eb7f2ed9f320a81b68ee1b3fdfc",
+   "local": true
+  },
+  {
    "path": "9/models/laser_a.webp",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/laser_a.webp",
    "bytes": 100210,
@@ -594,6 +1018,54 @@
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/laser.json",
    "bytes": 682100,
    "sha256": "3b8f1b889477017af355ca0199b0336b23cea7cc1efec95d93260f805fd34809"
+  },
+  {
+   "path": "9/models/leclerc_a.webp",
+   "bytes": 112814,
+   "sha256": "c7f4b54e281658d8e9a4cd6bf2adf7df28d52fd8a92712cad30f82307053c9ee",
+   "local": true
+  },
+  {
+   "path": "9/models/leclerc_m.webp",
+   "bytes": 25210,
+   "sha256": "8cb968643910f430c6b14a3a25208041ac93f5156943a9f231b92de8b193c1cb",
+   "local": true
+  },
+  {
+   "path": "9/models/leclerc_n.webp",
+   "bytes": 122978,
+   "sha256": "e69f8d1b239824757cf4efafb0e763643e7b1c92006ba931b6c314045cf6ea2c",
+   "local": true
+  },
+  {
+   "path": "9/models/leclerc.bin",
+   "bytes": 119263,
+   "sha256": "d46a513fd3d8f15f667fcdf682ccb5ffd1a634401cba4f7358d466b06d3c80b5",
+   "local": true
+  },
+  {
+   "path": "9/models/leopard_a.webp",
+   "bytes": 109738,
+   "sha256": "0ad81ab04e5ca1aa4bbc3e316685e88917af207d9ba516f3a3b7f3308c5ade90",
+   "local": true
+  },
+  {
+   "path": "9/models/leopard_m.webp",
+   "bytes": 24584,
+   "sha256": "6f6538d0f6f7fd544a05707d28fee3e4f924feff41d036944e6d0d7bb1375faf",
+   "local": true
+  },
+  {
+   "path": "9/models/leopard_n.webp",
+   "bytes": 127820,
+   "sha256": "09139ad17355b9dc16aa21174210b42add4772852b2a628141f1af8efb210188",
+   "local": true
+  },
+  {
+   "path": "9/models/leopard.bin",
+   "bytes": 127103,
+   "sha256": "bbcb60ccc826c690d6d13661a8984d8ddb637454fb3fe69bf59f05760dc4ff0e",
+   "local": true
   },
   {
    "path": "9/models/manta_a.webp",
@@ -668,6 +1140,126 @@
    "sha256": "07b06179383af536badd273b905e9836a8b56a75b2aa334f0cffcfc122e57940"
   },
   {
+   "path": "9/models/mshorad_a.webp",
+   "bytes": 107842,
+   "sha256": "5c33bcd77a804fdd342874676c62b13a44303724b3e7c85a6781066bc07c1604",
+   "local": true
+  },
+  {
+   "path": "9/models/mshorad_m.webp",
+   "bytes": 23482,
+   "sha256": "d71d4f446a53a2367dde34e1d8cf4ba4becb99787c5662cc7a8b86e6b681ebc3",
+   "local": true
+  },
+  {
+   "path": "9/models/mshorad_n.webp",
+   "bytes": 112604,
+   "sha256": "5384784ceadb0dd61f7aeff417c5bccccfc2f5ca330d5f2a1c2f1a49c3334c98",
+   "local": true
+  },
+  {
+   "path": "9/models/mshorad.bin",
+   "bytes": 82848,
+   "sha256": "a9794e7d68162d8cf45b1551bc004efbde2236bbb588a3b9b3c17f1bc928614a",
+   "local": true
+  },
+  {
+   "path": "9/models/msta_a.webp",
+   "bytes": 99454,
+   "sha256": "b925a154f981e2d35f5a9f9836ff8fe20d8ce398a0f43f1e1d23ad555e20639f",
+   "local": true
+  },
+  {
+   "path": "9/models/msta_m.webp",
+   "bytes": 22406,
+   "sha256": "a8698222e262da1a2a94ac9ef63afb64d858561281504170ee387778ff544dc5",
+   "local": true
+  },
+  {
+   "path": "9/models/msta_n.webp",
+   "bytes": 98636,
+   "sha256": "70720336d0fb1420a177b5c26c87fe47c71668cdc6fa7538ab9889a5942b8d84",
+   "local": true
+  },
+  {
+   "path": "9/models/msta.bin",
+   "bytes": 115243,
+   "sha256": "5923f9501095f495e714d1f2e7cc5663b79ef723465878c880b3d74aeb4608a5",
+   "local": true
+  },
+  {
+   "path": "9/models/pantsir_a.webp",
+   "bytes": 123498,
+   "sha256": "9efdaf57ee78217f0d93cbc10a132572f325c300fd43dca5bc39cc243efa9ada",
+   "local": true
+  },
+  {
+   "path": "9/models/pantsir_m.webp",
+   "bytes": 26514,
+   "sha256": "16838440f56c66c404adc7cd437bf4e62a679207245710c951d6f6de839dc6cc",
+   "local": true
+  },
+  {
+   "path": "9/models/pantsir_n.webp",
+   "bytes": 112294,
+   "sha256": "7967937811d0c2700acc02c6790af70b44fa21d1c9d61d1d4db4f9d50fdf1fd1",
+   "local": true
+  },
+  {
+   "path": "9/models/pantsir.bin",
+   "bytes": 85049,
+   "sha256": "eea3ca00b3ce00a9272ae62c2faf30a039a8733dd61537cc7a53f2fb58348db8",
+   "local": true
+  },
+  {
+   "path": "9/models/pgz09_a.webp",
+   "bytes": 115834,
+   "sha256": "8d61d5ef91bbb518fe592874366fad59a3018ceb2f11ecd83a30e07209f07ed6",
+   "local": true
+  },
+  {
+   "path": "9/models/pgz09_m.webp",
+   "bytes": 22246,
+   "sha256": "8968495bd3c5ed06ce39d84d9f6112d3c0e30b7ec1f69079ba725ef6c1b93427",
+   "local": true
+  },
+  {
+   "path": "9/models/pgz09_n.webp",
+   "bytes": 107892,
+   "sha256": "c98ba58597480b9480b345b1a95a45a049615753371d0420557c9f203948dc6f",
+   "local": true
+  },
+  {
+   "path": "9/models/pgz09.bin",
+   "bytes": 110287,
+   "sha256": "6b58558e11fa3d34472be5961fd79e0a5c791f73a2dd6ec9b7fb448c55f15a0b",
+   "local": true
+  },
+  {
+   "path": "9/models/phl191_a.webp",
+   "bytes": 130568,
+   "sha256": "862ce464bb377d7b375ae4ce21e7c0ffcc46b0d37ba1a113bc890b233772940e",
+   "local": true
+  },
+  {
+   "path": "9/models/phl191_m.webp",
+   "bytes": 27036,
+   "sha256": "079fd8eb79dff4df3aac1d1e0c4731dc9aaf49c5d9f883036788ec5e7e15f3b0",
+   "local": true
+  },
+  {
+   "path": "9/models/phl191_n.webp",
+   "bytes": 114152,
+   "sha256": "99488d65f36bf4ed18c2dde525849dc4cb76c0dd4ec0fbca41f4540f58011f63",
+   "local": true
+  },
+  {
+   "path": "9/models/phl191.bin",
+   "bytes": 78142,
+   "sha256": "b2b8e2a53018dcbcb70f54fe192b74cbf1871bbaf71d7afb2203851729e359b2",
+   "local": true
+  },
+  {
    "path": "9/models/pickup_a.webp",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/pickup_a.webp",
    "bytes": 161230,
@@ -714,6 +1306,30 @@
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/plasma.json",
    "bytes": 388816,
    "sha256": "b83bfb58a2de4f1e2ddd480622e053d2997afb2004f328fea674623a14fa74e7"
+  },
+  {
+   "path": "9/models/pzh2000_a.webp",
+   "bytes": 100828,
+   "sha256": "04dd1cd42616d495f58aa6ac0fe60b2ee626710706907b700669ebd0459de873",
+   "local": true
+  },
+  {
+   "path": "9/models/pzh2000_m.webp",
+   "bytes": 22916,
+   "sha256": "602c589981f58b2b459213af34b06d8de489d196c187bcadbbe2894c72a29b22",
+   "local": true
+  },
+  {
+   "path": "9/models/pzh2000_n.webp",
+   "bytes": 111338,
+   "sha256": "4829bef9d9a5631b2704034165568546439bbdde36248fd452ab24529d33ab22",
+   "local": true
+  },
+  {
+   "path": "9/models/pzh2000.bin",
+   "bytes": 119197,
+   "sha256": "46698f2ed94974153c22c2774714a536124672ad65962cdefc06bc141230c05e",
+   "local": true
   },
   {
    "path": "9/models/rail_a.webp",
@@ -812,6 +1428,30 @@
    "sha256": "2ad61cd00cc2ec18bdfb5d0b24a172a63efa357f2d745eaf88d55b0ac20de3d4"
   },
   {
+   "path": "9/models/skyranger_a.webp",
+   "bytes": 100570,
+   "sha256": "0aadbaa3f89b2693bb0f85d3030b996d7cb8f77d096b210cc9c778b98137522f",
+   "local": true
+  },
+  {
+   "path": "9/models/skyranger_m.webp",
+   "bytes": 22060,
+   "sha256": "a8571548c163339a15c3f5f4576ca11189c94e16dfde3f336bac62f272529eb6",
+   "local": true
+  },
+  {
+   "path": "9/models/skyranger_n.webp",
+   "bytes": 105184,
+   "sha256": "d6f59d80cd0cb9447773f3d8557e9c07d7f71e05390b631450502ac2ac330ea8",
+   "local": true
+  },
+  {
+   "path": "9/models/skyranger.bin",
+   "bytes": 90796,
+   "sha256": "8879f1b294b18c7ed4dbb571621828e098591a2a04bc0d82b7f55037ee7a15ca",
+   "local": true
+  },
+  {
    "path": "9/models/soldier_a.webp",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/soldier_a.webp",
    "bytes": 160206,
@@ -822,6 +1462,54 @@
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/soldier.json",
    "bytes": 180780,
    "sha256": "9416a555aa6d2b8de3ec279d6f2cfcd8bd5cb1b09b6d92211696408bfc0fdb34"
+  },
+  {
+   "path": "9/models/stormer_a.webp",
+   "bytes": 92190,
+   "sha256": "c089312b9cfb7a65a8766c4249ed7966f5b1e689aaea9fa6f012d21364ecb6e0",
+   "local": true
+  },
+  {
+   "path": "9/models/stormer_m.webp",
+   "bytes": 21548,
+   "sha256": "7db121d5c1a0fb7a5a295837e10daa876819b2623b9e6702495a565023226c98",
+   "local": true
+  },
+  {
+   "path": "9/models/stormer_n.webp",
+   "bytes": 95448,
+   "sha256": "0128da76076cbf109babd8e274a007583861ebedf01b032963675d29917abf31",
+   "local": true
+  },
+  {
+   "path": "9/models/stormer.bin",
+   "bytes": 99093,
+   "sha256": "f6ef6697cfd6f517344b81f9956a9c04cf9c7b67418ac4826f8c41f480ce5c58",
+   "local": true
+  },
+  {
+   "path": "9/models/t90m_a.webp",
+   "bytes": 115200,
+   "sha256": "49bc808fea464c440a41057eef86b13a6d240bc22eb91aeab86cd95127197010",
+   "local": true
+  },
+  {
+   "path": "9/models/t90m_m.webp",
+   "bytes": 24762,
+   "sha256": "e0aadc14f539b62d24b4eedb3529274576424b896e8634a356234d77357211da",
+   "local": true
+  },
+  {
+   "path": "9/models/t90m_n.webp",
+   "bytes": 134610,
+   "sha256": "0072f898d4a6e01ada71fe4d1df2bc13fe0d85c1b43e5dcc73fff2a1ddaf7d3e",
+   "local": true
+  },
+  {
+   "path": "9/models/t90m.bin",
+   "bytes": 142276,
+   "sha256": "98da6def4c5ee99dd9cc1b772db383c95ad9d576a5c22c6ef95896d38a9c528f",
+   "local": true
   },
   {
    "path": "9/models/tos_a.webp",
@@ -870,6 +1558,78 @@
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/warthog.json",
    "bytes": 319994,
    "sha256": "913dd7be2ecd782a83deaaa9223763ab5d46e10402a8c03029cf9083241df18e"
+  },
+  {
+   "path": "9/models/zbl08_a.webp",
+   "bytes": 130610,
+   "sha256": "dcbf40710dc3c5d89d42594488b914b00e4db57979568e0c312548a45735d277",
+   "local": true
+  },
+  {
+   "path": "9/models/zbl08_m.webp",
+   "bytes": 23716,
+   "sha256": "1989429ce219799c2cfebd2464d92366d4bf3df273c9d2b995929caf4e8a2e4b",
+   "local": true
+  },
+  {
+   "path": "9/models/zbl08_n.webp",
+   "bytes": 120212,
+   "sha256": "8c1a035b19eed9763230a078bf3ee6e6bdacb4887c13062896c8cecd106c6e05",
+   "local": true
+  },
+  {
+   "path": "9/models/zbl08.bin",
+   "bytes": 104627,
+   "sha256": "edc9d0907450275e2ebe8c32fb290ff9a653305ec748539164ccf7a4fedb067b",
+   "local": true
+  },
+  {
+   "path": "9/models/ztz100_a.webp",
+   "bytes": 132826,
+   "sha256": "909801b6614432b4ced5d87fb63e4a0b21263048df49c9efb70e8d2d3e783a12",
+   "local": true
+  },
+  {
+   "path": "9/models/ztz100_m.webp",
+   "bytes": 25628,
+   "sha256": "913f7052cebadde6636dd76895c8b9c899c133b14b4046e6c0e31c320466ce6c",
+   "local": true
+  },
+  {
+   "path": "9/models/ztz100_n.webp",
+   "bytes": 129940,
+   "sha256": "c4c12bbc7e8906a760859a3c9d68f6bdebacfe351955f23d2deb9f8f57f1c117",
+   "local": true
+  },
+  {
+   "path": "9/models/ztz100.bin",
+   "bytes": 128932,
+   "sha256": "c5d1ce4c15556074e673c367f68f98f5463e91bfb86ba74dd2455cd10395c6cb",
+   "local": true
+  },
+  {
+   "path": "9/models/ztz99a_a.webp",
+   "bytes": 136980,
+   "sha256": "d595003908731cdc32cb5775170b8579d38d8577163d70d6fd061ecaee407207",
+   "local": true
+  },
+  {
+   "path": "9/models/ztz99a_m.webp",
+   "bytes": 26172,
+   "sha256": "9557c9b791fe93112cf9b3ff2e4c60304ab1c7bd3410b6e6cbf7e0eca3688c30",
+   "local": true
+  },
+  {
+   "path": "9/models/ztz99a_n.webp",
+   "bytes": 137942,
+   "sha256": "b2ff9a07d509ea00111acc3352654b036ce842b3a45a538996a8b51d3acbec2d",
+   "local": true
+  },
+  {
+   "path": "9/models/ztz99a.bin",
+   "bytes": 153365,
+   "sha256": "b1b677278a470de0511413c4c9523c19e9da91f3c23d1dbea81f918a87bffa94",
+   "local": true
   },
   {
    "path": "9/snd/blast.mp3",
@@ -998,6 +1758,78 @@
    "sha256": "a53ad85d37ba50a98e228afb8a69b5af7815c201f6e73035ba99205157396d87"
   },
   {
+   "path": "9/tables/cook/gloss.webp",
+   "bytes": 262038,
+   "sha256": "64e723284a03c8a4cdef9c9e56c34d952a1f74567d7d4e3cb60fd137f7f93d2b",
+   "local": true
+  },
+  {
+   "path": "9/tables/cook/metal.webp",
+   "bytes": 5528,
+   "sha256": "82952c0dfc2de89ef42cf706144325f162d7b1b903408c5821b172a93feea5f2",
+   "local": true
+  },
+  {
+   "path": "9/tables/cook/near-s.webp",
+   "bytes": 244158,
+   "sha256": "f261016e9a422a9648f76bf40aed1ac290bb3760c5edf0040c5abaf8edc8fa30",
+   "local": true
+  },
+  {
+   "path": "9/tables/cook/near.webp",
+   "bytes": 754908,
+   "sha256": "7f923fe53f4696233597269c97f05344ecd3f989783119b952ebac8dda76a4bf",
+   "local": true
+  },
+  {
+   "path": "9/tables/cook/shape.bin",
+   "bytes": 960132,
+   "sha256": "7b3d1af9c193fae35c6a2b4a8785cd78198408712695ea7d3547ea90a182a3c3",
+   "local": true
+  },
+  {
+   "path": "9/tables/cook/table.json",
+   "bytes": 823,
+   "sha256": "6690e7037daa34db5b13f399ce7147ce2dcbcdcb0a4c7f1b825c5529ca5f21d8",
+   "local": true
+  },
+  {
+   "path": "9/tables/dorm/gloss.webp",
+   "bytes": 223190,
+   "sha256": "a5d450db23e3325d90db19834fe1fe345e7a61a4c1db95e9cbf35bf00dab55d1",
+   "local": true
+  },
+  {
+   "path": "9/tables/dorm/metal.webp",
+   "bytes": 11422,
+   "sha256": "ade6bab3e37538f887dab65f0a9698e433d585f8329cd443b180c761cb38dda6",
+   "local": true
+  },
+  {
+   "path": "9/tables/dorm/near-s.webp",
+   "bytes": 205060,
+   "sha256": "f23826343cc36653f79f7cbf67ddb1e907213ace23f7953cf8c89f3ab8aa7c06",
+   "local": true
+  },
+  {
+   "path": "9/tables/dorm/near.webp",
+   "bytes": 736748,
+   "sha256": "55ec39d27c663035b16bec4b11cb2c9553205a02ca336cba18cd912dc3b1f3e4",
+   "local": true
+  },
+  {
+   "path": "9/tables/dorm/shape.bin",
+   "bytes": 753160,
+   "sha256": "9df85bf2cb6209a0e1ea52712d0b09d1c7af6098912782f4fa389382c7b86ee8",
+   "local": true
+  },
+  {
+   "path": "9/tables/dorm/table.json",
+   "bytes": 841,
+   "sha256": "736ac7c2fa0a4843ea539be42d30cbc16b7843684ebfa6e865de90e37d26ac0f",
+   "local": true
+  },
+  {
    "path": "9/tables/kids/env.webp",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kids/env.webp",
    "bytes": 7242,
@@ -1104,6 +1936,114 @@
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kitchen/table.json",
    "bytes": 753,
    "sha256": "3551e88a22f1210c08ad9dbdc7d83fdcb02a5822f2b1b155cae1529aa6b90e9d"
+  },
+  {
+   "path": "9/tables/office/gloss.webp",
+   "bytes": 172546,
+   "sha256": "96940ab864638571b9ae061dc7e9f25ace1b8039fb5db996d07ae162a222ff65",
+   "local": true
+  },
+  {
+   "path": "9/tables/office/metal.webp",
+   "bytes": 4922,
+   "sha256": "1430b58c66b9b70e7c6d33df97cd131adc81bae62ce48c5d5319bab63108d3d6",
+   "local": true
+  },
+  {
+   "path": "9/tables/office/near-s.webp",
+   "bytes": 94240,
+   "sha256": "ed9e862eedac92b93261a7f7c9b1e49a59d84a119d1d13b3154f7c4bbdd39d65",
+   "local": true
+  },
+  {
+   "path": "9/tables/office/near.webp",
+   "bytes": 315688,
+   "sha256": "4b2bc687f3fdadb762ce73e51b9f37f3985b6081036670e4c5b06075a42f8927",
+   "local": true
+  },
+  {
+   "path": "9/tables/office/shape.bin",
+   "bytes": 402470,
+   "sha256": "a32e8c54b8497b8a0d6895cfe5c78db6905a690a6db3ce2e1a61e58192b81d40",
+   "local": true
+  },
+  {
+   "path": "9/tables/office/table.json",
+   "bytes": 824,
+   "sha256": "afe12561fb522432c479b8890eb1740d9d41d4050a8f5ad099e4e05a6d0e260e",
+   "local": true
+  },
+  {
+   "path": "9/tables/parcels/gloss.webp",
+   "bytes": 265432,
+   "sha256": "a3d9ac68aefc5e0f1b385dc6925d70125521a1c8a8c4dd265f9829303f1636c6",
+   "local": true
+  },
+  {
+   "path": "9/tables/parcels/metal.webp",
+   "bytes": 2894,
+   "sha256": "1ad1edcb626f68dfc4db6de9efd1304c24bd1f8d9165f8b35bcf62d2dd0f760d",
+   "local": true
+  },
+  {
+   "path": "9/tables/parcels/near-s.webp",
+   "bytes": 96634,
+   "sha256": "5d395642c893381473497575b8f6d840cf6fc2a54ab426bf4c194ad0660b5100",
+   "local": true
+  },
+  {
+   "path": "9/tables/parcels/near.webp",
+   "bytes": 323256,
+   "sha256": "6edd67bd8f50f562d0c24fcf85aad84e9c077f3be1f1b528d7091b527b49e0f3",
+   "local": true
+  },
+  {
+   "path": "9/tables/parcels/shape.bin",
+   "bytes": 328094,
+   "sha256": "843b5976758e424ef9ff5b80e3a16978db40ad4e4cbcb3551dfa9f46fde01e20",
+   "local": true
+  },
+  {
+   "path": "9/tables/parcels/table.json",
+   "bytes": 893,
+   "sha256": "349093a9a5ef57c41d31ba9ce7249d8fb8e313c61eb53da9dc9efe3b9aafcb1b",
+   "local": true
+  },
+  {
+   "path": "9/tables/repair/gloss.webp",
+   "bytes": 185616,
+   "sha256": "6442336416c8027db114c7492a5aaee95228f85b83b101587155089e7c136a42",
+   "local": true
+  },
+  {
+   "path": "9/tables/repair/metal.webp",
+   "bytes": 19836,
+   "sha256": "16881b4dd5736013e5932804b8c506967c6855a35ea118f57fb38c3eb6ec3cb5",
+   "local": true
+  },
+  {
+   "path": "9/tables/repair/near-s.webp",
+   "bytes": 144190,
+   "sha256": "5dbd5c427d1bd0f36bd901386cdb30911aa5d7850738001a4c54f96309e713f0",
+   "local": true
+  },
+  {
+   "path": "9/tables/repair/near.webp",
+   "bytes": 506582,
+   "sha256": "4750cb7c2ecd075f68b0319f6214f1204db2e844634097feea461dd57ea2c81b",
+   "local": true
+  },
+  {
+   "path": "9/tables/repair/shape.bin",
+   "bytes": 272710,
+   "sha256": "a03472408fe7ccb753f1782e75ef6b8003813205fbe44d3c0cb767fe666e7f63",
+   "local": true
+  },
+  {
+   "path": "9/tables/repair/table.json",
+   "bytes": 808,
+   "sha256": "19d8ffe99e32915e3caedc17c9adce40e6c06f21a2564948294055050201dc8d",
+   "local": true
   },
   {
    "path": "9/tables/shelves/env.webp",
@@ -1322,6 +2262,228 @@
    "sha256": "96cba770ed3f3d608b889ecc6d2a6c980e99b4a8b0c2d02112cdf62892f165ad"
   },
   {
+   "path": "9/ui/armory/abrams.webp",
+   "bytes": 19116,
+   "sha256": "30ba778cd524a0d2d0c21b85063d0ed2a8886e28cd4706e2123f34056351f2e7",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/ajax.webp",
+   "bytes": 21728,
+   "sha256": "2418b7248559a6c72052c60d91f2a920fcb6ea9c810f57aaefddde3c661fd50c",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/amx10.webp",
+   "bytes": 18918,
+   "sha256": "d73c998948345394c4f05b2d028bd527f75cd7711ecfeafe8c88eaaad8aca985",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/as90.webp",
+   "bytes": 21360,
+   "sha256": "4074fd4ada260080ea69cebdb1312a58b8ee09822c887cf3150a092027ddcbee",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/bradley.webp",
+   "bytes": 23028,
+   "sha256": "005d4c002330d93c1baa6be8970a53507a77b9a7f5fd58a557d3ceb00d136134",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/caesar.webp",
+   "bytes": 22310,
+   "sha256": "3ad2969bdd6e3714c0ee2f779818fc810e453094adb731260719f24d144113fd",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/challenger.webp",
+   "bytes": 19980,
+   "sha256": "21dc2e728d3fac9f9edcce0d4297e322774cb60e46871debd996945f7edf7afb",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/gepard.webp",
+   "bytes": 21332,
+   "sha256": "d22f9de107d643592c037f2cf8e82aca6cb9fb3a05c602c338a29a53775829d8",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/gj11.webp",
+   "bytes": 10768,
+   "sha256": "34f3d5843810000b6f8ec38dd83a9f341dcdaa9952fafa07c05254db5e2c40d7",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/himars.webp",
+   "bytes": 23922,
+   "sha256": "1cc44117051f87cf1fb04cba50cbf19da398fa1ccf08f13e0f3f41703a7ce5da",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/jaguar.webp",
+   "bytes": 19826,
+   "sha256": "263c7cc062505783b833eec2e3b17f5cb1fb1aa2d2ea9a7fd35f369fe53d60de",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/krasukha.webp",
+   "bytes": 21032,
+   "sha256": "81c13d1b71b076f327bf5f8623ea8e9787fd6a52066e22c7ef12e84c5a39a310",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/leclerc.webp",
+   "bytes": 19808,
+   "sha256": "18612f9bf639bf14eba4102f12ff366e0a4e05d759989aa39921de9b1dadb67e",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/leopard.webp",
+   "bytes": 19256,
+   "sha256": "7a5597083eb3ff492d471d4b430e71ecd7806d87345d9738403204c56ad09cb7",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/mshorad.webp",
+   "bytes": 18984,
+   "sha256": "96be9a6319ac5b88bae0cf45a1729ee3cc71b0b50837eb2886c23fcbfa508d8c",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/msta.webp",
+   "bytes": 20976,
+   "sha256": "7526132c647bdb75ca649b80bf0d670e15d67edc3d125bcfeb066a106d6dac11",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/pantsir.webp",
+   "bytes": 19750,
+   "sha256": "ce34de263d51d4cba53dc86300d7efa5f1d13cccf0adec18ce51abfdf31be4c1",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/pgz09.webp",
+   "bytes": 22288,
+   "sha256": "21d8d60eb966f1e6fc3d4fd75859095b54fc82c2a0bc466acbd0187f7d3ddf31",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/phl191.webp",
+   "bytes": 21684,
+   "sha256": "cca868fe2379d6966e11fdf94c6b042eac44adb2ff413c3d1e17fee33596d8c0",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/pzh2000.webp",
+   "bytes": 20348,
+   "sha256": "8402fa73d294d9a4a847b988757f983a5f0c4a29d15b4513c7bd0404fbb27557",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/skyranger.webp",
+   "bytes": 18528,
+   "sha256": "46f493b8beb6c75ac399be962c19f9fc5f47ece781a520ad43da86d31f46d7eb",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/stormer.webp",
+   "bytes": 21534,
+   "sha256": "f107713f86fea50eca873d8b6ec69e43cb7f936b5744f57f0afb7aca88ce421d",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/t90m.webp",
+   "bytes": 19634,
+   "sha256": "48680babdd45c157aad8d6127be2f42a4bb9f552b6550852a01fad8883e39c9c",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/zbl08.webp",
+   "bytes": 17566,
+   "sha256": "9bf6d3bca6fef56fc9442892ed945cc27bf7a33096d7da3fc2ae3aa14b32ee40",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/ztz100.webp",
+   "bytes": 19036,
+   "sha256": "d0ac02b07ad5c63f755befea995514f7403e0c5705f6905d729ee4dabf9d9973",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/ztz99a.webp",
+   "bytes": 19852,
+   "sha256": "2c7ff259a82f5893125e50ae9c7a7616c893a196704f9bf2b6760680042eebc8",
+   "local": true
+  },
+  {
+   "path": "9/ui/fields/cook.webp",
+   "bytes": 69788,
+   "sha256": "7b97ef96eda213eddf6b92eee9a4c6da6c9a213c90c1ebf94549ed0e8141518c",
+   "local": true
+  },
+  {
+   "path": "9/ui/fields/dorm.webp",
+   "bytes": 40430,
+   "sha256": "b510ef4fb0729353b51c924dbd052d5085fc5acad281026c8bf9737fa02dd0a8",
+   "local": true
+  },
+  {
+   "path": "9/ui/fields/kids.webp",
+   "bytes": 26672,
+   "sha256": "1168b8486065a972aef6afa352a293a4c277a01371b10acb1a8e803617bef10a",
+   "local": true
+  },
+  {
+   "path": "9/ui/fields/kitchen.webp",
+   "bytes": 36510,
+   "sha256": "0d4309ff7256cdc1011c62852b47fee1eb99e4b04f3be1933de0ee4adf0d2e43",
+   "local": true
+  },
+  {
+   "path": "9/ui/fields/office.webp",
+   "bytes": 36812,
+   "sha256": "c009bf269484d05712a6095103e3ec83052220de0d0567782e1fe8de7c746e3a",
+   "local": true
+  },
+  {
+   "path": "9/ui/fields/parcels.webp",
+   "bytes": 36908,
+   "sha256": "06c062f962e0586f7e452bda5b4f8e22d1903c359bc2aaec3caed5acb5c114c7",
+   "local": true
+  },
+  {
+   "path": "9/ui/fields/repair.webp",
+   "bytes": 58924,
+   "sha256": "fa761740bc7697601937d3137f5a8483af9efa680cd1ec4a53c7b6c14d1e10d3",
+   "local": true
+  },
+  {
+   "path": "9/ui/fields/shelves.webp",
+   "bytes": 42140,
+   "sha256": "a2b4e76c2df6fcd80fadc5a175c1daa504a9215eaf56be5d6f6895e3dd41cd61",
+   "local": true
+  },
+  {
+   "path": "9/ui/fields/store.webp",
+   "bytes": 29156,
+   "sha256": "e8ec24aa6b17cad5847055608e5010808c42a2c4add079a59f469925a2d5712f",
+   "local": true
+  },
+  {
+   "path": "9/ui/fields/table.webp",
+   "bytes": 23870,
+   "sha256": "1e3a9bfadc983cc8c0e161cb1abe10b08c5299a964dc3999e157cf151d2d2f06",
+   "local": true
+  },
+  {
+   "path": "9/ui/fields/workshop.webp",
+   "bytes": 34964,
+   "sha256": "b60caaafa09c18fa87e3a8004809db8da35582d73a0155380b82e11a0c7b2d17",
+   "local": true
+  },
+  {
    "path": "9/ui/fight.mp4",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/ui/fight.mp4",
    "bytes": 1865705,
@@ -1376,18 +2538,24 @@
    "sha256": "b3973936862f4cb77ae32d24f253d8a0e8b1de4fa2a0cf688833742889ee829d"
   },
   {
-   "path": "army.html",
-   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/index.html?v=9",
-   "bytes": 52249,
-   "sha256": "f8042999e424cc2a0b84370504630c4dc26ea92a75c30305aa771f6289410e75",
-   "patched": true,
-   "originalSha256": "6d93af828357b7add40035e114eccdd8b797f04a33704203e976b1689beb9e6b",
-   "patchWhy": "本地 three 引用、简体中文界面与兵种技能图鉴、返回玩法选择页、横屏布局与共享战场、统一转场与宋体控件"
+   "path": "army.css",
+   "bytes": 28511,
+   "sha256": "4d4ad31ed62377d1f84dbbf861af8f9d361ac59509c1f0c35f6423ecf8dc7f1b",
+   "local": true
   },
   {
-   "path": "battlefield.webp",
-   "bytes": 186532,
-   "sha256": "4de08a44b40ad84a697ef30ecea3b6a65cb4a1741bc407e91d53721ba1a58626",
+   "path": "army.html",
+   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/index.html?v=9",
+   "bytes": 19030,
+   "sha256": "d79e60570f1d0761665adc23f75f94a289a48d656dbc7b8472f71233d1d023ac",
+   "patched": true,
+   "originalSha256": "6d93af828357b7add40035e114eccdd8b797f04a33704203e976b1689beb9e6b",
+   "patchWhy": "本地 three 引用、简体中文界面与兵种技能图鉴、返回玩法选择页、横屏布局与共享战场、统一转场与宋体控件、历史战役入口与局部指挥界面"
+  },
+  {
+   "path": "campaigns.html",
+   "bytes": 322,
+   "sha256": "675891f60da75e2829f067b317dc4c18a2a5a718202762e27909adcd0fbdcd03",
    "local": true
   },
   {
@@ -1398,29 +2566,17 @@
   },
   {
    "path": "desk-battle/index.html",
-   "bytes": 1711497,
-   "sha256": "08fa7a1b7ab562ae86a3e291043721c2a1636063faa30ba54c7b1bf6a549418d",
+   "bytes": 1707522,
+   "sha256": "a1aa105b7957514984003717992fc6d3e7756efdd8a611b4fb330a95b310671e",
    "local": true,
    "patched": true,
    "originalSha256": "497615656b632b3123f17bfccfd2f2e0858fa484e05b3fa21043f9a44bdc176d",
-   "patchWhy": "接入玩法切换，支持单张照片复用视频帧识别及部署流程、横屏布局与共享战场、统一转场与宋体控件"
-  },
-  {
-   "path": "desk-song-LICENSE.txt",
-   "local": true,
-   "bytes": 4658,
-   "sha256": "f0cd877384a1ff3e7cd08200e60e5dae5e112ea7e2dbc1358d1de10d88c99c5c"
-  },
-  {
-   "path": "desk-song.woff2",
-   "local": true,
-   "bytes": 271332,
-   "sha256": "4eb3212a0e688124f1bd5214690ec33dd0b184474ca6e31adccb8cc3d81c643a"
+   "patchWhy": "接入玩法切换，支持单张照片复用视频帧识别及部署流程、横屏布局与共享战场、统一转场与宋体控件、接入历史战役地图与入口"
   },
   {
    "path": "desk.css",
-   "bytes": 26771,
-   "sha256": "f79e873844609da5a1c919c0b793b5f05191ac23bc1558b4450251bde6c84881",
+   "bytes": 21650,
+   "sha256": "8cba0a3139146800ff01381e29304277ebde9d5e2b93bdccbcf8bb2ff53bcfc9",
    "local": true
   },
   {
@@ -1430,47 +2586,82 @@
    "local": true
   },
   {
+   "path": "fonts/desk-number.woff2",
+   "bytes": 7920,
+   "sha256": "f51223aea7684ee5e068920d8ff3b9eeadab73755f93e7ff7069d03cc9662420",
+   "local": true
+  },
+  {
+   "path": "fonts/desk-sans-500.woff2",
+   "bytes": 140164,
+   "sha256": "1fc9220e7d73cfc852f0a75b1f68af0da6115a4b9a92bd8c94bd436d22ef6982",
+   "local": true
+  },
+  {
+   "path": "fonts/desk-sans-800.woff2",
+   "bytes": 141972,
+   "sha256": "0be3490528ac520d98abc12491d48849c76797b4116a6da35d67de0014ae0430",
+   "local": true
+  },
+  {
+   "path": "fonts/desk-title.woff2",
+   "bytes": 132272,
+   "sha256": "e9f3b5a0c07965e9ceab002d7f47bb94c3a8e8d2fd77d6a31d6e1f907716b5ee",
+   "local": true
+  },
+  {
+   "path": "fonts/LICENSE.txt",
+   "bytes": 4802,
+   "sha256": "4920420ad14233c8ad6a7188d67462d7b0873c7c18e98b9ecd56743e294915ba",
+   "local": true
+  },
+  {
    "path": "index.html",
-   "bytes": 1470,
-   "sha256": "e661855c96e33005796d8a39111f41b5af7c7818d0ab665e13f121840f0a4c81",
+   "bytes": 1206,
+   "sha256": "bf275f59e92d0e3be3c72235c7969b90d424435304acbc181846a601d1fb29e0",
    "local": true,
-   "patchWhy": "横屏布局与共享战场"
+   "patchWhy": "横屏布局、共享战场与历史战役入口"
   },
   {
    "path": "maps.html",
-   "bytes": 3053,
-   "sha256": "bb7cdd5b568e61a5a7c5efcfb5dd2913cb5b4771f92d93d6d96e18a490b519b6",
+   "bytes": 9778,
+   "sha256": "9e0b6e0edb65790c3621f803bd7c5c6067ad850541c8875884767ae59c9f5db1",
+   "local": true
+  },
+  {
+   "path": "scenes/army.webp",
+   "bytes": 106802,
+   "sha256": "979b06347aa508e813d7af12a2264796cfbaa8f474e1ffd89731405341b4620c",
+   "local": true
+  },
+  {
+   "path": "scenes/campaigns.webp",
+   "bytes": 122490,
+   "sha256": "a4f3b59705e448d323b33a88d887a419add1394beaaa69155196de4944f6ca1c",
+   "local": true
+  },
+  {
+   "path": "scenes/lobby.webp",
+   "bytes": 106400,
+   "sha256": "8db63cfa92b130a5239858d8874adc868fb80789dab9dbaee40f5237d47563ac",
+   "local": true
+  },
+  {
+   "path": "scenes/maps.webp",
+   "bytes": 113114,
+   "sha256": "fbd7d4fd3e3e6feab7a8ec95fd0c42a7103ad503e5aa51f772443dd309c36656",
+   "local": true
+  },
+  {
+   "path": "scenes/squad.webp",
+   "bytes": 82216,
+   "sha256": "fbba53aabf39555d875c4cf5b9dcd06163ee2979e19acde17435ed968ef03b19",
    "local": true
   }
  ],
- "absent": [
-  {
-   "path": "9/models/fpv.json",
-   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/fpv.json",
-   "status": 404,
-   "optional": true
-  },
-  {
-   "path": "9/models/fpv_a.webp",
-   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/fpv_a.webp",
-   "status": 404,
-   "optional": true
-  },
-  {
-   "path": "9/models/fpv_m.webp",
-   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/fpv_m.webp",
-   "status": 404,
-   "optional": true
-  },
-  {
-   "path": "9/models/fpv_n.webp",
-   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/models/fpv_n.webp",
-   "status": 404,
-   "optional": true
-  }
- ],
+ "absent": [],
  "totals": {
-  "files": 235,
-  "bytes": 109609910
+  "files": 431,
+  "bytes": 128289749
  }
 }

@@ -1,7 +1,19 @@
 // Loads the packed vehicles and builds the pictures of them: hull > turret > gun, wheels, rotors, and the pieces they burst into.
+import { unpackVehicle } from './vehicle-packet.js';
+import { EQUIPMENT } from './arsenal.js';
 import * as THREE from 'three';
 
-const bytes = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
+const column = (s,Type) => { if (s instanceof Type) return s; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Type(u.buffer); };
+async function vehicleData(base, name) {
+  const packed = !!EQUIPMENT[name];
+  const response = await fetch(base + name + (packed ? '.bin' : '.json'));
+  if (!response.ok) throw new Error('模型未找到 ' + name);
+  if (!packed) return response.json();
+  // The native quantized vehicle format, compressed at build time. Static
+  // mirrors do not need to negotiate an HTTP Content-Encoding header.
+  const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
+  return unpackVehicle(await new Response(stream).arrayBuffer());
+}
 export const TEAM = [{ tint: [1.89, 1.75, 1.38], glow: [.12, .62, 1.0], ui: '#63c1ff' }, { tint: [1.02, 1.10, 1.16], glow: [1.0, .12, .04], ui: '#ff705c' }];
 
 /** once a picture is a texture its source goes: Safari keeps a second unpacked copy of it otherwise */
@@ -13,14 +25,14 @@ export async function loadModels(base, renderer, names, onProgress, into = {}, m
   const L = new THREE.TextureLoader(), lib = into; names = names.filter(n => !lib[n]); let done = 0;
   const tex = (f, srgb, top = most) => new Promise((ok, no) => L.load(base + f, t => { if (top && t.image.width > top) t.image = small(t.image, top); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.onUpdate = letGo; ok(t); }, undefined, no));
   await Promise.all(names.map(async n => {
-    const [D, a, nn, m] = await Promise.all([fetch(base + n + '.json').then(r => r.json()), tex(n + '_a.webp', true), tex(n + '_n.webp'), tex(n + '_m.webp', false, phone ? 512 : most)]), parts = {};      // how rough and how much metal: half the size is plenty where a vehicle is a finger wide
+    const [D, a, nn, m] = await Promise.all([vehicleData(base,n), tex(n + '_a.webp', true), tex(n + '_n.webp'), tex(n + '_m.webp', false, phone ? 512 : most)]), parts = {};      // how rough and how much metal: half the size is plenty where a vehicle is a finger wide
     for (const [k, p] of Object.entries(D.parts)) {
-      const g = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(new Int16Array(bytes(p.p)), 3, true);
-      g.setAttribute('position', pos); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(bytes(p.nr)), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(bytes(p.uv)), 2, true));
-      g.setIndex(new THREE.BufferAttribute(new (p.wide ? Uint32Array : Uint16Array)(bytes(p.i)), 1)); g.computeBoundingBox(); g.computeBoundingSphere();
+      const g = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(column(p.p, Int16Array), 3, true);
+      g.setAttribute('position', pos); g.setAttribute('normal', new THREE.BufferAttribute(column(p.nr, Int8Array), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(column(p.uv, Uint16Array), 2, true));
+      g.setIndex(new THREE.BufferAttribute(column(p.i, (p.wide ? Uint32Array : Uint16Array)), 1)); g.computeBoundingBox(); g.computeBoundingSphere();
       parts[k] = { g, ext: p.ext, pivot: D.pivots[k] || [0, 0, 0], tris: p.tris };
     }
-    lib[n] = { name: n, parts, map: a, normalMap: nn, rm: m, size: D.size, emissive: D.emissive, meta: D.meta || {} };
+    lib[n] = { name: n, parts, map: a, normalMap: nn, rm: m, size: D.size, emissive: D.emissive, meta: D.meta || {}, muzzle: D.meta?.muzzle && new THREE.Vector3(...D.meta.muzzle) };
     onProgress?.(++done / names.length);
   }));
   return lib;
@@ -40,6 +52,7 @@ export const ROOM = { uLit: { value: null }, uLitBox: { value: new THREE.Vector4
 export function vehicleMaterial(M, team) {
   const T = TEAM[team], m = new THREE.MeshStandardMaterial({ map: M.map, normalMap: M.normalMap, roughnessMap: M.rm, metalnessMap: M.rm, roughness: 1, metalness: 1, envMapIntensity: 1.0, shadowSide: THREE.DoubleSide }); if (M.meta.objN) m.normalMapType = THREE.ObjectSpaceNormalMap;
   const u = m.userData.u = { uBurn: { value: 0 }, uHeat: { value: 0 }, uTint: { value: new THREE.Vector3(...T.tint) }, uGlow: { value: new THREE.Vector3(...T.glow) }, uPower: { value: M.emissive ? 1 : 0 }, uNoise: { value: noise }, uDirt: { value: .35 }, uTime: { value: 0 }, uLow: { value: M.parts.turret ? 0 : -M.size[1] * .5 } };
+  if (M.meta.armory) u.uTint.value.setScalar(1.08);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u, ROOM);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOb, vWo; varying float vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOb = position * length(modelMatrix[0].xyz); vOn = normal.y; vWo = (modelMatrix * vec4(position, 1.)).xyz;');
@@ -103,7 +116,7 @@ export function buildVehicle(M, team) {
   if (M.parts.thigh0) v.legs = [0, 1].map(i => { const p = k => M.parts[k + i].pivot, t = v.parts['thigh' + i] = add('thigh' + i, body, [0, 0, 0]), s = v.parts['shin' + i] = add('shin' + i, t, p('thigh')), f = v.parts['foot' + i] = add('foot' + i, s, p('shin')), H = p('thigh'), K = p('shin'), A = p('foot'), a = [K[0] - H[0], K[1] - H[1]], b = [A[0] - K[0], A[1] - K[1]]; return { t, s, f, H, A, L1: Math.hypot(...a), L2: Math.hypot(...b), a1: Math.atan2(a[1], a[0]), a2: Math.atan2(b[1], b[0]), up: 0 }; });
   for (const k of ['mg0', 'mg1']) if (M.parts[k] && v.turret) { const g = v.parts[k] = add(k, v.turret, M.parts.turret.pivot); g.rotation.order = 'YZX'; } if (M.parts.barrel) v.barrel = v.parts.barrel = add('barrel', body, [0, 0, 0]);
   v.spin = []; for (const k of Object.keys(M.parts)) if (/^(rot|wheel|fan)/.test(k)) { const n = v.parts[k] = add(k, body, [0, 0, 0]); n.userData.kind = k.startsWith('rot') ? 'rot' : k.startsWith('fan') ? 'fan' : 'wheel'; n.userData.r = Math.max(.05, M.parts[k].pivot[1]); v.spin.push(n); }
-  if (M.name === 'jet' || M.name === 'warthog' || v.spin.some(s => s.userData.kind === 'rot')) root.traverse(o => { o.castShadow = false; });   // too high above the table for a sharp shadow: a soft patch is drawn instead
+  if (M.name === 'jet' || M.name === 'warthog' || M.name === 'gj11' || v.spin.some(s => s.userData.kind === 'rot')) root.traverse(o => { o.castShadow = false; });   // too high above the table for a sharp shadow: a soft patch is drawn instead
   if (v.spin.some(s => s.userData.kind === 'rot')) {                          // blurred blades
     const big = M.name === 'heli' ? 1 : 0, bm = veil(v.u.uTime, big);
     for (const s of v.spin) { const kind = s.userData.kind; if (kind === 'wheel') continue; const fan = kind === 'fan', B = hub(M.parts[Object.keys(v.parts).find(k => v.parts[k] === s)], fan), d = new THREE.Mesh(DISC, bm); d.scale.setScalar(B.R); if (fan) { d.rotation.x = Math.PI / 2; d.userData.fan = 1; } else d.position.y = B.y; body.add(d); d.position.add(s.position); d.renderOrder = 4; v.discs = (v.discs || []).concat(d); }
@@ -156,7 +169,7 @@ const wreckCache = new Map();
 export function wreck(M, seed) {
   const key = M.name + seed; if (wreckCache.has(key)) return wreckCache.get(key);
   const all = chunks(M, 'hull', 9, seed), vol = c => c.half.x * c.half.y * c.half.z, by = [...all].sort((a, b) => (b.center.y + b.half.y * .5) - (a.center.y + a.half.y * .5)), big = [...all].sort((a, b) => vol(b) - vol(a)).slice(0, 2);
-  const fly = by.filter(c => !big.includes(c)).slice(0, Math.min(3, all.length - 3)), keep = all.filter(c => !fly.includes(c)), g = new THREE.BufferGeometry(), P = M.parts.hull; for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, P.g.attributes[k]);
+  const fly = by.filter(c => !big.includes(c)).slice(0, Math.min(3, all.length - 3)), keep = all.filter(c => !fly.includes(c)), g = new THREE.BufferGeometry(), P = M.parts.hull; for (const k of Object.keys(P.g.attributes)) g.setAttribute(k, P.g.attributes[k]);
   let n = 0; for (const c of keep) n += c.g.index.count; const ix = new (P.g.attributes.position.count > 65535 ? Uint32Array : Uint16Array)(n); n = 0; for (const c of keep) { ix.set(c.g.index.array, n); n += c.g.index.count; } g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingBox = P.g.boundingBox; g.boundingSphere = P.g.boundingSphere;
   const r = { g, ext: P.ext, fly }; wreckCache.set(key, r); return r;
 }

@@ -1,12 +1,13 @@
 // The battle made visible: turns what battle.js decides into vehicles, flashes, explosions, wrecks and sounds on the real table.
 import * as THREE from 'three';
+import { gunPort } from './arsenal.js';
 import { Field } from './field.js';
 import { TYPES, JET, FIRE } from './battle.js';
 import { SquadBattle } from './squads.js';
 import { Troops } from './troops.js';
 import { buildVehicle, wreck, chunks, shards, without, drop, TEAM } from './models.js';
 import { Powers } from './powers.js';
-import { FX, Rigid, unlike } from './fx.js'; import { hypot } from './same.js';
+import { FX, Rigid, unlike } from './fx.js'; import { roofMount, contactPoints } from './contact.js';
 import { World, Marks, Stripes } from './render.js';
 
 const V3 = THREE.Vector3, rand = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, Y = new V3(0, 1, 0);
@@ -39,11 +40,11 @@ export class Game {
   tips(names) {
     const all = names.map(n => [n, this.lib[n]]).filter(q => q[1]); for (const [n, M] of all) if (TYPES[n]?.guns && M.parts.mg0) { const g = M.parts.mg0.pivot, t = M.parts.turret.pivot; TYPES[n].mg = [g[0] - t[0], g[1], 0, t[0], t[2], 0]; }
     for (const [n, M] of all) {
-      if (TYPES[n]?.hatch && M.parts.turret) { const q = TYPES[n].hatch, t = M.parts.turret.pivot; TYPES[n].mg = [q[0], q[1], q[2], t[0], t[2], 0]; continue; } const T = TYPES[n], cab = n === 'rocket' || !M.parts?.turret, t = cab ? M.parts?.hull : M.parts.turret; if (T?.perch) { const q = T.perch; T.mg = [0, q[1], 0, q[0], q[2], 1]; continue; } if (!T || T.air || T.noAA || T.guns || !t) continue; const P = t.g.attributes.position, e = t.ext, b = t.g.boundingBox, X = [], N = P.count, lo = b.min, sz = b.max.clone().sub(b.min); for (let i = 0; i < N; i++) if (P.getY(i) > lo.y + sz.y * .4) X.push(P.getX(i) * e, P.getY(i) * e, P.getZ(i) * e);
-      let best = null, bs = -1e9; for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) { const x = (lo.x + sz.x * (cab ? .70 + .022 * i : .16 + .06 * i)) * e, z = (lo.z + sz.z * (.2 + .1 * j)) * e; let h = -9, H = -9, c = 0; for (let k = 0; k < X.length; k += 3) { const d = hypot(X[k] - x, X[k + 2] - z); if (d < .05) { h = Math.max(h, X[k + 1]); c++; } if (d < .15) H = Math.max(H, X[k + 1]); } if (c < 3) continue; const s = h - 2.2 * Math.max(0, H - h - .02) + Math.min(.03, Math.abs(z) * .15); if (s > bs) { bs = s; best = [x, h, z]; } }
+      if (TYPES[n]?.hatch && M.parts.turret) { const q = TYPES[n].hatch, t = M.parts.turret.pivot; TYPES[n].mg = [q[0], q[1], q[2], t[0], t[2], 0]; continue; } const T = TYPES[n], cab = n === 'rocket' || !M.parts?.turret, t = cab ? M.parts?.hull : M.parts.turret; if (T?.perch) { const q = T.perch; T.mg = [0, q[1], 0, q[0], q[2], 1]; continue; } if (!T || T.air || T.noAA || T.guns || !t) continue; 
+      const best = roofMount(t,cab);
       if (best) T.mg = cab ? [0, t.pivot[1] + best[1] + .062, 0, t.pivot[0] + best[0], t.pivot[2] + best[2], 1] : [best[0], t.pivot[1] + best[1] + .062, best[2], t.pivot[0], 0, 0];
     }
-    for (const [n, M] of all) { const T = TYPES[n]; if (!T) continue; const g = M.parts.gun, t = M.parts.turret; if (!g || !t) continue; const b = g.g.boundingBox, e = g.ext; T.tip = { tx: t.pivot[0], gx: g.pivot[0] - t.pivot[0], y: g.pivot[1], len: b.max.x * e, cy: (b.max.y + b.min.y) / 2 * e, w: Math.max(b.max.z, -b.min.z) * e, z: (b.max.z + b.min.z) / 2 * e }; }
+    for (const [n, M] of all) { const T = TYPES[n]; if (!T) continue; const g = M.parts.gun, t = M.parts.turret; if (!g || !t) continue; const b = g.g.boundingBox, e = g.ext; T.tip = { tx: t.pivot[0], gx: g.pivot[0] - t.pivot[0], y: g.pivot[1], len: M.muzzle?.x ?? b.max.x * e, cy: M.muzzle?.y ?? (b.max.y + b.min.y) / 2 * e, w: Math.max(b.max.z, -b.min.z) * e, z: (b.max.z + b.min.z) / 2 * e }; }
   }
 
   // ---- table ----
@@ -70,7 +71,7 @@ export class Game {
   }
   /** a fight that was computed without a picture is shown as it stands now */
   present() {
-    const B = this.battle; B.emit = this.heard; for (const u of B.veh) if (u.alive) { const v = this.addUnit(u, 0); v.fall = 0; v.landed = v.settled = true; v.rise = 1; } else if (!u.air && u.type !== 'biker' && !u.T.walk) this.ruin(u); for (const u of B.men) if (u.alive) this.troops.add(u, 0);
+    const B = this.battle; B.emit = this.heard; if (this.field.liveRows) this.on_cover(); for (const u of B.veh) if (u.alive) { const v = this.addUnit(u, 0); v.fall = 0; v.landed = v.settled = true; v.rise = 1; } else if (!u.air && u.type !== 'biker' && !u.T.walk) this.ruin(u); for (const u of B.men) if (u.alive) this.troops.add(u, 0);
     for (const s of B.shields) if (s.alive) this.powers.shield(s); for (const f of B.fires) this.on_ignite({ f }); for (const jet of B.jets) this.on_jet({ jet }); this.world.bakeEnv(); this.r.shadowMap.needsUpdate = true; if (B.over) this.on_over(B.over); this.onEvent('present');
   }
   /** a tank that was destroyed while nobody looked: burnt out, without its turret */
@@ -97,8 +98,9 @@ export class Game {
 
   // ---- helpers ----
   world3(v, node, x, y, z) { node.updateWorldMatrix(true, false); return new V3(x, y, z).applyMatrix4(node.matrixWorld); }
-  tip(u, side = 0) {
+  tip(u, side = 0, k = 0, missile = false) {
     const v = this.vis.get(u.id), M = v.M; if (v.legs) return this.world3(v, v.turret, .17, 1.10 - .872 + rand() * .13, (side < 0 ? -1 : 1) * (.44 + rand() * .08)); if (u.T.plane) { const b = M.parts.barrel; return side ? this.world3(v, v.body, .2, -.12, side * 1.09) : this.world3(v, v.body, b.pivot[0] + b.g.boundingBox.max.x * b.ext, b.pivot[1], b.pivot[2]); }
+    if (u.T.mount) return this.world3(v, v.gun, ...gunPort(u.type,k,missile));
     if (v.gun && (u.type === 'pickup' || u.type === 'mlrs' || u.type === 'tos')) { const many = u.type !== 'pickup', g = M.parts.gun, b = g.g.boundingBox, e = g.ext, r = k => .2 + .6 * k; return this.world3(v, v.gun, b.max.x * e, (b.min.y + (b.max.y - b.min.y) * (many ? r(rand()) : .5)) * e, (b.min.z + (b.max.z - b.min.z) * (many ? r(rand()) : side < 0 ? .22 : .78)) * e); }
     if (v.gun) { const g = M.parts.gun, b = g.g.boundingBox, e = g.ext; const z = u.type === 'flak' ? (side < 0 ? b.min.z : b.max.z) * e * .85 : u.type === 'rocket' ? (rand() - .5) * (b.max.z - b.min.z) * e * .7 : (b.max.z + b.min.z) / 2 * e; const y = u.type === 'rocket' ? (b.min.y + (b.max.y - b.min.y) * (.25 + .5 * rand())) * e : u.type === 'flak' ? (b.max.y * .6 + b.min.y * .4) * e : (v.tipY ??= this.barrelY(M)); return this.world3(v, v.gun, b.max.x * e, y, z); }
     return this.world3(v, v.body, M.size ? .42 * u.T.size : .4, -.07 * u.T.size, side * .7);
@@ -116,7 +118,7 @@ export class Game {
     const F = this.fx, P = this.tip(u, side), d = this.dir(a, p), n = v.shot = (v.shot || 0) + 1; v.rec = .22 + rand() * .2; if (n % 3) F.muzzle(P, d, .85 + rand() * .35, 'round'); if (n % 4 < 2) F.sparks(P.x - d.x * .42, P.y - .05, P.z - d.z * .42, 1, { dir: this.t1.set(-d.z * (side < 0 ? -1 : 1), .5, d.x * (side < 0 ? -1 : 1)).normalize(), cone: .5, speed: 1.5, life: .55, size: .007, col: [1, .78, .36] });
     if (n % 5 === 0) F.puffs.put(P.x, P.y, P.z, d.x * 1.1, d.y * .8 + .15, d.z * 1.1, .7 + rand() * .5, .82, .81, .79, .16, .03, .2, .1); if (n % 9 === 1) F.light(P.x, P.y, P.z, 1, .74, .36, 1.1, .09, 2.2);
   }
-  on_round({ u, a, p, side }) { const v = this.vis.get(u.id); if (!v) return; if (v.minis) { this.spit(v, u, a, p, side); return; } v.rec = .45; if (v.barrel) { v.whirl = 60; const P = this.tip(u), d = this.dir(a, p); if ((v.shot = (v.shot || 0) + 1) % 2) this.fx.muzzle(P, d, 1.5, 'round'); else { const F = this.fx; F.puffs.put(P.x, P.y, P.z, d.x * 1.4 + u.vx * .5, .1, d.z * 1.4 + u.vz * .5, .5 + rand() * .4, .8, .79, .77, .2, .03, .16, .1); F.sparks(P.x - d.x * .5, P.y - .03, P.z - d.z * .5, 1, { dir: this.t1.set(0, -1, 0), cone: .4, speed: 1.2, life: .5, size: .006, col: [1, .8, .4] }); } return; } this.fx.muzzle(this.tip(u, side), this.dir(a, p), .75, 'round'); }
+  on_round({ u, a, p, side, k }) { const v = this.vis.get(u.id); if (!v) return; if (v.minis) { this.spit(v, u, a, p, side); return; } v.rec = .45; if (v.barrel) { v.whirl = 60; const P = this.tip(u), d = this.dir(a, p); if ((v.shot = (v.shot || 0) + 1) % 2) this.fx.muzzle(P, d, 1.5, 'round'); else { const F = this.fx; F.puffs.put(P.x, P.y, P.z, d.x * 1.4 + u.vx * .5, .1, d.z * 1.4 + u.vz * .5, .5 + rand() * .4, .8, .79, .77, .2, .03, .16, .1); F.sparks(P.x - d.x * .5, P.y - .03, P.z - d.z * .5, 1, { dir: this.t1.set(0, -1, 0), cone: .4, speed: 1.2, life: .5, size: .006, col: [1, .8, .4] }); } return; } this.fx.muzzle(this.tip(u, side, k), this.dir(a, p), u.T.aa ? .92 : .75, 'round'); }
   /** a burning patch of ground: flames as long as it burns, a black spot under them */
   on_ignite({ f }) { this.fx.blaze(f.x, f.y + .005, f.z, () => f.t, .1); this.world.scorch(f.x, f.y, f.z, .62 + rand() * .2, .55); }
   burning(dt) {
@@ -126,7 +128,7 @@ export class Game {
   on_launch({ u, x, y, z, missile, k, fire, pod, side }) {
     if (pod) { const v = this.vis.get(u.id), F = this.fx; if (!v) return; const P = this.world3(v, v.body, .34, -.12, side), a = u.a; F.sheet('muzzle', { pos: P, dir: this.dir(a, u.pitch), size: .55, rate: 1.9 }); F.light(P.x, P.y, P.z, 1, .62, .26, 1.4, .12, 2.4); for (let i = 0; i < 4; i++) F.puffs.put(P.x - Math.cos(a) * .3, P.y, P.z - Math.sin(a) * .3, -Math.cos(a) * (1 + rand() * 2.2), -.1 - rand() * .5, -Math.sin(a) * (1 + rand() * 2.2), .9 + rand() * .6, .76, .74, .72, .34, .04, .30, .12); this.snd('missile', P, { v: .42, rate: 1.15 + rand() * .2 }); return; }
     if (fire) { if (!this.vis.has(u.id)) return; const P = this.tip(u), a = u.a + u.tur, F = this.fx, d = this.dir(a, u.gp); this.vis.get(u.id).rec = .35; F.sheet('muzzle', { pos: P, dir: d, size: .9, rate: 1.5 }); F.light(P.x, P.y, P.z, 1, .6, .22, 2.2, .16, 3); for (let i = 0; i < 4; i++) F.puffs.put(P.x - d.x * .7, P.y - d.y * .7, P.z - d.z * .7, -d.x * (1 + rand() * 2), .1 + rand() * .3, -d.z * (1 + rand() * 2), 1.2 + rand(), .66, .64, .61, .34, .07, .5, .16); if (!k) this.snd('salvo', P, { v: .9 }); return; }
-    if (!this.vis.has(u.id)) return; const P = this.tip(u, (this.flip = -(this.flip || 1)) * .5), a = u.a + u.tur, F = this.fx; this.vis.get(u.id).rec = .5; F.light(P.x, P.y, P.z, 1, .65, .3, 1.5, .22, 2.4); for (let i = 0; i < 7; i++) F.puffs.put(P.x, P.y, P.z, -Math.cos(a) * (1 + rand() * 2.2), .2 + rand() * .4, -Math.sin(a) * (1 + rand() * 2.2), 1 + rand(), .74, .72, .7, .42, .06, .42, .2); F.sparks(P.x, P.y, P.z, 10, { speed: 3, life: .3 }); this.snd('missile', P, { v: missile ? .6 : .5, rate: .9 + rand() * .25 });
+    if (!this.vis.has(u.id)) return; const P = this.tip(u, side ?? (this.flip = -(this.flip || 1)) * .5, k, missile), a = u.a + u.tur, F = this.fx; this.vis.get(u.id).rec = .5; F.light(P.x, P.y, P.z, 1, .65, .3, 1.5, .22, 2.4); for (let i = 0; i < 7; i++) F.puffs.put(P.x, P.y, P.z, -Math.cos(a) * (1 + rand() * 2.2), .2 + rand() * .4, -Math.sin(a) * (1 + rand() * 2.2), 1 + rand(), .74, .72, .7, .42, .06, .42, .2); F.sparks(P.x, P.y, P.z, 10, { speed: 3, life: .3 }); this.snd('missile', P, { v: missile ? .6 : .5, rate: .9 + rand() * .25 });
   }
   on_flares({ u, L }) { for (let i = 0; i < L.length; i += 2) this.later.push({ t: L[i].wait + .01, f: () => { const f = L[i]; this.fx.light(f.x, f.y, f.z, 1, .8, .5, 1.6, .2, 2.6); this.fx.sparks(f.x, f.y, f.z, 10, { speed: 1.8, up: 0, life: .4, col: [1, .8, .45] }); this.snd('missile', new V3(f.x, f.y, f.z), { v: .28, rate: 1.9 }); } }); }
   on_aps({ u, x, y, z }) {                                                 // a short blast from the tank meets the rocket in the air
@@ -176,6 +178,7 @@ export class Game {
   on_jetgun({ jet }) { const v = this.jets.get(jet.id); if (!v) return; const p = this.world3(v, v.root, JET.size * .3, -.12, .16); this.fx.muzzle(p, new V3(jet.dx, -.3, jet.dz).normalize(), .8, 'round'); if ((v.gs = (v.gs || 0) + 1) % 9 === 1) this.snd('burst', p, { v: .8, rate: 1.1 }); }
   on_jetdown({ jet }) { const v = this.jets.get(jet.id); if (v) { v.burning = 1; this.fx.airburst(v.root.position.clone(), .8); this.snd('boom', v.root.position, { v: .7 }); } }
   on_jetcrash({ jet, x, y, z }) { const v = this.jets.get(jet.id); this.fx.boom(new V3(x, y, z), 1.5); this.world.scorch(x, y, z, 1.7, 1); this.snd('boom', new V3(x, y, z), { v: 1, rate: .8 }); if (v) { this.breakUp(v, new V3(jet.dx * 5, 3, jet.dz * 5), 6, 1.2); this.scene.remove(v.root); this.jets.delete(jet.id); } }
+  on_cover() { this.world.updateCover(); this.marks.setField(this.field); this.r.shadowMap.needsUpdate = true; }
   on_over(o) { this.slow = 2.2; this.later.push({ t: 2.6, f: () => this.onEvent('over', o) }); }
   on_kill({ u, by, dx, dz, dmg }) {
     const v = this.vis.get(u.id), p = v.root.position.clone(), S = u.T.size; this.sel.delete(u.id); v.dead = true; this.onEvent('kill', { u, by });
@@ -193,7 +196,7 @@ export class Game {
     if (rand() < .4) this.later.push({ t: .5 + rand() * 1.6, f: () => { const q = v.root.position; this.fx.boom(new V3(q.x, q.y + .1, q.z), .5); this.snd('boom2', q, { v: .8 }); v.hot = 1; } });
   }
   loose(node, box, vel, spin, o) {
-    const c = box.getCenter(new V3()), half = box.getSize(new V3()).multiplyScalar(.5); node.updateWorldMatrix(true, false); const g = new THREE.Group(), p = new V3(), q = new THREE.Quaternion(), s = new V3(); node.matrixWorld.decompose(p, q, s); g.quaternion.copy(q); g.scale.copy(s); half.multiply(s); g.position.copy(c).applyMatrix4(node.matrixWorld); node.parent.remove(node); node.position.copy(c).negate(); node.rotation.set(0, 0, 0); g.add(node); this.scene.add(g); return this.rigid.add(g, half, vel, spin, o);
+    const c = box.getCenter(new V3()), half = box.getSize(new V3()).multiplyScalar(.5); node.updateWorldMatrix(true, false); const g = new THREE.Group(), p = new V3(), q = new THREE.Quaternion(), s = new V3(); node.matrixWorld.decompose(p, q, s); g.quaternion.copy(q); g.scale.copy(s); half.multiply(s); g.position.copy(c).applyMatrix4(node.matrixWorld); node.parent.remove(node); node.position.copy(c).negate(); node.rotation.set(0, 0, 0); g.add(node); this.scene.add(g); return this.rigid.add(g, half, vel, spin, { ...o, points: contactPoints(g) });
   }
   piece(v, part, c, vel, o = {}) { const me = new THREE.Mesh(c.g, v.mat), n = new THREE.Group(); me.scale.setScalar(c.ext); me.castShadow = true; n.add(me); part.add(n); return this.loose(n, new THREE.Box3(c.center.clone().sub(c.half), c.center.clone().add(c.half)), vel, new V3((rand() - .5) * 14, (rand() - .5) * 10, (rand() - .5) * 14), { fire: .5 + rand() * .7, ...o }); }
   own(v, g) { v.own.push(g); return g; }

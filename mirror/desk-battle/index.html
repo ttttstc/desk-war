@@ -710,23 +710,20 @@ document.documentElement.classList.toggle('touch',touchGame);
 </main>
 <section id="menu">
 
- <header><button id="nav" title="游戏菜单">
- <svg viewBox="0 0 48 48"><path d="M24 2 45 18 37 43 11 43 3 18Z M24 2 11 43 45 18H3L37 43Z M3 18 24 27 45 18M24 2V27L11 43M24 27 37 43"/></svg><span>菜单</span></button>
+ <header><a class="dw-back" href="../">大厅</a>
  <div id="settings">
- <a href="../maps.html?target=squad">我的战场</a><a href="../">切换玩法</a>
  <button id="music" title="开关游戏声音" aria-label="游戏声音"><svg viewBox="0 0 32 32"><path d="M3 12H9L17 5V27L9 20H3Z M22 10Q28 16 22 22 M26 6Q36 16 26 26"/><path class="muted" d="M2 3 30 30"/></svg></button>
  <button id="quality" title="切换画质" aria-label="画质"><svg viewBox="0 0 32 32"><path d="M4 25V7 M12 28V4 M20 28V4 M28 25V7 M1 17H7 M9 12H15 M17 21H23 M25 13H31"/></svg></button>
  <button id="expand" title="全屏" aria-label="全屏"><svg viewBox="0 0 32 32"><path d="M4 13V4H13 M19 4H28V13 M28 19V28H19 M13 28H4V19 M6 6 26 26"/></svg></button>
  <small id="settingText"></small></div></header>
  <div id="home">
-  <div id="headings"><h1>小队<span>对战</span></h1><div id="desc"><i data-icon="atlas"></i>6 对 6　/　三局两胜<i data-icon="ember"></i></div></div>
-  <div class="choices"><button id="record" class="primary phone"><i data-icon="scan"></i>拍摄桌面</button><button id="original" class="primary"><i>▷</i>立即开战</button><button id="upload"><i>+</i>导入图片或视频</button><button id="workshop" hidden><i>◇</i>工坊对战</button><button id="recent" hidden><i>◇</i>上次扫描</button></div>
-  <footer><button id="how">操作说明</button><span id="homeHint">拖入图片或视频，把你的桌面变成战场。</span><nav id="credit" aria-label="创作者">
+  <div id="headings"><h1>小队对战</h1><div id="desc">6 对 6　·　三局两胜</div></div>
+  <div class="choices"><a id="fieldCard" href="../maps.html?target=squad"><i id="fieldShot" style="background-image:url(desk-battle.jpg)"></i><span><small>预设桌面</small><b>木桌</b></span><em>更换战场</em></a><button id="original" class="primary">立即开战</button><button id="workshop" hidden>工坊对战</button><button id="recent" hidden>继续上次扫描</button></div>
+  <footer><button id="how">操作说明</button><span id="homeHint" role="status"></span><nav id="credit" aria-label="创作者">
    <a id="creator" href="https://amirmushich.com/" rel="author noopener" target="_blank">原作 <strong>AmirMushich</strong><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
    <a id="creatorX" href="https://x.com/AmirMushich" rel="noopener" target="_blank" aria-label="AmirMushich 的 X 主页"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h5.1L21 21h-5.1ZM21 3l-7.7 8.5M3 21l7.6-8.4"/></svg></a>
   </nav></footer>
  </div>
- <div id="drawer" hidden><h2>菜单</h2><button id="load">导入图片或视频</button><button id="base">立即开战</button><button id="saved">上次扫描</button><button id="forget">清除上次扫描</button><button id="help">操作说明</button><button class="back">返回</button></div>
  <div id="sheet" hidden>
   <h2 id="title">操作说明</h2><p id="brief">率先击败 8 人或在 45 秒结束时领先即可获胜。先赢两回合的一方赢得比赛。</p>
   <div id="plan" hidden>
@@ -781,11 +778,11 @@ document.documentElement.classList.toggle('touch',touchGame);
     <div><kbd>Esc</kbd><span>暂停或继续</span></div>
    </section>
   </div>
-  <div class="choices"><button id="begin" class="primary" hidden>继续战斗</button><button id="mobileSound" class="phone">声音</button><button id="restart" hidden>重新比赛</button><button id="homeBtn" hidden>菜单</button><button class="back">返回</button></div>
+  <div class="choices"><button id="begin" class="primary" hidden>继续战斗</button><button id="mobileSound" class="phone">声音</button><button id="restart" hidden>重新比赛</button><button id="homeBtn" hidden>回到首页</button><button class="back">返回</button></div>
  </div>
 </section>
 <section id="editor" hidden>
- <div class="top"><button id="exit">‹　菜单</button><h2>战场扫描</h2><button id="saveField" hidden>保存战场</button><button id="retake" class="phone">重新拍摄</button><button id="replace">更换素材 ＋</button></div>
+ <div class="top"><button id="exit">返回</button><h2>战场扫描</h2><button id="saveField" hidden>保存战场</button><button id="retake" class="phone">重新拍摄</button><button id="replace">更换素材 ＋</button></div>
  <div id="studio">
   <div id="workbench"><div id="visual"><canvas id="preview" width="1440" height="810"></canvas>
    <div id="empty"><button id="browse"><strong>+</strong>选择图片或视频</button><p>横向俯拍整个桌面，两端留空。录制视频时请保持稳定。</p><small>本机处理 · 支持 JPG、PNG、MP4、WebM 和浏览器可读取的 MOV</small></div>
@@ -57225,7 +57222,7 @@ function coverPreview(canvas,g){
     }
    }
    dot(x,y,15*unit,on?'#8beaff':flat?'#475161':'#64172a',on?'white':flat?'#ddd':'#ff8897');
-   g.fillStyle=on?'#081124':'white';g.font='700 '+(17*unit)+'px "Desk Song","Source Han Serif SC","思源宋体","Songti SC","Noto Serif SC","SimSun",serif';g.fillText(i+1,x,y)
+   g.fillStyle=on?'#081124':'white';g.font='700 '+(17*unit)+'px "Desk Sans","PingFang SC","Microsoft YaHei",sans-serif';g.fillText(i+1,x,y)
   }
   for(const [team,ids] of board.teams.entries())for(const id of ids){
    const p=board.spots[id],[x,y]=px(p.x,p.z);
@@ -57241,7 +57238,7 @@ function coverPreview(canvas,g){
    const w=52*unit;
    g.fillStyle='#091524f5';g.fillRect(x-w,y-18*unit,w*2,36*unit);
    g.strokeStyle='#8beaff';g.lineWidth=1.6;g.strokeRect(x-w,y-18*unit,w*2,36*unit);
-   g.fillStyle='#bdefff';g.font='650 '+(19*unit)+'px "Desk Song","Source Han Serif SC","思源宋体","Songti SC","Noto Serif SC","SimSun",serif';g.fillText('↕ '+h.toFixed(2),x,y);
+   g.fillStyle='#bdefff';g.font='650 '+(19*unit)+'px "Desk Sans","PingFang SC","Microsoft YaHei",sans-serif';g.fillText('↕ '+h.toFixed(2),x,y);
    sel.handle=[x,y,w,24*unit]
   }
  }
@@ -57310,7 +57307,7 @@ function workshop(){
  function disk(r,col){
   g.fillStyle=col;g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill()
  }
- function type(s,x,y,size,color='#fff',font='"Desk Song","Source Han Serif SC","思源宋体","Songti SC","Noto Serif SC","SimSun",serif'){
+ function type(s,x,y,size,color='#fff',font='"Desk Sans","PingFang SC","Microsoft YaHei",sans-serif'){
   g.font='bold '+size+'px '+font;g.textAlign='center';g.fillStyle=color;g.fillText(s,x,y)
  }
  box(0,0,2325,1086,grad(0,0,2050,1450,'#366779','#347a7c','#28545f','#1a384b'));
@@ -59951,7 +59948,7 @@ window.roundUI=function($){
   for(const id of ['sheet','homeBtn','begin'])show(id,true);
   show('restart',pause);show('guide',pause);show('plan',!(pause||end));
   show('rules',!round);show('recap',round||end);
-  show('quality',false);show('drawer',false);
+  show('quality',false);
   const next=match.number+Number(round);
   let title='第 '+next+' 回合',brief='回合规则';
   if(pause){
@@ -60465,7 +60462,7 @@ function ring(p,r,color,ratio=1){
  ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*ratio,0,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=2.7;ctx.stroke()
 }
 function text(p,msg,color='white',size=19){
- ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=(size*1.08)+'px "Desk Song","Source Han Serif SC","思源宋体","Songti SC","Noto Serif SC","SimSun",serif';msg=String(msg).toUpperCase();
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=(size*1.08)+'px "Desk Sans","PingFang SC","Microsoft YaHei",sans-serif';msg=String(msg).toUpperCase();
  ctx.lineWidth=4;ctx.strokeStyle=ink;ctx.strokeText(msg,p.x,p.y);ctx.fillStyle=color;ctx.fillText(msg,p.x,p.y)
 }
 function overlay(){
@@ -60649,7 +60646,7 @@ async function ready(){
  $('startup').hidden=true;command=window.orderMode;menu('brief');
  requestAnimationFrame(loop)
 }
-ready().catch(e=>{window.onerror(String(e),'',0)});
+ready().catch(e=>{console.error(e);window.onerror(String(e),'',0)});
 return {w,project,ground,clock,slow:()=>focusing,rate:()=>rate,get match(){return match},state:()=>({state,rate:hold?0:rate,frame,zoom,hold,command,armed,selected:[...selected],sound,level,focusing,energy}),camera,overlay}
 })();
 
@@ -60694,7 +60691,7 @@ window.mapper=(()=>{
    savedField = record;
    $('saveDialog').close();
    status('已保存到我的战场 · ' + name);
-   if (afterSave) location.assign(Desk.url(afterSave, armyMode ? {map:record.id} : {}));
+   if (afterSave) location.assign(Desk.url(afterSave, {map:record.id}));
   } catch { $('saveNote').textContent='无法保存，请检查浏览器存储权限和剩余空间。'; }
   finally { $('confirmSave').disabled = false; }
  };
@@ -60703,16 +60700,11 @@ window.mapper=(()=>{
  window.ultra=settingsStore.getItem('desk9.quality')!=='fast';
  window.soundOn=!storage.getItem('desk9.mute');
  if(mobile){
-  $('original').classList.remove('primary');
-  $('original').innerHTML='<i></i>工坊对战';
-  $('upload').innerHTML='<i></i>选择图片或视频';
-  $('homeHint').textContent='俯拍一张照片或 3 至 5 秒视频。';
   $('replace').textContent='选择图片或视频';
   $('deploy').textContent='开战';
   $('browse').innerHTML='<strong>+</strong>选择图片或视频';
   $('empty').querySelector('p').textContent='横向俯拍整个桌面，两端留空。视频建议录制 3 至 5 秒。';
-  $('guideScan').querySelector('p').textContent='图片和视频仅在本机处理。';
-  $('base').textContent='工坊对战'
+  $('guideScan').querySelector('p').textContent='图片和视频仅在本机处理。'
  }
  if (armyMode || creating) {
   document.querySelector('#tools .role').hidden = true;
@@ -60729,8 +60721,8 @@ window.mapper=(()=>{
  $('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{$('settingText').textContent='无法进入全屏'});
  function screen(name){
   $('menu').hidden=name==='editor';$('editor').hidden=name!=='editor';
-  for(const k of ['home','sheet','drawer'])$(k).hidden=name!==k;
-  $('recent').hidden=$('saved').hidden=$('forget').hidden=!storage.getItem(key);
+  for(const k of ['home','sheet'])$(k).hidden=name!==k;
+  $('recent').hidden=!storage.getItem(key);
  }
  function status(text,error=false){$('status').textContent=text;$('status').className=error?'issue':''}
  function busy(msg){$('saveField').hidden=!!msg||!draft||armyMode||creating;$('views').hidden=!!msg||!draft;$('busy').hidden=!msg;$('task').textContent=msg||'';$('tools').hidden=!!msg||!draft;$('guideScan').hidden=!$('tools').hidden;$('empty').hidden=!!msg||!!draft}
@@ -60751,25 +60743,20 @@ window.mapper=(()=>{
   editCover(false);preview.clear();view='volume';heightBefore=null;release(frames);
   token++;screen('editor');frames=[];draft=photo=board=null;drag=null;idx=-1;g.clearRect(0,0,cv.width,cv.height);busy();status('')
  }
- function pick(){if(!mobile)empty();$('video').click()}
- $('record').onclick=$('retake').onclick=()=>$('capture').click();
+ $('retake').onclick=()=>$('capture').click();
  $('leavePortrait').onclick=()=>location.reload();
  $('browse').onclick=$('replace').onclick=()=>$('video').click();
- $('upload').onclick=$('load').onclick=pick;
- $('forget').onclick=()=>{storage.removeItem(key);screen('home')};
- $('exit').onclick=()=>{if(target){location.assign(Desk.url('maps.html',{target}));return}token++;preview.clear();release(frames);frames=[];photo=draft=board=null;screen('home')};
- $('nav').onclick=()=>screen($('drawer').hidden?'drawer':'home');
- $('how').onclick=$('help').onclick=()=>screen('sheet');
+ $('exit').onclick=()=>{if(target){location.assign(Desk.url('maps.html',{target:creating?'':target}));return}token++;preview.clear();release(frames);frames=[];photo=draft=board=null;screen('home')};
+ $('how').onclick=()=>screen('sheet');
  document.querySelectorAll('.back').forEach(b=>b.onclick=()=>screen('home'));
 
  if(window.personal){
-  $('original').innerHTML='<i>▷</i>我的桌面';$('base').textContent='我的桌面';
+  $('original').textContent='我的桌面';
   $('workshop').hidden=false;$('workshop').onclick=()=>start(false,true)
  }
  document.querySelectorAll('[data-icon]').forEach(el=>insignia.mount(el,el.dataset.icon));
- for(const [id,key] of Object.entries({original:'play',upload:'scan',workshop:'wheel',recent:'reload'}))insignia.mount($(id).querySelector('i'),key);
- $('original').onclick=$('base').onclick=()=>start(false,!window.personal);
- $('recent').onclick=$('saved').onclick=()=>restore(false);
+ $('original').onclick=()=>start(false,!window.personal);
+ $('recent').onclick=()=>restore(false);
  $('capture').onchange=$('video').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)open(f)};
  window.addEventListener('dragover',e=>e.preventDefault());
  window.addEventListener('drop',e=>{e.preventDefault();if(!window.game&&$('startup').hidden&&e.dataTransfer.files.length)open(e.dataTransfer.files[0])});
@@ -60876,7 +60863,7 @@ window.mapper=(()=>{
    path(o.points);g.setLineDash(o.floor?[8,5]:[]);g.fillStyle=o.floor?'#0d1a2326':on?'#8ceaff55':'#e62b5045';g.fill();g.lineWidth=on?4:2.7;g.strokeStyle=on?'#adf3ff':o.floor?'#cad3d8':'#ff5368';g.stroke();g.setLineDash([]);
    const p=o.points.reduce((p,q)=>[p[0]+q[0]/o.points.length,p[1]+q[1]/o.points.length],[0,0]);
    const [x,y]=pixels(p);g.fillStyle=on?'#93e7ff':'#8a122a';g.beginPath();g.arc(x,y,15,0,7);g.fill();
-   g.textAlign='center';g.fillStyle=on?'#040412':'white';g.font='600 17px "Desk Song","Source Han Serif SC","思源宋体","Songti SC","Noto Serif SC","SimSun",serif';g.fillText(i+1,x,y+6)
+   g.textAlign='center';g.fillStyle=on?'#040412':'white';g.font='600 17px "Desk Sans","PingFang SC","Microsoft YaHei",sans-serif';g.fillText(i+1,x,y+6)
   }
   if(board)for(const [team,ids] of board.teams.entries())for(const id of ids){
    const p=board.spots[id],[x,y]=pixels([l+(p.x+5.6)/29.06*(r-l),t+(p.z+7.65)/13.57*(b-t)]);
@@ -61098,6 +61085,16 @@ window.mapper=(()=>{
  });
  screen('home');
  if(Desk.params.has('map'))loadSaved(Desk.params.get('map'));
+ else if(Desk.params.has('battle')){
+  const ticket=token;
+  import('../9/js/squad-campaign.js').then(async({squadCampaign})=>{
+    if(ticket!==token||window.game)return;
+    const campaign=squadCampaign(Desk.params.get('battle'),makeBoard);
+    window.Board=campaign.board;
+    projectTable(campaign.canvas,[0,0,1,1],campaign.board);
+    await start(false)
+  }).catch(e=>{console.warn('战役载入失败',e.message);$('homeHint').textContent='战役载入失败，请重新选择。'})
+ }
  else if(target)empty();
  return {open,debug:()=>({board,draft,view,markers:preview.markers(),camera:preview.camera,frames:frames.length,photo,idx,history:history.length,rotated})}
 })();

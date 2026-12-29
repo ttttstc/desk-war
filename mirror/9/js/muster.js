@@ -1,14 +1,33 @@
 // The army screen: units and strikes for points, veterans of earlier fights, the army the computer picks, and who places the units. The rules (prices, ranks) are in army.js.
-import { PERKS } from './battle.js';
-import { BUDGETS, SHOP, KINDS, ALL, HERO, worth, many, units, fits, forces, autoArmy, rank, homecoming, famed, sign, tally } from './army.js';
+import { EQUIPMENT, NATIONS } from './arsenal.js';
+import { PERKS, TYPES } from './battle.js';
+import { MAN } from './squads.js';
+import { BUDGETS, SHOP, KINDS, ALL, HERO, worth, many, units, fits, forces, autoTake, autoArmy, rank, homecoming, famed, sign, tally } from './army.js';
 
 const $ = s => document.querySelector(s), KEY = 'tw-army', any = () => Math.random(), el = (n, c, t) => { const e = document.createElement(n); if (c) e.className = c; if (t != null) e.textContent = t; return e; };
 /** army: new units and strikes; vets: all veterans at home; along: the ids of those who come along; builds: armies with a streak or a name; sent: the army of the last fight */
 export const muster = {
+  enemy: { army:{}, budget:null }, editingEnemy:false,
+  opponent() {
+    const { army, budget } = this.enemy;
+    return forces(units(army) ? army : autoTake(any,budget ?? this.worth));
+  },
+  get matched() { return !this.enemy.budget && !worth(this.enemy.army); },
+  turn(enemy) {
+    this.editingEnemy = enemy;
+    $('#armyUi').dataset.side = enemy ? 'foe' : 'own';
+    for (const b of $('#armySide').children) b.setAttribute('aria-pressed', +b.dataset.side === +enemy);
+    filterCards(''); paint();
+  },
   changed: null, budget: 50, army: {}, vets: [], along: [], builds: [], sent: null, hand: false,
   get team() { return this.along.map(id => this.vets.find(v => v.id === id)).filter(Boolean); }, get worth() { return worth(this.army, this.team); }, get key() { const V = this.team; return KINDS.map(k => many(this.army, k, V)).join(); }, get build() { return { b: this.budget, a: { ...this.army }, v: this.team.map(v => [v.k, rank(v), v.id]) }; }, forces() { return forces(this.army, this.team); },
   /** other points: an army that used all of them, or is now too dear, is picked anew */
-  limit(b) { if (b === muster.budget) return; const full = muster.budget - muster.worth < 2; muster.budget = b; if (full || muster.worth > b) take(); paint(); },
+  limit(b) {
+    if (this.editingEnemy) {
+      if (worth(this.enemy.army) > b) { nudge($('#budgets')); return; }
+      this.enemy.budget = b; paint(); return;
+    }
+    if (b === muster.budget) return; const full = muster.budget - muster.worth < 2; muster.budget = b; if (full || muster.worth > b) take(); paint(); },
   /** a fight begins; fresh: against an enemy it has not met yet, only that counts for a streak */
   march(fresh) { this.sent = { ...this.build, fresh }; },
   /** how it ended: 1 won, -1 lost or left, 0 a draw. Returns the build with its streak */
@@ -42,8 +61,11 @@ const take = () => { const [A, V] = autoArmy(any, muster.budget, muster.vets); m
 
 const cards = {}; let T = {}, BASE = './';
 /** where a unit's picture is in the sheet (4 across, 6 down, in the order of the shop) */
-export const place = (k, base) => { const i = KINDS.indexOf(k); return `background-image:url(${base}ui/units.webp);background-position:${(i % 4) / 3 * 100}% ${(i / 4 | 0) / 5 * 100}%`; };
-const face = k => { const e = el('i'); e.style.cssText = place(k, BASE); return e; }, called = k => T.units[KINDS.indexOf(k)] || T[k];
+export const place = (k, base) => {
+  if (EQUIPMENT[k]) return `background:url("${base}ui/armory/${k}.webp") center/contain no-repeat`;
+  const i = KINDS.indexOf(k); return `background-image:url(${base}ui/units.webp);background-position:${(i % 4) / 3 * 100}% ${(i / 4 | 0) / 5 * 100}%`; };
+const face = k => { const e = el('i'); e.style.cssText = place(k, BASE); return e; };
+export const called = k => EQUIPMENT[k]?.label || T.units[KINDS.indexOf(k)] || T[k];
 /** the sign of a rank: one to five gold angles, a star for the hero */
 const STAR = 'M8 .9l2.1 4.6 5 .6-3.7 3.4 1 5L8 12l-4.4 2.5 1-5L.9 6.1l5-.6z';
 function stripes(r, up = 0) { const e = el('u', up ? 'up' : ''), d = r > 3 ? 3.9 : 5, h = r >= HERO ? 16 : 4 + (r - 1) * d + 5; e.innerHTML = `<svg viewBox="0 0 16 ${h}" width="${r >= HERO ? 20 : 16}" height="${r >= HERO ? 20 : h}">${r >= HERO ? `<path class="star${up ? ' new' : ''}" d="${STAR}"/>` : Array.from({ length: r }, (_, i) => `<path class="${i < up ? 'new' : ''}" d="M1.5 ${i * d + 6.6} 8 ${i * d + 1.6}l6.5 5"/>`).join('')}</svg>`; return e; }
@@ -52,6 +74,7 @@ const score = n => { const e = el('small'); e.innerHTML = '<svg viewBox="0 0 12 
 
 // Keep descriptions keyed by the simulation identifiers, including the four consumable powers.
 const descriptions = {
+  ...Object.fromEntries(Object.entries(EQUIPMENT).map(([k,u]) => [k,NATIONS[u.country]+' · '+u.help])),
   strike: '拖出一条航线，战机沿线扫射并投下两枚炸弹。敌方防空火力可以击落战机。',
   orbital: '点击目标，3 秒后激光从上方照射一小片区域。适合攻击移动缓慢的重甲单位。',
   barrage: '点击目标区域，呼叫 10 发炮弹分散轰击。适合打击聚集的部队，注意避开友军。',
@@ -84,7 +107,7 @@ const descriptions = {
 
 function buildGuide() {
   const dialog = $('#guide'), list = $('#guideList');
-  for (const [title, keys] of [['战场技能', PERKS], ['地面与空中单位', KINDS]]) {
+  for (const [title, keys] of [['战场技能', PERKS], ['各国专属装备', Object.keys(EQUIPMENT)], ['地面与空中单位', KINDS.filter(k=>!EQUIPMENT[k])]]) {
     list.append(el('h3', '', title));
     for (const k of keys) {
       const row = el('article'), body = el('div'), name = el('strong', '', called(k));
@@ -100,16 +123,97 @@ function buildGuide() {
   $('#guideClose').onclick = () => dialog.close();
 }
 
+function current() {
+  if (!muster.editingEnemy) return {army:muster.army, budget:muster.budget, vets:muster.team};
+  return {army:muster.enemy.army, budget:muster.enemy.budget ?? muster.budget, vets:[]};
+}
+// The shop is one long shelf in sections; a tab shows one of them.
+const groupOf = k => EQUIPMENT[k]?.country || 'common';
+let tab = '';
+function filterCards(to = tab) {
+  tab = to;
+  for (const b of $('#country').children) b.setAttribute('aria-pressed', b.dataset.c === tab);
+  for (const s of document.querySelectorAll('#shop > section')) s.hidden = !!tab && s.dataset.group !== tab;
+  $('#extra').hidden = !!tab;
+  $('#shop').scrollTop = 0;
+}
+
+// The sheet beside the shelf: a large picture and how the unit compares with the best of all.
+const footman = { squad:[MAN.hp * MAN.squad, MAN.range, MAN.speed, 16], operator:[MAN.hp, 13, MAN.speed, 40], mortar:[MAN.hp, MAN.mortar.max, MAN.speed, MAN.mortar.dmg], sam:[MAN.hp, MAN.sam.max, MAN.speed, 34], sniper:[MAN.hp, MAN.snipe.max, MAN.speed, MAN.snipe.dmg] };
+function force(k) {
+  const t = TYPES[k];
+  if (!t) return footman[k];
+  const g = t.gun, a = t.alt;
+  const main = g.dps ? g.dps * g.time * (g.air || 1) : (g.dmg || 0) * (g.n || 1);
+  const volley = a?.shared ? Math.max(main, a.dmg) : main + (a ? a.dmg * a.n * .4 : 0);
+  return [t.hp, Math.min(20, t.jam || t.up || t.range[1]), t.speed, volley];
+}
+const flies = k => k === 'sam' || TYPES[k]?.up || TYPES[k]?.aa, BEST = [262, 20, 2.9, 170];
+let told = '';
+export function intel(k) {
+  const box = $('#intel');
+  if (!box || told === k) return;
+  told = k;
+  const strike = PERKS.includes(k), unit = EQUIPMENT[k], pic = el('div', 'pic');
+  pic.append(strike ? $(`#perks [data-p=${k}] svg`).cloneNode(true) : face(k));
+  const head = el('header'), cost = el('b', '', SHOP[k].cost);
+  cost.append(el('small', '', '点'));
+  head.append(el('small', '', unit ? NATIONS[unit.country] : strike ? '战场技能' : '通用兵种'), el('h3', '', called(k)), cost);
+  const facts = el('dl');
+  const jammer = TYPES[k]?.jam, stats = !strike && force(k);
+  if (stats) ['耐久', jammer ? '干扰范围' : '射程', '机动', '火力'].forEach((name, i) => {
+    const dd = el('dd'), v = Math.min(1, Math.sqrt(stats[i] / BEST[i]));
+    dd.style.setProperty('--v', v.toFixed(2));
+    facts.append(el('dt', '', name), dd);
+  });
+  box.replaceChildren(pic, head, facts, el('p', '', descriptions[k].replace(/^.{2,3} · /, '')));
+  if (!strike) box.append(el('span', 'tag', jammer ? '电子干扰' : flies(k) ? '可对空' : TYPES[k]?.air ? '空中单位' : '对地'));
+}
+
 export function buildMuster(texts, base) {
   T = texts; BASE = base; buildGuide(); const make = (k, strike) => {
-    const e = el('div', 'unit' + (strike ? ' perk' : '')), add = el('button', 'add'), less = el('button', 'less', '−'), n = el('b'), name = called(k); e.dataset.k = k; add.title = descriptions[k]; less.setAttribute('aria-label', `${T.less}: ${name}`);
-    add.append(strike ? $(`#perks [data-p=${k}] svg`).cloneNode(true) : face(k), el('span', '', name), el('em', '', SHOP[k].cost)); add.onclick = () => { if (!fits(muster.army, k, muster.budget, muster.team)) { nudge(e); return; } muster.army[k] = (muster.army[k] || 0) + 1; paint(); }; less.onclick = () => { if (--muster.army[k] <= 0) delete muster.army[k]; paint(); };
+    const e = el('div', 'unit' + (strike ? ' perk' : '')), add = el('button', 'add'), less = el('button', 'less', '−'), n = el('b'), name = called(k); e.dataset.k = k; less.setAttribute('aria-label', `${T.less}: ${name}`);
+    add.append(strike ? $(`#perks [data-p=${k}] svg`).cloneNode(true) : face(k), el('span', '', EQUIPMENT[k]?.short || name), el('em', '', SHOP[k].cost)); add.onclick = () => {
+      intel(k);
+      const {army,budget,vets} = current();
+      if (!fits(army,k,budget,vets)) { nudge(e); return; }
+      if (muster.editingEnemy) muster.enemy.budget = budget;
+      army[k] = (army[k] || 0) + 1; paint();
+    };
+    add.onpointerenter = add.onfocus = () => intel(k);
+    less.onclick = () => { const {army} = current(); if (--army[k] <= 0) delete army[k]; paint(); };
+    if (EQUIPMENT[k]) {
+      e.dataset.country = EQUIPMENT[k].country;
+      add.setAttribute('aria-label',NATIONS[EQUIPMENT[k].country]+' · '+name+' '+SHOP[k].cost+' 点');
+    }
     e.append(add, n, less); cards[k] = { e, add, less, n, name }; return e;
   };
-  const top = el('div'), builds = el('div'), vets = el('div'), strikes = el('div'); top.id = 'extra'; builds.id = 'builds'; builds.setAttribute('aria-label', T.builds); vets.id = 'vets'; strikes.id = 'strikes'; strikes.append(...PERKS.map(k => make(k, true))); top.append(builds, vets, strikes); $('#shop').replaceChildren(top, ...KINDS.map(k => make(k)));
+  const top = el('div'), builds = el('div'), vets = el('div'); top.id = 'extra'; builds.id = 'builds'; builds.setAttribute('aria-label', T.builds); vets.id = 'vets';
+  top.append(builds, vets);
+  const shelf = (group, title, keys, strike) => {
+    const s = el('section'), row = el('div', 'cards'); s.dataset.group = group;
+    row.append(...keys.map(k => make(k, strike))); s.append(el('h3', '', title), row); return s;
+  };
+  const nations = Object.entries(NATIONS).map(([id, name]) => [id, name, Object.keys(EQUIPMENT).filter(k => groupOf(k) === id)]).filter(q => q[2].length);
+  $('#shop').replaceChildren(top, shelf('perks', '战场技能', PERKS, true), shelf('common', '通用兵种', KINDS.filter(k => !EQUIPMENT[k])), ...nations.map(q => shelf(...q)));
+  $('#country').replaceChildren(...[['', '全部'], ['common', '通用'], ...nations, ['perks', '技能']].map(([id, name]) => {
+    const b = el('button', '', name); b.dataset.c = id; b.onclick = () => filterCards(id); return b;
+  }));
+  filterCards('');
+  for (const b of $('#armySide').children) b.onclick = () => muster.turn(b.dataset.side === '1');
   $('#budgets').replaceChildren(...BUDGETS.map(b => { const e = el('button', '', b); e.dataset.b = b; e.onclick = () => muster.limit(b); return e; }));
-  $('#take').onclick = () => { take(); paint(); }; $('#wipe').onclick = () => { muster.army = {}; muster.along = []; paint(); };
+  $('#take').onclick = () => {
+    if (muster.editingEnemy) { muster.enemy = { army:{}, budget:null }; }
+    else take();
+    filterCards(''); paint();
+  };
+  $('#wipe').onclick = () => {
+    if (muster.editingEnemy) muster.enemy.army = {};
+    else { muster.army = {}; muster.along = []; }
+    paint();
+  };
   for (const b of document.querySelectorAll('#hands button')) b.onclick = () => { muster.hand = b.dataset.h === '1'; paint(); }; paint();
+  intel(ALL.find(k => EQUIPMENT[k]) || 'segol');
 }
 function nudge(e) { const w = $('#purse'); for (const q of [w, e]) { q.classList.remove('no'); void q.offsetWidth; q.classList.add('no'); } }
 const PEN = '<svg viewBox="0 0 16 16" width="15" height="15"><path d="M10.6 2.9l2.5 2.5M2.6 13.4l.7-3.2 8-8 2.5 2.5-8 8z"/></svg>', pen = (label, act) => { const e = el('button', 'pen'); e.innerHTML = PEN; e.setAttribute('aria-label', label); e.onclick = act; return e; };
@@ -134,9 +238,20 @@ let listed = ''; function veterans() {
   box.hidden = !muster.vets.length; for (const e of box.children) { const v = muster.vets.find(v => v.id === +e.dataset.id), on = muster.along.includes(v.id); e.classList.toggle('has', on); e.classList.toggle('full', !on && !fits(muster.army, v.k, muster.budget, muster.team)); e.firstChild.setAttribute('aria-pressed', on); }
 }
 function paint() {
-  const A = muster.army, V = muster.team, w = worth(A, V); if (!cards.squad) return; $('#purse b').textContent = w; $('#purse span').textContent = '/ ' + muster.budget; $('#go').disabled = !units(A, V); $('#wipe').disabled = !w; veterans(); named();
-  for (const k of ALL) { const c = cards[k], n = A[k] || 0; c.e.classList.toggle('has', n > 0); c.e.classList.toggle('full', !fits(A, k, muster.budget, V)); c.n.textContent = n || ''; c.less.hidden = !n; c.add.setAttribute('aria-label', `${c.name}, ${SHOP[k].cost}, ${n}`); }
-  for (const b of document.querySelectorAll('#budgets button')) b.setAttribute('aria-pressed', +b.dataset.b === muster.budget); for (const b of document.querySelectorAll('#hands button')) b.setAttribute('aria-pressed', (b.dataset.h === '1') === muster.hand); keep(); muster.changed?.();
+  const {army:A, vets:V, budget} = current(), w = worth(A,V), enemy = muster.editingEnemy;
+  if (!cards.squad) return;
+  $('#purse b').textContent = w; $('#purse span').textContent = '/ ' + budget; $('#purse').style.setProperty('--spent', Math.min(1, w / budget).toFixed(3));
+  const other = muster.enemy.army;
+  const ok = units(muster.army,muster.team) && (!worth(other) || units(other));
+  $('#go').disabled = !ok; $('#wipe').disabled = !w;
+  $('#take').textContent = enemy ? '恢复匹配' : T.take;
+  $('#foeStatus').textContent = !units(muster.army,muster.team) ? '请先配置我方部队' :
+    worth(other) && !units(other) ? '敌方缺少作战单位' : '敌方 · ' + (muster.matched ? '同点匹配' : worth(other) ? worth(other)+' 点' : muster.enemy.budget+' 点随机');
+  veterans(); named();
+  $('#vets').hidden ||= enemy; $('#builds').hidden ||= enemy;
+  for (const b of $('#country').children) { const id = b.dataset.c, n = !id ? 0 : id === 'perks' ? PERKS.reduce((s, k) => s + (A[k] || 0), 0) : KINDS.reduce((s, k) => s + (groupOf(k) === id ? A[k] || 0 : 0), 0); b.dataset.n = n || ''; }
+  for (const k of ALL) { const c = cards[k], n = A[k] || 0; c.e.classList.toggle('has', n > 0); c.e.classList.toggle('full', !fits(A, k, budget, V)); c.n.textContent = n || ''; c.less.hidden = !n; c.add.setAttribute('aria-label', `${c.name}, ${SHOP[k].cost}, ${n}`); }
+  for (const b of document.querySelectorAll('#budgets button')) b.setAttribute('aria-pressed', +b.dataset.b === budget); for (const b of document.querySelectorAll('#hands button')) b.setAttribute('aria-pressed', (b.dataset.h === '1') === muster.hand); keep(); muster.changed?.();
 }
 /** the result screen: who has a new rank, who came home, which veterans fell */
 export function honours(out) { const box = $('#honours'); box.hidden = !out.length; box.replaceChildren(...out.map((o, i) => { const v = !o.fell && muster.vets.find(v => v.id === o.id), may = v && (famed(v) || v.name), e = el(may ? 'button' : 'div', 'unit vet' + (o.fell ? ' fell' : o.up ? ' won' : '')); e.style.setProperty('--i', Math.min(i, 9)); e.append(face(o.k), stripes(o.r, o.up), score(o.n)); const tag = el('span'), say = () => { const name = v ? v.name : o.name; tag.textContent = name || (may ? T.give : ''); tag.className = may && !name ? 'ask' : ''; e.setAttribute('aria-label', `${name ? name + ', ' : ''}${called(o.k)}, ${o.fell ? T.fell : titled(o.r)}, ${o.n}${may && !name ? ', ' + T.give : ''}`); }; say(); if (tag.textContent) e.append(tag); if (may) e.onclick = () => nameUnit(v, say); else e.setAttribute('role', 'img'); return e; })); }

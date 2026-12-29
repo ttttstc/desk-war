@@ -4,6 +4,17 @@
 import * as SM from './same.js';
 const SQ2 = Math.SQRT2;
 
+// how dear a step is on each kind of ground, and how fast a vehicle or a man gets along there
+const WAY = [1.16, 1, 1.32, 1.9];
+export const PACE = [1, 1.18, .8, .5];
+
+// Only the new, metric desks have calibrated prop heights.
+// Playable scale in metres per tank length. The room, shadows and collision
+// mesh stay registered while the table gains room for two flanks.
+export const deskTank = new Map([
+  ['office', .056], ['dorm', .060], ['cook', .056], ['repair', .055], ['parcels', .0576]
+]);
+
 export class Field {
   // surface: { cell, nx, nz, origin:[x,z], height: Float32Array, mask: Uint8Array } in metres-like units; tank: tank length in the same units
   constructor(surface, tank) {
@@ -19,12 +30,15 @@ export class Field {
     this.h = new Float32Array(n);                       // true height
     this.on = new Uint8Array(n);                        // 1 = table (or a thing on it)
     const s = surface;
+    // what the ground is made of on a campaign board: 0 open, 1 road, 2 undergrowth, 3 ford
+    if (s.terrain) this.terrain = new Uint8Array(n);
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
       const sx = Math.min(s.nx - 1, Math.floor(((i + .5) * cell) * tank / s.cell));
       const sz = Math.min(s.nz - 1, Math.floor(((j + .5) * cell) * tank / s.cell));
       const q = sz * s.nx + sx, p = j * this.nx + i;
       this.h[p] = Math.max(0, s.height[q]) * k;
       this.on[p] = s.mask[q];
+      if (s.terrain) this.terrain[p] = s.terrain[q];
     }
     this.dyn = new Uint8Array(n);                       // wrecks that block the way
     // trenches: only men go down into them. For everything else (tracks, shells, sight) the ground runs on over them at the height of their rim
@@ -45,6 +59,8 @@ export class Field {
   /** what a fallen man comes to lie on */
   floor(x, z) { const g = this.solid(x, z); return this.dug && g > -1e3 ? g - this.deep * this.inPit(x, z) : g; }
 
+  /** the kind of ground at a place; tables without a terrain layer are open everywhere */
+  kind(x, z) { if (!this.terrain) return 0; const p = this.idx(x, z); return p < 0 ? 0 : this.terrain[p]; }
   idx(x, z) {
     const i = Math.floor((x - this.x0) / this.cell), j = Math.floor((z - this.z0) / this.cell);
     return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i;
@@ -52,9 +68,51 @@ export class Field {
   cx(p) { return this.x0 + (p % this.nx + .5) * this.cell; }
   cz(p) { return this.z0 + (Math.floor(p / this.nx) + .5) * this.cell; }
 
+  // A scan is immutable. Live footprints form a replaceable layer over its
+  // original heights, leaving wrecks, water and the rematch data untouched.
+  setCover(rows) {
+    if (!this.surface.live || !Array.isArray(rows) || rows.length > 24) return false;
+    let area = 0;
+    for (const row of rows) {
+      if (!Array.isArray(row) || row.length !== 5 || !row.every(Number.isInteger)) return false;
+      const [a,b,c,d,h] = row;
+      if (a < 0 || b < 0 || c > this.nx || d > this.nz || a >= c || b >= d || h < 35 || h > 180) return false;
+      area += (c-a)*(d-b);
+    }
+    if (area > this.nx * this.nz * .28) return false;
+    if (!this.baseHeight) this.baseHeight = this.h.slice();
+    this.h.set(this.baseHeight);
+    for (const [a,b,c,d,h] of rows) {
+      for (let j=b;j<d;j++) for (let i=a;i<c;i++) {
+        const p = j*this.nx+i;
+        if (this.on[p]) this.h[p] = Math.max(this.h[p],h/100);
+      }
+    }
+    this.liveRows = rows;
+    this.build();
+    return true;
+  }
+
+  coverSurface() {
+    const s = this.surface;
+    if (!this.liveRows?.length) return s;
+    const height = s.height.slice(), k = this.cell*this.tank/s.cell;
+    for (const [a,b,c,d,h] of this.liveRows) {
+      for (let j=Math.round(b*k);j<Math.min(s.nz,Math.round(d*k));j++)
+        for (let i=Math.round(a*k);i<Math.min(s.nx,Math.round(c*k));i++) {
+          const p = j*s.nx+i;
+          if (s.mask[p]) height[p] = Math.max(height[p],h*this.tank/100);
+        }
+    }
+    return { ...s, height };
+  }
+
   build() {
+    this.roams?.clear();
     const { nx, nz, h, on, cell } = this, n = nx * nz;
-    const STEP = .17;                                   // a tank climbs a ledge up to about this high
+    // A 13.5 mm lip clears the phone and stationery but keeps boxes off limits.
+    const desk = deskTank.has(this.surface.table);
+    const STEP = desk ? .0135 / this.tank : .17;
     // drivable surface: ramps over low steps, so tanks climb a notebook or a phone smoothly
     const dh = this.dh = Float32Array.from(h);
     const wall = this.wall = new Uint8Array(n);
@@ -67,7 +125,7 @@ export class Field {
         if (u < 0 || v < 0 || u >= nx || v >= nz) continue;
         const q = v * nx + u; if (on[q]) lo = Math.min(lo, h[q]);
       }
-      if (h[p] - lo > STEP) wall[p] = 1;                // the face of a tall thing
+      if ((desk ? h[p] : h[p] - lo) > STEP) wall[p] = 1;                // the face of a tall thing
     }
     // tops of tall things: nothing gets up there, so they are blocked as well (flood from the biggest open table)
     this.peak = 0; for (let p = 0; p < n; p++) if (on[p] && h[p] > this.peak) this.peak = h[p];      // over this height nothing stands in the way of a shell
@@ -221,7 +279,8 @@ export class Field {
     const H = p => { const a = Math.abs(p % nx - ex), b = Math.abs(((p / nx) | 0) - ez); return (Math.max(a, b) + .414 * Math.min(a, b)) * cell; };
     g[s0] = 0; from[s0] = -1; stamp[s0] = T; push(s0, H(s0));
     let found = false, near = s0, nd = H(s0), guard = 0;
-    while (heap.length && guard++ < 14000) {
+    const limit = this.surface.campaign ? nx*nz*2 : 14000;
+    while (heap.length && guard++ < limit) {
       const p = pop(); if (p === e) { found = true; break; }
       const hp = H(p); if (hp < nd) { nd = hp; near = p; }
       const i = p % nx, j = (p / nx) | 0;
@@ -231,6 +290,7 @@ export class Field {
         const cl = dist[q]; if (cl < r * .72 && dist[p] >= cl) continue;
         let c = (a && b ? SQ2 : 1) * cell;
         c *= 1 + (cl < r ? 6 : cl < r * 1.8 ? .8 : 0);
+        if (this.terrain) c *= WAY[this.terrain[q]];
         c += Math.abs(dh[q] - dh[p]) * 3; if (crowd) c += crowd[q] * cell;
         const ng = g[p] + c;
         if (stamp[q] !== T || ng < g[q] - 1e-5) { stamp[q] = T; g[q] = ng; from[q] = p; push(q, ng + H(q)); }
@@ -256,23 +316,35 @@ export class Field {
   // two starting zones at the far ends of the free table; returns [[spots],[spots]] with the same count
   spawns(count, viewer) {
     const { nx, nz, wall, dist } = this, P = [];
-    for (let p = 0; p < nx * nz; p++) if (!wall[p] && dist[p] > .62) P.push(p);
+    // On the five remade desks, discard isolated gaps before ranking spawn
+    // points. Redirecting several vehicles from one pocket can bunch them up.
+    const lane = deskTank.has(this.surface.table)
+      ? this.roam(.56) : null;
+    for (let p = 0; p < nx * nz; p++) if (!wall[p] && dist[p] > .62 && (!lane || lane[p])) P.push(p);
     let mx = 0, mz = 0; for (const p of P) { mx += this.cx(p); mz += this.cz(p); } mx /= P.length; mz /= P.length;
     let a = 0, b = 0, c = 0; for (const p of P) { const x = this.cx(p) - mx, z = this.cz(p) - mz; a += x * x; b += x * z; c += z * z; }
-    const th = .5 * SM.atan2(2 * b, a - c), ax = SM.cos(th), az = SM.sin(th);
+    const campaign = !!this.surface.campaign;
+    const th = campaign ? 0 : .5 * SM.atan2(2 * b, a - c), ax = SM.cos(th), az = SM.sin(th);
     this.axis = [ax, az];
     let lo = 1e9, hi = -1e9; for (const p of P) { const s = (this.cx(p) - mx) * ax + (this.cz(p) - mz) * az; lo = Math.min(lo, s); hi = Math.max(hi, s); } const mid = (lo + hi) / 2, deep = (hi - lo) * .11;   // a large army stands closer together, it does not reach into the enemy's half
     const take = (sign, gap) => {
-      const S = P.map(p => ({ p, s: sign * ((this.cx(p) - mx) * ax + (this.cz(p) - mz) * az) })).sort((u, v) => v.s - u.s), out = [];
+      // Authored sectors always read west to east. Form ranks a little back
+      // from the rim, with enough space for a finger to pick adjacent vehicles.
+      const S = P.map(p => {
+        const s = sign * ((this.cx(p) - mx) * ax + (this.cz(p) - mz) * az);
+        const score = campaign ? -Math.abs(this.cx(p) - sign * this.bounds.maxx * .86) - .28 * Math.abs(this.cz(p)) : s;
+        return {p,s,score};
+      }).sort((u,v) => v.score - u.score), out = [];
       for (const { p, s } of S) {
-        if (s < sign * mid + deep) break; const x = this.cx(p), z = this.cz(p);
+        if (s < sign * mid + deep) { if (campaign) continue; break; } const x = this.cx(p), z = this.cz(p);
         if (out.every(([u, v]) => { const al = (u - x) * ax + (v - z) * az, ac = -(u - x) * az + (v - z) * ax; return Math.abs(al) > gap * 1.12 || Math.abs(ac) > gap * .72; })) out.push([x, z]);
         if (out.length >= count) break;
       }
       return out;
     };
-    let gap = 1.5, A = take(1, gap), B = take(-1, gap);
+    let gap = campaign ? 3.15 : 1.5, A = take(1, gap), B = take(-1, gap);
     while ((A.length < count || B.length < count) && gap > .6) { gap -= .1; A = take(1, gap); B = take(-1, gap); }
+    if (campaign) return [B, A];
     // the player's side is the one nearer to the camera
     if (viewer) { const d = s => { let x = 0, z = 0; for (const q of s) { x += q[0]; z += q[1]; } return SM.hypot(x / s.length - viewer[0], z / s.length - viewer[1]); }; if (d(A) > d(B)) return [B, A]; }
     return [A, B];
