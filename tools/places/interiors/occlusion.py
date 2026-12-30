@@ -55,7 +55,7 @@ out.joinpath(room+'.bin').write_bytes(gzip.compress((light*255+.5).astype('u1').
 
 size=(704,456)
 xx,zz=np.meshgrid(np.linspace(-38,38,size[0]),np.linspace(-25,25,size[1]))
-height={'living':-13.241,'balcony':-13.241,'tub':1.17,'sink':1.652}[room]
+height={'living':-13.241,'balcony':-13.241,'tub':1.87,'puddle':-.288,'pool':.463,'poolair':-12.537,'avenue':-13.288,'sink':1.652}[room]
 y=np.full_like(xx,height)
 if room=='living':
     # Rug and raised woven border above the floor.

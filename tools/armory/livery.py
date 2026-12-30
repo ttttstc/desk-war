@@ -20,6 +20,7 @@ MATERIALS = {
 }
 # base coat, second coat (plain parts), wheels, dust
 NATIONS = {
+    'jp': dict(plain=(121,126,94), wheel=(108,114,87), dust=(148,139,107)),
     'cn': dict(plain=(140, 141, 104), wheel=(134, 135, 100), dust=(158, 142, 110)),
     'us': dict(plain=(188, 169, 133), wheel=(176, 157, 123), dust=(178, 160, 126)),
     'ru': dict(plain=(118, 124, 91), wheel=(116, 121, 90), dust=(152, 136, 106)),
@@ -27,7 +28,7 @@ NATIONS = {
     'fr': dict(plain=(121, 127, 93), wheel=(118, 123, 92), dust=(156, 140, 110)),
     'de': dict(plain=(111, 121, 91), wheel=(108, 117, 88), dust=(146, 134, 106)),
 }
-_modules = ['fleet_cn', 'fleet_us', 'fleet_ru', 'fleet_gb', 'fleet_fr', 'fleet_de', 'fleet_air', 'fleet_sea']
+_modules = ['fleet_cn', 'fleet_us', 'fleet_ru', 'fleet_gb', 'fleet_fr', 'fleet_de', 'fleet_air', 'fleet_sea', 'fleet_aew', 'fleet_jetwing', 'fleet_rotor', 'fleet_motor']
 
 
 def vehicle(name):
@@ -130,7 +131,7 @@ def coat(nation, P, N, seed, style=None):
         if nation == 'ru':
             return digital(P, N, seed, [(106, 123, 132), (145, 153, 152), (86, 101, 116), (133, 144, 151)], cell=.36)
         base = dict(cn=(96, 104, 107), us=(109, 114, 115), de=(132, 140, 145),
-                    gb=(127, 132, 136), fr=(115, 129, 139))[nation]
+                    jp=(112,127,139), gb=(127, 132, 136), fr=(115, 129, 139))[nation]
         return blobs(P, seed, base, [(tuple(x - 19 for x in base), .52, 1.8, (1, 1, 1))], .032)
     if s == 'cn-air':
         return blobs(P, seed, (88, 94, 98), [((76, 82, 87), .54, 1.8, (1, 1, 1))], .1)
@@ -142,6 +143,8 @@ def coat(nation, P, N, seed, style=None):
         return blobs(P, seed, (115, 122, 88), [((164, 149, 113), .575, 1.15, (.75, 1.1, 1)), ((70, 72, 62), .655, 1.0, (.8, 1.2, 1))])
     if s == 'ru-green':
         return blobs(P, seed, (120, 126, 94), [((108, 115, 84), .55, 1.6, (1, 1, 1))], .1)
+    if s == 'jp':
+        return blobs(P, seed, (106,120,86), [((130,110,83), .517, 1.2, (.7,1.2,1)), ((81,85,62),.67,1.1,(1,1,1))])
     if s == 'gb':
         return blobs(P, seed, (122, 128, 95), [((86, 87, 77), .59, 1.15, (.6, 1.3, 1))])
     if s == 'fr':
@@ -371,7 +374,7 @@ def paint(V, comps, G, shade, bevel, tpu, DEST, RES, SUPER):
             a[dist > 6] = mean if suffix == 'a' else (0, 170, 20)
         if suffix == 'm':
             a = cv2.resize(a, (RES // 2, RES // 2), interpolation=cv2.INTER_AREA)
-        Image.fromarray(np.rint(np.clip(a, 0, 255)).astype(np.uint8)).save(DEST / f'{V.name}_{suffix}.webp', quality={'a': 84, 'n': 78, 'm': 74}[suffix], method=6)
+        Image.fromarray(np.rint(np.clip(a, 0, 255)).astype(np.uint8)).save(DEST / f'{V.name}_{suffix}.webp', quality=V.opt.get('webp', {'a': 84, 'n': 78, 'm': 74})[suffix], method=6)
     a = keep[used]
     print('   coat', a[painted > 0].mean(0).round(), 'fill %.2f' % used.mean())
 

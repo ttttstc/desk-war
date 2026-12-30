@@ -5,14 +5,28 @@
 | 环境 | 入口参数 | 编队原则 |
 |---|---|---|
 | 桌面或照片 | `army.html?t=office` 或从图库进入 | 步兵、装甲、防空、火力支援，剩余预算再补充机动力量 |
-| 浴缸、洗手池 | `t=tub`、`t=sink` | 主力舰 15 点，护航舰 10 点，航母 25 点。德国以第二组水面舰替代航母 |
-| 客厅上空、阳台 | `t=living`、`t=balcony` | 截击机 15 点，护航机 10 点，25 点组成一对 |
+| 浴缸、洗手池、泳池、水洼 | `t=tub`、`t=sink`、`t=pool`、`t=puddle` | 主力舰 15 点，护航舰 10 点，航母 25 点。德国以第二组水面舰替代航母 |
+| 客厅、阳台、泳馆、街口 | `t=living`、`t=balcony`、`t=poolair`、`t=avenue` | 截击机 15 点，护航机、预警机各 10 点。50 点自动编队为两架截击机、一架护航机及一架预警机 |
 
 国战从国家下拉框进入。中国和美国同属第一档，陆战耐久和伤害系数为 1.12，海空战为 1.06。其他国家和自由混编采用基础系数。每张兵种卡的数值为一轮射击全部命中时的估算值，实际伤害还受护甲、射角、拦截等影响。自动编队不能保证必胜。
 
-通用模型继续可在混编时使用。A-10、TOS 和虚构机甲另在美、俄、美队列可选。缺少确切型号的装备保留通用身份。步兵复用原骨骼、贴图和实例化批次，按国家调整军服、臂章、盔形与步枪外形。装备与军服按微缩游戏的可读性取舍。
+### 七国装备
 
-福建舰搭载歼-15，福特号搭载 F-35C，库兹涅佐夫号搭载苏-33，伊丽莎白女王号搭载 F-35B，戴高乐号搭载阵风 M。舰载机从母舰起飞、投射武器、返航整备。第一人称接管母舰可以指挥放飞，舰载机不单独占用购买点数。
+中国、美国、俄罗斯、英国、法国、德国和日本共用五种步兵岗位。国战使用对应军服与臂章。美国与英国共用阿帕奇，美国与日本共用 F-35A。通用主战坦克、轮式坦克和自爆摩托退出选购，旧模型仍保留作基础类型。武装皮卡、履带防空车、通用火箭炮、自行火炮和干扰车留在混编。
+
+中国试验装备为刑天、玄武、惊雷、飞廉。美国有泰坦、激光坦克、等离子坦克和黄蜂。两国步行机甲复用原模型。歼-36 为暂称，外形和能力为游戏推演。
+
+### 远程交战
+
+空域每边扩大到原来的 5.25 倍。目标框标注三维斜距，游戏内每单位折算一虚拟公里，不足一公里显示米数。绿色表示已完成锁定。敌机进入友机雷达后才会出现在指挥图和瞄准界面。第一人称目视距离为 10，超出后看航迹和目标框。预警机巡航共享 84 范围内的目标，主动扫描持续 8 秒。引导范围内友机的锁定距离增加 20%，锁定时间从 0.92 秒缩短为 0.45 秒。失去预警覆盖即退回普通锁定。战机发射后脱离，挂载耗尽整备 19 秒。自动战机不追尾扫射。接管战机后按住副武器等待锁定，主武器保留机炮。只剩预警机不能继续争夺制空权。
+
+战斗机接管时，抬头显示器标出航向、空速、高度、目标方位与锁定进度。按住空空导弹键或 Q，进入射程并完成锁定后发射。橙色方向提示和警报表示导弹来袭，近距离可用 F 或诱饵键干扰。加力可持续约 4 秒，空量到满量需要 12 秒。耗尽后需松开并恢复至四分之一才能再次加力，换机不重置储量。高速时转弯更宽，减速可收紧转弯。导弹飞越目标后仍可能撞上其他战机。以上为游戏设定。
+
+预警机由 `tools/armory/fleet_aew.py` 原创建模，沿用军械库烘焙流程。资料仅供外形和编队身份核对，未打包照片。参考[空警-500](https://www.mod.gov.cn/gfbw/tp_214132/tbtj_214138/4806109_15.html)、[美国 E-3](https://www.af.mil/News/Features/Article/599982/tech-report-e-3-sentry-awacs/)、[俄罗斯 A-50U](https://rostec.ru/media/pressrelease/rostekh-peredal-vks-shestoy-samolet-lokator-a-50u/)、[英国楔尾](https://www.raf.mod.uk/aircraft/wedgetail-aew-mk1/)、[法国 E-3F](https://www.defense.gouv.fr/sites/default/files/air/Plaket%20E3F%202021_calameo.pdf)和[北约驻德 E-3A 机队](https://www.nato.int/en/news-and-events/articles/news/2025/07/30/natos-eyes-in-the-sky-obtain-air-to-air-refuelling-certification)。德国编队使用北约协同位。
+
+水域每边为原来的 1.4 倍。主力和护航舰的反舰导弹各自独立装填，先升空再掠海。舟山、伯克、守护、铁公爵、福尔班、萨克森在游戏中配有直航鱼雷，按 F 或点鱼雷发射。鱼雷射程 13，沿水线前进，可转向闪避或利用浮物阻挡，近防系统无法拦截。上述装备组合与数值均为游戏平衡设定。
+
+福建舰可按 F 切换歼-35 和歼-15T，山东舰搭载歼-15，加贺号搭载 F-35B，福特号搭载 F/A-18E，林肯号搭载 F-35C，库兹涅佐夫号搭载苏-33，伊丽莎白女王号搭载 F-35B，戴高乐号搭载阵风 M。舰载机从母舰起飞、投射武器、返航整备。第一人称接管母舰可以指挥放飞，舰载机不单独占用购买点数。
 
 ## 模型来源
 
@@ -82,9 +96,19 @@
 - `su33` · [Sukhoi Su-33 at MAKS-2007 airshow.jpg](https://commons.wikimedia.org/wiki/File:Sukhoi_Su-33_at_MAKS-2007_airshow.jpg)
 - `rafalem` · [French Navy Rafale M performs touch and go landings on the USS Dwight D. Eisenhower (5).jpg](https://commons.wikimedia.org/wiki/File:French_Navy_Rafale_M_performs_touch_and_go_landings_on_the_USS_Dwight_D._Eisenhower_%285%29.jpg)
 
+### 新增模型的外观依据
+
+以下链接只作外形参考。模型由军械库脚本生成，照片未打包。
+
+- 中国 [15 式](https://eng.mod.gov.cn/xb/News_213114/TopStories/4851975.html)、[舰载机](https://eng.mod.gov.cn/2025xb/D/P_251753/16483088.html)、[新机公开资料](https://www.wpafb.af.mil/Portals/60/Gryphon%20Growl%2024%20MAR%2025.pdf#page=2)、[军舰](https://eng.mod.gov.cn/xb/Home/Focus/16395418.html)。
+- 日本 [陆上自卫队装备](https://www.mod.go.jp/gsdf/equipment/ve/)、[航空自卫队](https://www.mod.go.jp/asdf/en/gallery/)、[摩耶](https://www.mod.go.jp/msdf/equipment/ships/ddg/maya/)、[最上](https://www.mod.go.jp/msdf/equipment/ships/ffm/mogami/)、[出云级](https://www.mod.go.jp/msdf/equipment/ships/ddh/izumo/index.html)。
+- 美国 [F-15E](https://www.af.mil/News/Photos.aspx?igtag=F-15E+Strike+Eagle)、[海军](https://www.cpf.navy.mil/photo-gallery/igphoto/2003522237/)，英国[弓箭手](https://www.baesystems.com/dam/jcr%3A2f6ba326-1c5a-4263-9eeb-1731a8f8dae4)。
+- [2S25](https://commons.wikimedia.org/wiki/File%3A2S25_-_Army-2023-08.jpg)、[卡-52](https://commons.wikimedia.org/wiki/File%3AKamov_Ka-52_Alligator.jpg)、[德军装备](https://www.bundeswehr.de/de/das-ist-unsere-ausruestung-98408)、[虎式 HAD](https://www.airbus.com/sites/g/files/jlcbta136/files/2022-12/famet_tiger_had.final_.pptx_0.pdf)。
+- 场景参考[独立浴缸](https://resources.kohler.com/plumbing/kohlerapac/pdf/KOHLER%20Bathtubs%20catalogue%202024_final_preview%201%20%282%29.pdf#page=46)、[泳池](https://www.pexels.com/photo/steps-in-swimming-pool-17402483/)和[路面水洼](https://www.pexels.com/photo/close-up-of-a-small-puddle-on-the-street-13825537/)。
+
 ## 性能与恢复
 
-浴缸和洗手池在 GPU 上以 40 Hz 推进波动。弹着点和舰船运动写入高度场，波面法线同时影响窗景倒影、折射和水底光斑。倒影包含房间与浮物，战斗单位在独立图层绘制。水面不反馈到碰撞、伤害或联网模拟。客厅与阳台保留三维家具、门窗及护栏，窗外为全景照片的局部。见[制作与验证流程](../tools/places/README.md#海空战房间)。
+四张海战地图在 GPU 上以 40 Hz 推进波动。弹着点和舰船运动写入高度场，波面法线同时影响窗景倒影、折射和水底光斑。倒影包含房间与浮物，战斗单位在独立图层绘制。水面不反馈到碰撞、伤害或联网模拟。客厅与阳台保留三维家具、门窗及护栏，窗外为全景照片的局部。见[制作与验证流程](../tools/places/README.md#海空战房间)。
 
 触屏首页使用当前战场的实机截图，编队时加载特效和目标房间，开战时只取双方需要的装备和关联舰载机。相机识别模块在选择相机入口后加载。固定镜头复用全分辨率背景，动态水面和接管视角实时更新。横屏模拟只能验证请求量和绘制次数，温升需要真机测量。
 

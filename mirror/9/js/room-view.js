@@ -48,7 +48,7 @@ const fragment=`
     base=mix(vec3(dot(base,Y)),base,1.083);
     base=max(vec3(0.),base-.014);
     base+=vec3(.002,.006,.009);
-    #ifndef BALCONY
+    #if defined(TUB) || defined(SINK) || defined(LIVING)
       // Integrate the portion of the viewing ray that crosses sunlight
       // from the aperture. Clip to the camera's entry into the room.
       float len=length(to);
@@ -117,7 +117,7 @@ export function roomView(id,scene,root,moving,wave,scale,sun) {
   const uniforms={
     plate:{value:bg.texture},depthMap:{value:bg.depthTexture},
     sun:{value:sun},eye:{value:new T.Vector3()},ray:{value:new T.Matrix4()},
-    exposure:{value:({living:1.065,balcony:.981,tub:1.071,sink:1.052})[id]}
+    exposure:{value:({living:1.065,balcony:.981,tub:1.071,sink:1.052,pool:1.03,poolair:1.03,puddle:1.08,avenue:1.08})[id]}
   };
   const defines={[id.toUpperCase()]:1, CEILING_Y:wet?'28.55':'15.62'};
   if(wet)defines.WET=1;

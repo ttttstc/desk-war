@@ -21,7 +21,7 @@ export class Field {
     this.surface = surface;
     this.tank = tank;
     const k = 1 / tank;
-    const cell = 0.2;                                   // game units per nav cell
+    const cell = surface.domain === 'air' ? .6 : .2;   // empty airspace needs no finer ground grid
     const x0 = (surface.origin[0] - surface.cell / 2) * k, z0 = (surface.origin[1] - surface.cell / 2) * k;
     const w = surface.nx * surface.cell * k, d = surface.nz * surface.cell * k;
     this.cell = cell; this.x0 = x0; this.z0 = z0;

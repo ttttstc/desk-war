@@ -32,7 +32,13 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
     document.body.dataset.order = k;
   }
   function toggleAdd(on) { additive = on; multi.setAttribute('aria-pressed', on); }
-  function toggleCamera(on) { camera = on; orbit.setAttribute('aria-pressed', on); }
+  // Air patrols are small enough that a normal swipe should move the
+  // view. Invert only the drag tool, keeping tap orders and Shift selection.
+  let airMap=false;
+  function toggleCamera(on) {
+    camera=on;
+    orbit.setAttribute('aria-pressed',on);
+  }
   const chosen = () => { const G = getGame(); return alive(G).filter(u => G.sel.has(u.id)); };
   const pick = (units, add) => {
     const G = getGame();
@@ -108,6 +114,9 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
   }
   function reset(virtual) {
     groups.clear(); shown = ''; size = -1; turn = 0;
+    airMap=virtual && getGame().field.surface.domain==='air';
+    orbit.textContent=airMap?'框选':'旋转';
+    orbit.title=airMap?'切换拖动框选和旋转。按住 Shift 拖动可加选':'拖动旋转视角。双指平移、缩放或旋转';
     clear(); toggleCamera(false); orbit.hidden = !virtual;
     box.classList.remove('on');
   }
@@ -146,6 +155,15 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
   };
   multi.onclick = () => { cancelPower(); arm(''); toggleAdd(!additive); toggleCamera(false); };
   orbit.onclick = () => { cancelPower(); arm(''); toggleCamera(!camera); toggleAdd(false); };
+  // After a fast canvas swipe mobile Chromium can deliver touchend
+  // without a click. Consume a tap released over the same camera button.
+  $('viewTools').addEventListener('touchend', e => {
+    if (!airMap || !e.cancelable || e.touches.length || e.changedTouches.length!==1) return;
+    const b=e.target.closest('button'), p=e.changedTouches[0];
+    if (!b || !b.contains(document.elementFromPoint(p.clientX,p.clientY))) return;
+    e.preventDefault();
+    b.click();
+  }, {passive:false});
   const ids = units => together(units.map(u => u.id));
   /** orders that need no place on the table are given at once, the others wait for a tap */
   function order(k) {
@@ -244,5 +262,5 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
       message((advance ? '推进' : '移动') + (what ? '到' + what[0] + '，' + what[1] : dest === hit ? '到标记位置' : '到附近可通行位置'));
     }
   }
-  return { tap, drag, hover, restore, sync, reset, disarm:() => arm(''), get camera(){return camera;}, get armed(){return !!action;} };
+  return { tap, drag, hover, restore, sync, reset, disarm:() => arm(''), get camera(){return airMap ? !camera && !additive : camera;}, get armed(){return !!action;} };
 }

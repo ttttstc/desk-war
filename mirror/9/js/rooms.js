@@ -82,7 +82,7 @@ async function skylight(id) {
 export async function roomScene(id, baking=false) {
   const [tex,baked]=await Promise.all([loadSurfaces(id),baking?null:skylight(id)]);
   const surface=arenaSurface(id), A=ARENAS[id], scene=new T.Scene(), root=new T.Group();
-  root.scale.setScalar(surface.tank); scene.add(root);
+  root.scale.setScalar(A.tank); scene.add(root);
   scene.background=new T.Color(0xc8e2e9);
   scene.fog=new T.FogExp2(0xefede8,.048);
   const textures=Object.values(tex), buckets=new Map(), moving=[], walls=[];
@@ -115,6 +115,20 @@ export async function roomScene(id, baking=false) {
     view:{map:tex.coast||tex.evening,side:T.DoubleSide,fog:false},
     window:{map:tex.garden,side:T.DoubleSide,fog:false}, light:{side:T.DoubleSide}
   };
+  if(id==='puddle'||id==='avenue'){
+    const gravel=map(512,512,(g,w,h)=>{
+      const img=g.createImageData(w,h);
+      let seed=486;
+      for(let i=0;i<img.data.length;i+=4){
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        const grey=96+(seed>>>25);
+        img.data[i]=img.data[i+1]=img.data[i+2]=grey;img.data[i+3]=255;
+      }
+      g.putImageData(img,0,0);
+    });
+    finishes.asphalt={map:gravel,bumpMap:gravel,bumpScale:.00063,roughness:.52};
+  }
+  if(id==='poolair')finishes.waterTile={map:tex.plaster,roughness:.31,emissive:0x0c5562};
   let group=root;
   const at=(x,y,z,angle,draw)=>{
     const o=new T.Group(), parent=group;
@@ -234,21 +248,30 @@ export async function roomScene(id, baking=false) {
   }
   function bath() {
     const {width:w,depth:d,radius:r}=A, sink=id==='sink', edge=sink?1.33:1.88;
-    const lip=sink?1.9:1.42;
+    const lip=sink?1.9:2.12;
     const course=(q,y)=>[w+q*2,d+q*2,r+q,y];
     mesh(profile([course(-1.1,-3),course(-.08,-.27),course(.09,.26),course(.21,lip-.35),
-      course(.32,lip-.13),course(.53,lip),course(edge-.28,lip+.02),course(edge,lip-.21),course(edge+.13,-4)]),
+      course(.32,lip-.13),course(.53,lip),...(sink?[]:[course(.66,lip+.045),course(edge-.41,lip+.045)]),course(edge-.28,lip+.02),course(edge,lip-.21),...(sink?[course(edge+.13,-4)]:[course(edge+.06,lip-.55),course(edge-.22,-2.9),course(edge-1.04,-7.46),course(edge-1.39,-8.18),course(edge-1.96,-8.45)])]),
       0,0,0,enamel,'rim');
     const surround=sink?0xf7efe0:0xb8b5aa;
-    box(0,-2.35,0,91,1.3,68,surround,.12);
+    if(sink)box(0,-2.35,0,91,1.3,68,surround,.12);
     // Counter surrounds the open bowl without a plane crossing the water.
     const border=new T.Shape([[-51,-43],[51,-43],[51,43],[-51,43]].map(v=>new T.Vector2(...v)));
     border.holes.push(shape(w+.64,d+.64,r+.32));
     const top=lip-.256;
-    mesh(new T.ShapeGeometry(border),0,top,0,surround,sink?'quartz':'stone',0,0,-pi/2);
+    if(sink) mesh(new T.ShapeGeometry(border),0,top,0,surround,'quartz',0,0,-pi/2);
+    else {
+      box(0,-9.11,0,119,1.3,90,0xd6cfc5,0,'tileFloor');
+      shadow(0,-8.46,0,67,41);
+      box(0,top-5.23,-d*.5-edge-3.2,88,10.46,6.4,surround,.09,'stone');
+      box(0,1.18,-d*.5-.106,2.38,.36,.18,steel,.086,'metal');
+      box(0,1.16,-d*.5-.004,2.02,.163,.09,0x383d3b,.044);
+      for(let i=-8;i<=8;i++)box(i*7,-8.41,0,.039,.019,88,0x827e75);
+      for(let i=-4;i<=4;i++)box(0,-8.41,i*9,116,.019,.039,0x827e75);
+    }
     const back=-d/2-edge-5.8;
     alcove({A,sink,wall,at,mesh,box,cyl,ball,disc,bend,potted,rand,top,back});
-    for(const side of [-1,1]) {
+    if(sink)for(const side of [-1,1]) {
       box(0,top+.009,side*(d/2+edge+9),78,.016,.054,0x8e8270);
       box(side*(w/2+edge+9),top+.011,0,.034,.016,61,0x8e8270);
     }
@@ -299,7 +322,7 @@ export async function roomScene(id, baking=false) {
     }
     potted(sink?-19.26:1.72,top,rz-.62,1.53,.79,'fern');
     for(const [x,z,c,a] of [[w*.5+edge+3.1,-1.51,0xeae0cc,-.1],[-w*.5-edge-3.8,2.33,sink?0x83aaa6:0x96bec1,.17]]){
-      at(x,top,z,a,()=>{
+      at(x,sink?top:-8.46,z,a,()=>{
         shadow(0,0,0,10,19);
         for(let i=0;i<3;i++) {
           soft(i*.091,.414+i*.677,0,6,.741,12-i*.32,.365,c,false,'terry').rotation.y=i*.017;
@@ -323,7 +346,10 @@ export async function roomScene(id, baking=false) {
     const outside=id==='balcony', width=A.width, depth=A.depth;
     const floor=-13.25, wood=0xc19a73, ivory=0xeee9dc;
     const back=-depth/2-4.26;
-    box(0,floor-.54,0,2*(width*.5+6.38),1.08,depth+12,0xe6c9a1,0,outside?'tileFloor':'floor');
+    // Turning lengthwise exposes the floor behind the cutaway, outside the
+    // playable footprint. Keep the window edge fixed and carry the boards
+    // through to the adjoining dining space.
+    box(0,floor-.54,55,224,1.08,depth+122,0xe6c9a1,0,outside?'tileFloor':'floor');
     apartment({outside,floor,width,depth,back,wall,at,mesh,box,ball,cyl,disc,bend,potted,shadow,rand});
     const leg=(x,y,z,w,h,d,c)=>box(x,y,z,w,h,d,c,0,'oak');
     function seat(x,z,a,cloth,wooden) {
@@ -355,6 +381,29 @@ export async function roomScene(id, baking=false) {
       disc(x,y+1.973,z,.841,.029,0x9c7756);
       mesh(new T.TorusGeometry(.589,.122,8,16),x+1,y+1,z,c,'gloss');
     }
+    const passage=depth/2+6;
+    box(0,floor+.036,passage,width+12,.072,1.12,0x876248,0,'walnut');
+    at(-3,floor,passage+18,0,()=>{
+      shadow(0,0,0,39,24);
+      for(const side of [-1,1]) {
+        for(const edge of [-1,1])leg(side*12.1,4.04,edge*5.11,.82,8.08,.82,0x77543b);
+        for(const row of [-1,1]) {
+          const x=side*6.68,z=row*9.04;
+          shadow(x,0,z,11,9);
+          for(const i of [-1,1])for(const j of [-1,1])leg(x+i*2.5,2.28,z+j*2.18,.46,4.56,.46,0x634633);
+          box(x,4.72,z,6.92,.87,6.32,0x526866,.32,'linen');
+          for(const i of [-1,1])leg(x+i*2.83,6.71,z+row*2.95,.47,4.36,.43,wood);
+          box(x,8.91,z+row*3,7.17,2.79,.68,wood,.2,'oak');
+        }
+      }
+      box(0,8.37,0,28.46,.66,13.17,0xb07c56,.21,'walnut');
+      for(const i of [-1,1]) {
+        box(i*7,8.75,0,8.91,.09,6.52,0xbbad95,.035,'linen');
+        cyl(i*7,8.94,0,2.64,.32,ivory,'gloss',2.21);
+        disc(i*7,9.12,0,2.53,.083,ivory);
+        mug(i*11.37,8.7,-2.95,i===1?0x45867e:ivory);
+      }
+    });
     if(!outside) {
       // Large wool rug, sprung seat cushions and a wood-framed chaise.
       const linen=0x425e59;
@@ -452,7 +501,11 @@ export async function roomScene(id, baking=false) {
     }
   }
   const wet=surface.domain==='sea';
-  if(wet) bath(); else airRoom();
+  if(['pool','poolair','avenue','puddle'].includes(id)){
+    const {exterior}=await import('./outings.js');
+    exterior({id,A,wall,at,mesh,box,cyl,ball,disc,bend,potted,rand,wet,
+      floating:(kind,x,z,w,d,h,a,draw)=>moving.push(separate(x,0,z,a,draw || (()=>float(kind,w,d,h))))});
+  }else if(wet) bath(); else airRoom();
   batch(root);
   for(const o of moving)root.add(o);
   for(const [,,,o] of walls)root.add(o);
@@ -475,9 +528,9 @@ export async function roomScene(id, baking=false) {
   } else console.warn('room light geometry mismatch',id);
   const light=lightRoom(scene,surface,id,buckets,root,walls,contact);
   surface.light.dir=light.dir.toArray();
-  scene.userData.detail=tex.plaster;
+  scene.userData.detail=finishes.asphalt?.map||tex.plaster;
   const wave=wet ? (await import('./water.js')).makeWater(scene,root,surface,A,light.dir) : null;
-  const picture=roomView(id,scene,root,moving,wave,surface.tank,light.dir);
+  const picture=roomView(id,scene,root,moving,wave,A.tank,light.dir);
   scene.userData.drawRoom=picture.draw;
   const time={value:0};
   scene.userData.animate=(dt,cam,r)=>{
@@ -489,7 +542,7 @@ export async function roomScene(id, baking=false) {
       o.rotation.z=Math.sin(t*.84)*.019;
       o.rotation.x=Math.cos(t)*.017;
     }
-    for(const [x,z,edge,o] of walls) o.visible=(x||z?cam.position.x*x+cam.position.z*z:cam.position.y)<(edge-.32)*surface.tank;
+    for(const [x,z,edge,o] of walls) o.visible=(x||z?cam.position.x*x+cam.position.z*z:cam.position.y)<(edge-.32)*A.tank;
     wave?.update(r,cam,dt);
   };
   return {scene,surface,dispose(){

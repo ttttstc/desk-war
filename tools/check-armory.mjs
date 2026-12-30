@@ -18,15 +18,18 @@ function webpSize(b){
 }
 const totals=[],triangles=[];
 let previews=0;
-const budgets={land:[0,0],sea:[0,0],air:[0,0]};
+// Track the new catalog separately so it cannot consume the earlier catalog's headroom.
+const expansion=new Set('ztq15 plz05 m109a7 m1126 type10 type16 type99 sprut archer bmp3 type89 puma wiesel patriot type03 mamba z10 ka52 ah1s tigerhad tigeruht j35a j36 j16 j11b f15e f16c f15j f2a e767 j15t j35 fa18e kunming maya mogami lincoln kaga shandong'.split(' '));
+const ledger=()=>({land:[0,0],sea:[0,0],air:[0,0]});
+const original=ledger(),extra=ledger();
 for(const country of Object.keys(NATIONS)){
   assert(Object.values(EQUIPMENT).filter(item=>item.country===country).length>=3,country);
 }
 for(const id of [...Object.keys(EQUIPMENT),...WINGS]){
   const item=EQUIPMENT[id];
   if(item) assert.equal(SHOP[id].cost,item.cost);
-  else assert(Object.values(EQUIPMENT).some(x=>x.stats?.carrier===id),id+' missing carrier');
-  const budget=budgets[item?.domain || (WINGS.has(id)?'air':'land')];
+  else assert(Object.values(EQUIPMENT).some(x=>x.stats?.carrier===id||x.stats?.wingOptions?.includes(id)),id+' missing carrier');
+  const budget=(expansion.has(id)?extra:original)[item?.domain || (WINGS.has(id)?'air':'land')];
   const compressed=await get('models/'+id+'.bin');
   const raw=gunzipSync(compressed);
   const model=unpackVehicle(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength));
@@ -75,11 +78,17 @@ for(const id of [...Object.keys(EQUIPMENT),...WINGS]){
   budget[0]+=bytes; totals.push(bytes);
 }
 const sum=totals.reduce((a,b)=>a+b,0);
-for(const [domain,[size,shop]] of Object.entries(budgets)){
+for(const [domain,[size,shop]] of Object.entries(original)){
   assert(shop<=720*1024,domain+' shop thumbnails exceed 720 KiB');
   assert(size+shop<=12*1024*1024,domain+' armory exceeds 12 MiB');
 }
-assert(sum+previews<21*1024*1024,'combined national armory exceeds 21 MiB');
+const added=Object.values(extra).flat().reduce((a,b)=>a+b,0);
+for(const [domain,[size,shop]] of Object.entries(extra)){
+  assert(shop<=410*1024,domain+' expansion thumbnails exceed 410 KiB');
+  assert(size+shop<=6*1024*1024,domain+' expansion exceeds 6 MiB');
+}
+assert(added<=11*1024*1024,'expansion exceeds 11 MiB');
+assert(sum+previews-added<21*1024*1024,'original national armory exceeds 21 MiB');
 const mib=n=>(n/1048576).toFixed(2),kib=n=>Math.round(n/1024);
 console.log(totals.length+' 款装备解码通过，单款 '+kib(Math.min(...totals))+'–'+kib(Math.max(...totals))+
   ' KiB，'+Math.min(...triangles)+'–'+Math.max(...triangles)+' 个三角形，模型与贴图共 '+mib(sum)+

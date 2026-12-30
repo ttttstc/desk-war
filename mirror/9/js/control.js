@@ -1,7 +1,8 @@
 // Direct control in solo battles. The UI only sets intent. Motion, targeting,
 // weapon state and cooldowns are evaluated in simulation time.
 import * as SM from './same.js';
-import { launchWing } from './navy.js';
+import { intercept, visible } from './airspace.js';
+import { launchWing, salvos } from './navy.js';
 
 const cap = (v,a,b) => Math.max(a,Math.min(b,v));
 const wrap = a => SM.atan2(SM.sin(a),SM.cos(a));
@@ -11,6 +12,7 @@ export function release(B) {
   const u=B?.driver;
   if (!u) return;
   u.hand=null;
+  if (u.T.fighter) u.boosting=false;
   u.path=u.tgt=u.foe=u.mark=u.mt=u.prey=null;
   u.think=u.look=u.slook=u.mlook=u.aimT=0;
   if (u.man) { u.q.think=0; u.mode='ready'; u.set=0; u.sure=0; }
@@ -23,26 +25,35 @@ export function take(B,u,team) {
   release(B);
   u.path=u.goal=u.order=u.tgt=u.foe=u.mark=null;
   u.hand={yaw:u.a+(u.tur||0),pitch:u.T.plane ? u.g||0 : u.air ? -.13 : -.025,
-    gas:0,turn:0,climb:0,steer:0,fire:false,alt:false,flare:false,lock:null,reason:''};
+    gas:0,turn:0,climb:0,steer:0,fire:false,alt:false,flare:false,boost:false,lock:null,reason:''};
   B.driver=u;
   return true;
 }
 
 export function targetInSight(B,u) {
-  const h=u.hand, T=u.T, air=T.plane, guided=air || T.carrier || T.jam;
+  const h=u.hand, T=u.T, air=T.plane, guided=air || T.ship || T.jam;
   const yaw=air ? u.a : h.yaw, pitch=air ? u.g||0 : h.pitch;
+  if (T.fighter) {
+    if (h.cycle) {
+      const tracks=B.veh.filter(v=>v.alive && v.team!==u.team && visible(v,u.team));
+      h.designated=tracks[(tracks.indexOf(h.designated||h.lock)+1)%tracks.length]||null;
+      h.cycle=false;
+    }
+    if (!h.designated?.alive || !visible(h.designated,u.team)) h.designated=null;
+  }
   let best=null, score=1e6;
   const eye=B.eye(u);
   for(const t of B.units) {
-    if (!t.alive || t.team===u.team || t.hid || t.type==='fpv' && T.ship) continue;
+    if (h.designated && h.designated!==t) continue;
+    if (!t.alive || t.team===u.team || t.hid || !visible(t,u.team) || t.type==='fpv' && T.ship) continue;
     if (!u.man && !T.jam && !T.ram && !B.canHit(u,t)) continue;
     const dx=t.x-u.x,dz=t.z-u.z, d=SM.hypot(dx,dz);
-    if (d>.1 && d>Math.max(28,(T.range?.[1]||0)*1.45)) continue;
+    if (!T.fighter && d>Math.max(28,(T.range?.[1]||0)*1.45)) continue;
     const a=wrap(SM.atan2(dz,dx)-yaw), p=SM.atan2(B.mid(t)-eye,d)-pitch;
     const off=SM.hypot(a,p), radius=(t.man?.13:t.T.size*.31)/Math.max(.42,d);
     if (off>(guided?.36:.125)+Math.min(radius,.32)) continue;
     const q=off+.0032*d-(h.lock===t?.025:0);
-    if(q<score && (T.carrier || T.rod || T.gun.kind==='rocket' || u.mort || B.sees(u,t))) {
+    if(q<score && (T.ship || T.rod || T.gun.kind==='rocket' || u.mort || B.sees(u,t))) {
       best=t; score=q;
     }
   }
@@ -89,12 +100,24 @@ export function manualGunner(B,u,dt,gravity) {
   u.tgt=t;
   const d=t?SM.hypot(t.x-u.x,t.z-u.z):Infinity;
   const reach=(t?.air && T.up) || T.range[1];
+  if(T.fighter) {
+    u.tur=0; u.gp=u.g||0; u.mark=t;
+    intercept(B,u,t,dt);
+    if (h.fire && u.cool<=0 && !B.over) B.shoot(u,g,t);
+    return;
+  }
   if(T.carrier) {
+    if(T.wingOptions && h.flare && !h.wingHeld) {
+      const wings=T.wingOptions;
+      u.wing=wings[(wings.indexOf(u.wing || T.carrier)+1)%wings.length];
+    }
+    h.wingHeld=h.flare;
     if(!t) h.reason='瞄准敌舰';
     else if(d>reach) h.reason='超出航程';
     else if(h.fire) launchWing(B,u,t);
     return;
   }
+  if (T.ship) salvos(B,u,t);
   const plane=T.plane, indirect=T.rod || g.kind==='rocket';
   const free=g.kind==='shell' || g.kind==='round';
   const use=t && d<=reach*1.08;
@@ -125,7 +148,11 @@ export function manualGunner(B,u,dt,gravity) {
   const ready=plane || Math.abs(wrap(aim-u.a-u.tur))<.086;
   const close=d<(g.standoff || (indirect?T.range[0]*.7:0));
   const stop=T.rod && Math.abs(u.v)>.1 || g.kind==='rail' && Math.abs(u.v)>.25;
-  if (blind) h.reason='受到干扰';
+  if (T.ship && t && !B.sees(u,t) && use && !h.alt) h.reason='舰炮受阻';
+  else if (T.ship && h.flare && T.torpedo && (d>T.torpedo.range || d<1.8)) h.reason='超出鱼雷射程';
+  else if (T.ship && !t) h.reason='瞄准敌舰';
+  else if (T.ship && d>reach) h.reason=d<=T.lock?'反舰导弹射程内':'射程外';
+  else if (blind) h.reason='受到干扰';
   else if(stop) h.reason='停车射击';
   else if(!ready) h.reason=T.fix?'转动车身':'正在瞄准';
   else if(close) h.reason='距离过近';
@@ -134,7 +161,7 @@ export function manualGunner(B,u,dt,gravity) {
   else if(T.rod && (!u.fly || Math.abs(u.gp-u.rise)>.05)) h.reason='调整弹道';
   else if(u.charge) h.reason='正在蓄能';
   if(B.over || blind || stop || u.charge || u.beam || !ready) return;
-  if(h.alt && T.alt && u.cool2<=0 && (!T.alt.shared || u.cool<=0) && u.racks>0) {
+  if(!T.ship && h.alt && T.alt && u.cool2<=0 && (!T.alt.shared || u.cool<=0) && u.racks>0) {
     const a=T.alt;
     if(!t || d>(T.lock||reach)) h.reason='进入锁定范围';
     else if(!plane && (d<=2.5 || t.man && T.alt.shared)) h.reason='改用主炮';

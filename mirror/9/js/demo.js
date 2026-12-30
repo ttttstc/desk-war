@@ -112,9 +112,16 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
       }
       if (ok) { best = o; break; }
     }
+    if (best && surface.domain==='air') fitAir={distance:best.d,scale:best.d/airSpan(best.az)};
     if (best) { orb.speed = 9; let t = best.az; while (!J.limits && t - orb.taz > Math.PI) t -= 2 * Math.PI; while (!J.limits && t - orb.taz < -Math.PI) t += 2 * Math.PI; orb.taz = t; orb.tel = best.el; orb.td = best.d; orb.tx = best.x; orb.tz = best.z; if (now || (!blur && !surface.domain)) { orb.az = orb.taz; orb.el = orb.tel; orb.d = orb.td; orb.x = orb.tx; orb.z = orb.tz; } } return best;
   }
   const defaultNear = cam.near;
+  // When looking along the long axis a whole-airspace view needs more
+  // headroom. Keep the scale chosen by a manual zoom or a unit focus.
+  function airSpan(az) {
+    return Math.hypot(surface.width*Math.cos(az),surface.depth*Math.sin(az));
+  }
+  let fitAir;
   // Reuse the full-resolution camera texture on stationary views. The battle
   // and its effects advance on every tick. Waves and floating props never freeze.
   const cached = new THREE.Matrix4(), view = new THREE.Matrix4();
@@ -160,13 +167,20 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
   const api = {
     kind: 'demo', virtual: true, name: table, drift: false, frameAll, env, envT, orb, onFrame: () => { }, unitsPerMetre: 1, table: { found: true, point: [0, 0, 0], normal: [0, 1, 0] }, get frame() { return last; },
     async start(o = {}) { running = true; manual = !!o.stepped; onStatus({ state: 'table' }); if (!manual) raf = requestAnimationFrame(loop); else draw(.016); }, async step(dt = 1 / 60) { draw(dt); return f; },
-    turn(dx, dy) { hand(); orb.taz = keep(orb.taz + dx * 3.4); orb.tel = clamp(orb.tel + dy * 2.4, blur ? .2 : surface.domain ? .33 : .72, 1.38); },
+    turn(dx, dy) {
+      hand();
+      orb.taz = keep(orb.taz + dx * 3.4);
+      orb.tel = clamp(orb.tel + dy * 2.4, blur ? .2 : surface.domain ? .33 : .72, 1.38);
+      if (fitAir && fitAir.distance===orb.td) {
+        orb.td=fitAir.distance=clamp(fitAir.scale*airSpan(orb.taz),.2,4.2);
+      }
+    },
     /** the table follows the hand: what lay under (u0, v0) of the screen lies under (u1, v1) afterwards, seen from k times as far */
     grab(u0, v0, u1, v1, k = 1, speed, twist = 0) {
-      hand(speed);
+      hand(speed); fitAir=null;
       const low = Math.max(0, .5 - Math.tan(orb.tel * .4) / (2 * Math.tan(cam.fov * Math.PI / 360)) - Math.min(v0, v1));
       const a = under(u0, v0 + low);
-      orb.td = clamp(orb.td * k, .2, surface.domain ? 3.6 : 2.4);
+      orb.td = clamp(orb.td * k, .2, surface.domain==='air' ? 4.2 : surface.domain ? 3.6 : 2.4);
       orb.taz = keep(orb.taz + twist);
       const b = under(u1, v1 + low), edge = surface.domain ? surface.width/2 : .6, depth = surface.domain ? surface.depth/2 : .4;
       orb.tx = clamp(orb.tx + a[0] - b[0], -edge, edge);

@@ -18,14 +18,15 @@ for (const [id, { base, cost }] of Object.entries(EQUIPMENT)) SHOP[id] = { ...SH
 export const ALL = Object.keys(SHOP), KINDS = ALL.filter(k => !PERKS.includes(k));
 for (const k of KINDS) if (TYPES[k]) TYPES[k].cost = SHOP[k].cost;   // the tactics weigh a target by the same number
 
-// Shared infantry use the selected country's uniforms. Retain fictional, ambiguous
-// and third-country models in mixed play, with one explicitly fictional US prototype.
-const legacy = { warthog:'us', tos:'ru', mech:'us' };
+// Keep sprite indices and base vehicle definitions stable for saved matches.
+const retired = new Set(['biker','centauro','segol']);
+const legacy = { warthog:'us', tos:'ru', mech:'us', heli:'us', heavy:'cn', rail:'cn', manta:'cn', hornet:'us', laser:'us', plasma:'us' };
+const shared = { mech:'cn', heli:'gb', f35:'jp' };
 const personnel = new Set(['squad','operator','mortar','sam','sniper']);
 export const branch = k => EQUIPMENT[k]?.domain || 'land';
 export const origin = k => EQUIPMENT[k]?.country || legacy[k];
-export const eligible = (k, domain = 'land', nation = '') => ALL.includes(k) && branch(k) === domain &&
-  (!nation || (Object.hasOwn(NATIONS, nation) && (origin(k) === nation || personnel.has(k))));
+export const eligible = (k, domain = 'land', nation = '') => ALL.includes(k) && !retired.has(k) && branch(k) === domain &&
+  (!nation || (Object.hasOwn(NATIONS, nation) && (origin(k) === nation || shared[k] === nation || personnel.has(k))));
 export const rivals = (nation, rand) => {
   if (!nation) return '';
   const options = Object.keys(NATIONS).filter(id => id !== nation);
@@ -73,7 +74,10 @@ export function autoTake(rand, budget, base = {}, strikes = true, domain = 'land
     while (n >= 50) {
       one(roles[0]); one(roles[1]);
       if (types('carrier').length) one('carrier');
-      else { one(roles[0]); one(roles[1]); }
+      else {
+        one(roles[0]);
+        one(domain==='air' && !types('awacs').some(k=>A[k]) ? 'awacs' : roles[1]);
+      }
       n -= 50;
     }
     // Spend amounts reachable with 10 and 15 without stranding five points.

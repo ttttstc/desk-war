@@ -14,7 +14,28 @@ export class Audio3 {
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => { });
   }
   beds() { for (const n of ['engine', 'drone']) { const b = this.buf[n]; if (!b) continue; const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; s.loop = true; s.loopStart = Math.min(.15, b.duration * .1); s.loopEnd = b.duration - .1; g.gain.value = 0; s.connect(g).connect(this.master); s.start(); this[n + 'G'] = g; this[n + 'S'] = s; } }
-  engines(moving, rotors) { if (this.hush || (!this.engineG && !this.droneG)) return; const t = this.ctx.currentTime; this.engineG?.gain.setTargetAtTime(Math.min(.26, moving * .035), t, .35); this.engineS?.playbackRate.setTargetAtTime(.85 + Math.min(.3, moving * .02), t, .5); this.droneG?.gain.setTargetAtTime(Math.min(.12, rotors * .035), t, .4); }
+  engines(moving, rotors, pilot) {
+    if (this.hush || (!this.engineG && !this.droneG)) return;
+    const t = this.ctx.currentTime;
+    this.engineG?.gain.setTargetAtTime(Math.min(.26, moving * .035), t, .35);
+    this.engineS?.playbackRate.setTargetAtTime(.85 + Math.min(.3, moving * .02), t, .5);
+    const speed = pilot?.T?.fighter ? Math.min(2.25, pilot.v / pilot.T.speed) : 0;
+    this.droneG?.gain.setTargetAtTime(speed ? .08 + speed * .06 : Math.min(.12, rotors * .035), t, speed ? .14 : .4);
+    if (speed || this.inJet) this.droneS?.playbackRate.setTargetAtTime(speed ? .9 + speed * .32 : 1, t, .16);
+    this.inJet = !!speed;
+  }
+  alarm(urgent) {
+    const c = this.ctx;
+    if (!c || !this.on || this.hush || c.state !== 'running') return;
+    const t = c.currentTime, osc = c.createOscillator(), g = c.createGain();
+    osc.frequency.value = urgent ? 1180 : 830;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(.055, t + .006);
+    g.gain.linearRampToValueAtTime(0, t + .08);
+    osc.connect(g).connect(this.master);
+    osc.start(t);
+    osc.stop(t + .085);
+  }
   quiet() { if (this.ctx) { const t = this.ctx.currentTime; this.engineG?.gain.setTargetAtTime(0, t, .3); this.droneG?.gain.setTargetAtTime(0, t, .3); } }
   mute(m) { this.on = !m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : .9, this.ctx.currentTime, .03); }
   /** the railgun loads: two notes that climb, a little rough, until the shot cuts them off */

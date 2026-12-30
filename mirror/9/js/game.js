@@ -50,6 +50,7 @@ export class Game {
   // ---- table ----
   setSurface(surface, tank) {
     this.clear(); this.used = false;                          // first: the pieces of the last fight are listed in the old `rigid`
+    if (surface.water) surface.water.unit=tank;
     this.surface = surface; this.tank = tank; this.field = new Field(surface, tank); this.world.setField(this.field, surface, tank); this.marks.setField(this.field); this.toLocal = surface.toWorld ? new THREE.Matrix4().fromArray(surface.toWorld).invert() : null;
     if (this.fx) this.fx.reset(this.field); else this.fx = new FX({ scene: this.scene, renderer: this.r, defs: this.fxData.defs, T: this.fxData.T, field: this.field }); this.rigid = new Rigid(this.field, this.fx);
   }
@@ -128,10 +129,11 @@ export class Game {
     const L = this.battle?.fires, F = this.fx; if (!L?.length) return; if (rand() < dt * 34) { const f = L[rand() * L.length | 0]; F.light(f.x, f.y + .3, f.z, 1, .46, .13, 1.3 + rand() * .7, .12, 3); }
     for (const f of L) { if (rand() < dt * 3.2) F.puffs.put(f.x + (rand() - .5) * .5, f.y + .35, f.z + (rand() - .5) * .5, .08, .55, .05, 2 + rand(), .07, .066, .062, .34 * Math.min(1, f.t), .1, .6, .7); if (rand() < dt * 1.6) F.sparks(f.x + (rand() - .5) * .5, f.y + .1, f.z + (rand() - .5) * .5, 1, { speed: .8, life: 1.3, grav: -.7, size: .011 }); }
   }
+  on_torpedo({x,z}) { this.spray(x,z,.54); }
   on_launch({ u, x, y, z, missile, k, fire, pod, side, sortie }) {
     if (pod) { const v = this.vis.get(u.id), F = this.fx; if (!v) return; const P = this.world3(v, v.body, .34, -.12, side), a = u.a; F.sheet('muzzle', { pos: P, dir: this.dir(a, u.pitch), size: .55, rate: 1.9 }); F.light(P.x, P.y, P.z, 1, .62, .26, 1.4, .12, 2.4); for (let i = 0; i < 4; i++) F.puffs.put(P.x - Math.cos(a) * .3, P.y, P.z - Math.sin(a) * .3, -Math.cos(a) * (1 + rand() * 2.2), -.1 - rand() * .5, -Math.sin(a) * (1 + rand() * 2.2), .9 + rand() * .6, .76, .74, .72, .34, .04, .30, .12); this.snd('missile', P, { v: .42, rate: 1.15 + rand() * .2 }); return; }
     if (fire) { if (!this.vis.has(u.id)) return; const P = this.tip(u), a = u.a + u.tur, F = this.fx, d = this.dir(a, u.gp); this.vis.get(u.id).rec = .35; F.sheet('muzzle', { pos: P, dir: d, size: .9, rate: 1.5 }); F.light(P.x, P.y, P.z, 1, .6, .22, 2.2, .16, 3); for (let i = 0; i < 4; i++) F.puffs.put(P.x - d.x * .7, P.y - d.y * .7, P.z - d.z * .7, -d.x * (1 + rand() * 2), .1 + rand() * .3, -d.z * (1 + rand() * 2), 1.2 + rand(), .66, .64, .61, .34, .07, .5, .16); if (!k) this.snd('salvo', P, { v: .9 }); return; }
-    if (!this.vis.has(u.id)) return; const P = sortie ? new V3(x,y,z) : this.tip(u, side ?? (this.flip = -(this.flip || 1)) * .5, k, missile), a = u.a + u.tur, F = this.fx; this.vis.get(u.id).rec = .5; F.light(P.x, P.y, P.z, 1, .65, .3, 1.5, .22, 2.4); for (let i = 0; i < 7; i++) F.puffs.put(P.x, P.y, P.z, -Math.cos(a) * (1 + rand() * 2.2), .2 + rand() * .4, -Math.sin(a) * (1 + rand() * 2.2), 1 + rand(), .74, .72, .7, .42, .06, .42, .2); F.sparks(P.x, P.y, P.z, 10, { speed: 3, life: .3 }); this.snd('missile', P, { v: missile ? .6 : .5, rate: .9 + rand() * .25 });
+    if (!this.vis.has(u.id)) return; const P = sortie || u.T.ship ? new V3(x,y,z) : this.tip(u, side ?? (this.flip = -(this.flip || 1)) * .5, k, missile), a = u.a + u.tur, F = this.fx; this.vis.get(u.id).rec = .5; F.light(P.x, P.y, P.z, 1, .65, .3, 1.5, .22, 2.4); for (let i = 0; i < 7; i++) F.puffs.put(P.x, P.y, P.z, -Math.cos(a) * (1 + rand() * 2.2), .2 + rand() * .4, -Math.sin(a) * (1 + rand() * 2.2), 1 + rand(), .74, .72, .7, .42, .06, .42, .2); F.sparks(P.x, P.y, P.z, 10, { speed: 3, life: .3 }); this.snd('missile', P, { v: missile ? .6 : .5, rate: .9 + rand() * .25 });
   }
   on_flares({ u, L }) { for (let i = 0; i < L.length; i += 2) this.later.push({ t: L[i].wait + .01, f: () => { const f = L[i]; this.fx.light(f.x, f.y, f.z, 1, .8, .5, 1.6, .2, 2.6); this.fx.sparks(f.x, f.y, f.z, 10, { speed: 1.8, up: 0, life: .4, col: [1, .8, .45] }); this.snd('missile', new V3(f.x, f.y, f.z), { v: .28, rate: 1.9 }); } }); }
   on_aps({ u, x, y, z }) {                                                 // a short blast from the tank meets the rocket in the air
@@ -171,6 +173,10 @@ export class Game {
     }
   }
   on_impact({ x, y, z, n, wall, kind, big, on, u, small, fire, dx = 0, dy = -1, dz = 0 }) {
+    if (kind==='torpedo' || kind==='missile' && u?.T.ship) {
+      this.spray(x,z,kind==='torpedo'?1.72:1.16);
+      if (kind==='torpedo') kind='rocket';
+    }
     if (this.surface.domain === 'sea' && on === 'table' && y < .08) {
       this.spray(x,z,small ? .48 : big ? 1.36 : .88);
       if (!small) this.snd('boom2', new V3(x,y,z), {v:.23,rate:1.45});
@@ -251,7 +257,7 @@ export class Game {
     for (let i = this.later?.length - 1; i >= 0; i--) { const l = this.later[i]; if ((l.t -= dt) <= 0) { this.later.splice(i, 1); l.f(); } }
     F.beginFrame(); this.marks.begin(); this.powers.step(dt); if (B) {
       if (this.deploy > 0) this.deploy -= dt; else if (steps >= 0) { for (let i = 0; i < steps && !B.over; i++) D.step(); D.flush(); } else { const n = Math.max(1, Math.ceil(dt * 62)); for (let i = 0; i < n; i++) B.step(dt / n); }
-      this.troops?.update(dt); let moving = 0, rot = 0; for (const v of this.vis.values()) { this.unit(v, dt); if (v.unit.hand && !v.unit.T.ship) v.root.visible=false; if (v.unit.air) rot++; else moving += Math.min(1, Math.abs(v.unit.v)); } for (const w of this.wrecks) this.wreck(w, dt); for (const v of this.jets.values()) this.jet(v, dt); this.shots(B, dt); if (this.slugs?.length) this.slug(dt); this.burning(dt); this.powers.balled(); this.audio?.engines(moving, rot);
+      this.troops?.update(dt); let moving = 0, rot = 0; for (const v of this.vis.values()) { this.unit(v, dt); if (v.unit.hand && !v.unit.T.ship) v.root.visible=false; if (v.unit.air) rot++; else moving += Math.min(1, Math.abs(v.unit.v)); } for (const w of this.wrecks) this.wreck(w, dt); for (const v of this.jets.values()) this.jet(v, dt); this.shots(B, dt); if (this.slugs?.length) this.slug(dt); this.burning(dt); this.powers.balled(); this.audio?.engines(moving, rot, B.driver);
     }
     if (this.pings?.length) { const q0 = this.q.identity(); this.pings = this.pings.filter(p => (p.t += dt) < .6); for (const p of this.pings) { const k = p.t / .6, e = 1 - (1 - k) ** 3; this.marks.put(p.x, Math.max(0, this.fx.floor(p.x, p.z)), p.z, q0, .1, .1, 0, .15 + .55 * (1 - e), p.col, (1 - k * k)); } }
     if (B && this.sel.size && !B.over) this.chosen(B); this.roof(dt); this.rigid.step(dt); this.order(dt); F.step(dt, this.cam.position); this.marks.end(); this.ranks(); this.world.syncFx(F, dt); this.world.paint(dt); F.setLight(this.world.key, this.world.amb);
@@ -280,7 +286,12 @@ export class Game {
       if (v.sink>1.9) this.away(v);
       return;
     }
-    const u = v.unit, r = v.root, F = this.fx, S = u.T.size; v.delay -= dt; if (v.delay > 0) return; r.visible = true; if (v.fall > 0) { v.vy += 30 * dt; v.fall -= v.vy * dt; if (v.fall <= 0) { v.fall = 0; v.landed = true; v.by = v.bp = 0; v.vby = -2.2; v.vbp = (rand() - .5) * 1.2; F.dust(u.x, u.y, u.z, 14, { speed: 2.2, s1: .5, alpha: .3 }); this.snd('clang', r.position, { v: .3, rate: .45 + rand() * .1 }); } }
+    const u = v.unit, r = v.root, F = this.fx, S = u.T.size;
+    if (u.T.radar && u.alive && u.team!==this.me && (!u.tracked || this.battle.driver &&
+        Math.hypot(u.x-this.battle.driver.x,u.z-this.battle.driver.z)>10) && this.battle.human!==-1 && !this.battle.over) {
+      r.visible=false; return;
+    }
+    v.delay -= dt; if (v.delay > 0) return; r.visible = true; if (v.fall > 0) { v.vy += 30 * dt; v.fall -= v.vy * dt; if (v.fall <= 0) { v.fall = 0; v.landed = true; v.by = v.bp = 0; v.vby = -2.2; v.vbp = (rand() - .5) * 1.2; F.dust(u.x, u.y, u.z, 14, { speed: 2.2, s1: .5, alpha: .3 }); this.snd('clang', r.position, { v: .3, rate: .45 + rand() * .1 }); } }
     if (this.lifted === u && !u.air) { v.fall = .16 * S; v.vy = 0; } if (v.landed && !v.settled && !u.air) this.bounce(v, dt); if (u.air && v.rise == null) v.rise = 0; if (u.air) v.rise = Math.min(1, v.rise + dt * .9); const k = u.air ? 1 - (1 - v.rise) ** 3 : 1;
     if (u.T.plane || u.type === 'fpv') v.rise = 1; r.position.set(u.x, u.air ? u.y * k + (u.type === 'fpv' ? 0 : .1) : u.y + v.fall + (v.by || 0), u.z); r.rotation.set(u.air ? u.roll : -u.roll, -u.a, u.pitch + (v.bp || 0)); v.rec *= Math.exp(-dt * 5.5);
     if (v.legs) this.stride(v, u, dt); if (u.type === 'biker') { v.lean = (v.lean || 0) + (clamp((u.w || 0) * .2, -.65, .65) - (v.lean || 0)) * Math.min(1, dt * 9); r.rotation.x += v.lean; r.rotation.z += clamp((u.T.speed * .9 - u.v) * .02, 0, .04); }
@@ -373,7 +384,19 @@ export class Game {
   shots(B, dt) {
     const F = this.fx, m = this._m ||= new THREE.Matrix4(), one = new V3(1, 1, 1); let n = 0; for (const s of B.shots) {
       const L = Math.hypot(s.vx, s.vy, s.vz) || 1, dx = s.vx / L, dy = s.vy / L, dz = s.vz / L, h = this.t1.set(s.x, s.y, s.z);
-      if (s.kind === 'shell') { F.streaks.put(this.t2.set(s.x - dx * (s.big ? 1.1 : .75), s.y - dy * .75, s.z - dz * (s.big ? 1.1 : .75)), h, .008, s.big ? .052 : .034, 1, .58, .2, 1); if (s.big && rand() < .8) F.puffs.put(s.x - dx * .3, s.y - dy * .3, s.z - dz * .3, 0, .05, 0, .7, .7, .69, .68, .14, .03, .13, .03); }
+      if (s.kind==='torpedo') {
+        const tail=this.t2.set(s.x-dx*.45,.036,s.z-dz*.45);
+        F.streaks.put(tail,h,.034,.057,.11,.22,.26,1);
+        for (const side of [-.21,.21]) {
+          F.streaks.put(this.t3.set(s.x-1.52*dx-side*dz,.04,s.z-1.52*dz+side*dx),h,.021,.055,.77,.94,1,.88);
+        }
+        if ((s.foam=(s.foam||0)-dt)<=0) {
+          s.foam=.064;
+          this.surface.water?.trail(s.x,s.z,Math.atan2(dz,dx));
+          F.puffs.put(tail.x,.037,tail.z,0,.016,0,.6,.72,.92,1,.42,.047,.15,.03);
+        }
+      }
+      else if (s.kind === 'shell') { F.streaks.put(this.t2.set(s.x - dx * (s.big ? 1.1 : .75), s.y - dy * .75, s.z - dz * (s.big ? 1.1 : .75)), h, .008, s.big ? .052 : .034, 1, .58, .2, 1); if (s.big && rand() < .8) F.puffs.put(s.x - dx * .3, s.y - dy * .3, s.z - dz * .3, 0, .05, 0, .7, .7, .69, .68, .14, .03, .13, .03); }
       else if (s.kind === 'plasma') this.powers.ball(s, dt);
       else if (s.kind === 'grenade') { if (n < 90) { this.q.setFromAxisAngle(this.t3.set(.6, .2, .77), s.age * 14); m.compose(h, this.q, this.t2.set(.26, .55, .55)); this.ammo.setMatrixAt(n++, m); } }
       else if (s.kind === 'arty') { if (!s.sung) { s.sung = 1; const left = s.y / -s.vy; this.snd('howl', this.t2.set(s.x + s.vx * left, 0, s.z + s.vz * left), { v: .45, rate: .9 + rand() * .2, left }); } F.streaks.put(this.t2.set(s.x - dx * .9, s.y - dy * .9, s.z - dz * .9), h, .01, .05, 1, .62, .3, .8); if (n < 90) { this.q.setFromUnitVectors(this.t3.set(1, 0, 0), this.t2.set(dx, dy, dz)); m.compose(h, this.q, this.t3.set(1.2, 1.5, 1.5)); this.ammo.setMatrixAt(n++, m); } }
@@ -387,11 +410,21 @@ export class Game {
       else if (s.kind === 'round') F.streaks.put(this.t2.set(s.x - dx * .42, s.y - dy * .42, s.z - dz * .42), h, .005, .017, 1, .72, .32, .95);
       else {
         if (n < 90) { this.q.setFromUnitVectors(this.t3.set(1, 0, 0), this.t2.set(dx, dy, dz)); m.compose(h, this.q, s.kind === 'bomb' ? this.t3.set(1.5, 2, 2) : this.t3.set(.8, .8, .8)); this.ammo.setMatrixAt(n++, m); }
-        if (s.kind !== 'bomb') { const tail = this.t2.set(s.x - dx * .1, s.y - dy * .1, s.z - dz * .1); F.streaks.put(this.t3.set(s.x - dx * ((s.fire ? .62 : .34) + .1 * rand()), s.y - dy * (s.fire ? .66 : .38), s.z - dz * (s.fire ? .66 : .38)), tail, .008, s.fire ? .062 : .042, 1, s.fire ? .46 : .55, s.fire ? .12 : .2, s.fire ? 1.5 : 1.1); s.p = (s.p || 0) + L * dt; const st = s.fire ? .30 : .085; while (s.p > st) { s.p -= st; F.puffs.put(s.x - dx * (.2 + s.p), s.y - dy * (.2 + s.p), s.z - dz * (.2 + s.p), (rand() - .5) * .12, .04, (rand() - .5) * .12, .9 + rand() * .7, .76, .75, .74, .27, .046, .19, .05); } if (rand() < (s.fire ? .08 : .4)) F.light(s.x, s.y, s.z, 1, .6, .25, s.fire ? 1.2 : .45, .05, s.fire ? 2.4 : 1.3); }
+        if (s.by?.T?.fighter && s.kind==='missile') {
+          const jet=this.t2.set(s.x-dx*.16,s.y-dy*.16,s.z-dz*.16);
+          F.streaks.glow(jet,.115,1,.69,.34,.82);
+          F.streaks.put(this.t3.set(s.x-dx*.68,s.y-dy*.68,s.z-dz*.68),jet,.004,.025,1,.87,.61,1.16);
+        }
+        if (s.kind !== 'bomb') { const tail = this.t2.set(s.x - dx * .1, s.y - dy * .1, s.z - dz * .1); F.streaks.put(this.t3.set(s.x - dx * ((s.fire ? .62 : .34) + .1 * rand()), s.y - dy * (s.fire ? .66 : .38), s.z - dz * (s.fire ? .66 : .38)), tail, .008, s.fire ? .062 : .042, 1, s.fire ? .46 : .55, s.fire ? .12 : .2, s.fire ? 1.5 : 1.1); s.p = (s.p || 0) + L * dt; const st = s.fire ? .30 : s.by?.T?.fighter ? .22 : .085; while (s.p > st) { s.p -= st; F.puffs.put(s.x - dx * (.2 + s.p), s.y - dy * (.2 + s.p), s.z - dz * (.2 + s.p), (rand() - .5) * .12, .04, (rand() - .5) * .12, .9 + rand() * .7, .76, .75, .74, .27, .046, .19, .05); } if (rand() < (s.fire ? .08 : .4)) F.light(s.x, s.y, s.z, 1, .6, .25, s.fire ? 1.2 : .45, .05, s.fire ? 2.4 : 1.3); }
       }
     }
     for (const f of B.flares) if (!(f.wait > 0)) {                         // burning flares: a white-hot point that drips sparks, with thin smoke behind it
       const k = Math.min(1, f.t * 3) * (.8 + rand() * .35), l = Math.hypot(f.vx, f.vy, f.vz) || 1; F.streaks.glow(this.t1.set(f.x, f.y, f.z), .15, 1, .72, .36, k); F.streaks.put(this.t2.set(f.x - f.vx / l * .2, f.y - f.vy / l * .2, f.z - f.vz / l * .2), this.t1, .003, .018, 1, .7, .34, .8 * k); if (rand() < .3) F.light(f.x, f.y, f.z, 1, .75, .42, .4 * k, .06, 1.5);
+      if(f.u?.T.fighter) {
+        const head=this.t1.set(f.x,f.y,f.z);
+        F.streaks.glow(head,.31,1,.42,.13,k*.54);
+        F.streaks.put(this.t2.set(f.x-f.vx*.18,f.y-f.vy*.18,f.z-f.vz*.18),head,.002,.026,1,.9,.64,k);
+      }
       f.p = (f.p || 0) + l * dt; while (f.p > .08) { f.p -= .08; F.puffs.put(f.x, f.y, f.z, (rand() - .5) * .1, .06, (rand() - .5) * .1, .8 + rand() * .6, .82, .81, .8, .2, .035, .15, .04); } if (rand() < dt * 26) F.sparks(f.x, f.y, f.z, 1, { speed: .5, life: .5, size: .010, col: [1, .74, .36] });
     }
     this.ammo.count = n; this.ammo.visible = n > 0; if (n) this.ammo.instanceMatrix.needsUpdate = true;
@@ -406,7 +439,7 @@ export class Game {
   /** the enemies the selected units have been told to attack: two red rings that breathe round each of them */
   chosen(B) {
     const S = this._ch ||= new Set(), q0 = this.q.identity(), k = .5 + .5 * Math.sin(this.time * 7); S.clear(); for (const u of B.units) if (u.alive && this.sel.has(u.id)) { const t = u.man ? u.q.hunt : u.order?.kind === 'attack' ? u.order.target : null; if (!t) continue; if (t.crew) S.add(t); else if (t.man) S.add(t.q); else if (t.alive) S.add(t); }
-    for (const t of S) for (const e of t.crew || [t]) if (e.alive) { const R = (e.man ? .15 : .74 * e.T.size), y = e.air ? e.y : Math.max(0, e.y); this.marks.put(e.x, y, e.z, q0, .1, .1, 0, R * (1.02 + .10 * k), RING[1], .95); if (!e.man) this.marks.put(e.x, y, e.z, q0, .1, .1, 0, R * (1.30 - .12 * k), RING[1], .5 + .3 * k); }
+    for (const t of S) for (const e of t.crew || [t]) if (e.alive && (!e.T.radar || e.tracked)) { const R = (e.man ? .15 : .74 * e.T.size), y = e.air ? e.y : Math.max(0, e.y); this.marks.put(e.x, y, e.z, q0, .1, .1, 0, R * (1.02 + .10 * k), RING[1], .95); if (!e.man) this.marks.put(e.x, y, e.z, q0, .1, .1, 0, R * (1.30 - .12 * k), RING[1], .5 + .3 * k); }
   }
   ping(x, z, foe) { (this.pings ||= []).push({ x, z, t: 0, col: foe ? RING[1] : RING[0] }); }
   /** the place for a perk that strikes a circle: { x, z, r } or nothing */
@@ -416,7 +449,9 @@ export class Game {
   // ---- picking ----
   ray(x01, y01) { const o = this.cam.position, d = this.t3.set(x01 * 2 - 1, 1 - y01 * 2, .5).applyMatrix4(this.cam.projectionMatrixInverse).applyMatrix4(this.cam.matrixWorld).sub(o).normalize(); return { o, d }; }
   pickTable(x01, y01) { const { o, d } = this.ray(x01, y01); if (!this.field) { if (d.y > -.02) return null; const t = -o.y / d.y; return [o.x + d.x * t, o.z + d.z * t]; } const L = 90, h = this.field.hit(o.x, o.y, o.z, o.x + d.x * L, o.y + d.y * L, o.z + d.z * L); if (h) return [h.x, h.z]; if (d.y > -.02) return null; const t = -o.y / d.y; return [o.x + d.x * t, o.z + d.z * t]; }
-  screen(u, W, H) { const v = this.t1.set(u.x, u.y + (u.air ? 0 : .2), u.z).project(this.cam); return v.z > 1 ? null : [(v.x * .5 + .5) * W, (.5 - v.y * .5) * H]; }
+  screen(u, W, H) {
+    if (u.T?.radar && !u.tracked && u.team!==this.me && this.battle.human!==-1 && !this.battle.over) return null;
+    const v = this.t1.set(u.x, u.y + (u.air ? 0 : .2), u.z).project(this.cam); return v.z > 1 ? null : [(v.x * .5 + .5) * W, (.5 - v.y * .5) * H]; }
   /** the unit under the finger or the nearest one beside it; `beside`: how far beside it, in points of the screen. A big vehicle is hit anywhere on its body, for one in the air the finger may be less exact */
   pickUnit(px, py, W, H, max = 40, team = null) { let b = null, bd = max; for (const u of this.battle?.units || []) { if (!u.alive || (team != null && u.team !== team)) continue; const s = this.screen(u, W, H); if (!s) continue; const far = Math.hypot(u.x - this.cam.position.x, u.y - this.cam.position.y, u.z - this.cam.position.z), size = u.T.size * this.cam.projectionMatrix.elements[5] * H * .5 / far, d = Math.hypot(s[0] - px, s[1] - py) - Math.min(60, size * .3) - (u.air ? 8 : 0); if (d < bd) { bd = d; b = u; } } this.beside = bd; return b; }
 

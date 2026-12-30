@@ -11,6 +11,11 @@ const folder=path.resolve(__dirname,'../../mirror/9/ui/armory');
 // Share of the lit paint that has to look like the nation's coat: [least, most].
 // A sand vehicle fails as British, a plain green one as French, a grey one as anything on the ground.
 const LIVERY={
+  // Rotor disks, cockpit glass and exhausts cover much of a gunship's projected area.
+  z10:{green:[.12,.40],sand:[.15,.45]},ka52:{green:[.1,.54],sand:[.05,.46]},
+  tigerhad:{green:[.08,.56],sand:[.04,.46]},tigeruht:{green:[.08,.56],brown:[.012,.29]},
+  ah1s:{green:[.07,.52],brown:[.01,.35]},
+  jp:{green:[.12,.77],brown:[.015,.46]},
   air:{grey:[.60,1]}, sea:{grey:[.53,1]},
   cn:{green:[.25,.6],sand:[.13,.5]}, us:{sand:[.4,1],green:[0,.06]}, ru:{green:[.22,.6],sand:[.12,.5]},
   gb:{green:[.13,.7],sand:[0,.22]}, fr:{green:[.15,.5],brown:[.03,.4],sand:[.15,.5]}, de:{green:[.14,.5],brown:[.04,.3]},
@@ -86,7 +91,7 @@ async function make(){
         const camera=new T.PerspectiveCamera(20,W/H,.05,30);
         const view=new T.Vector3(...(air?[2.4,1.25,1.7]:[2.3,.76,2.3])).normalize();
         const box=new T.Box3().setFromObject(v.root),center=box.getCenter(new T.Vector3());
-        let far=air?2.6:2.7;
+        let far=EQUIPMENT[id]?.base==='heli'?2.03:air?2.6:2.7;
         const corner=new T.Vector3(),fit=()=>{
           camera.position.copy(center).addScaledVector(view,far);camera.lookAt(center);camera.updateMatrixWorld();camera.updateProjectionMatrix();
           let l=9,r=-9,b=9,t=-9;v.root.updateMatrixWorld(true);

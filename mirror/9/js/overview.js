@@ -2,6 +2,8 @@
 // hit targets, including when a pinch or a turn changes the viewing angle.
 
 
+import {radarRange, lockRange} from './airspace.js';
+
 export function overviewHud({current,full,active}) {
   const layer=document.getElementById('tactics'), button=document.getElementById('overview');
   let ctx, width, depth, extent=0, enabled=false;
@@ -56,6 +58,34 @@ export function overviewHud({current,full,active}) {
     // smaller marks so that the terrain and membership stay legible.
     const small=G.battle.veh.length>32, marked=new Set();
     for(const u of units)if(u.alive && G.sel.has(u.id) && u.order?.target?.alive)marked.add(u.order.target.id);
+    // The tiny model remains selectable at full zoom. Show the first
+    // selected sensor / weapon footprint in the actual, rotatable camera.
+    const picked=units.find(u=>u.alive && G.sel.has(u.id) && (u.T.radar || u.T.ship));
+    if (picked) {
+      const u=picked,r=u.T.awacs?radarRange(u,G.battle.t):u.T.fighter?lockRange(u,u.tgt):u.T.lock||u.T.range[1];
+      c.save();c.beginPath();
+      let first=true;
+      for(let k=0;k<=80;k++){
+        const a=k*Math.PI/40;
+        const p=G.screen({x:u.x+r*Math.cos(a),z:u.z+r*Math.sin(a),air:true,y:u.y},W,H);
+        if(!p){first=true;continue;}
+        if(first)c.moveTo(...p);else c.lineTo(...p);
+        first=false;
+      }
+      c.lineWidth=1.4;c.strokeStyle='#91e4ffff';c.setLineDash([6,5]);c.stroke();c.restore();
+    }
+    for(const shot of G.battle.shots){
+      if(shot.kind!=='missile' && shot.kind!=='torpedo') continue;
+      const p=G.screen({...shot,air:true},W,H);
+      if(!p || !wide) continue;
+      const [x,y]=p;
+      const prev=G.screen({x:shot.x-shot.vx*.36,y:shot.y-shot.vy*.36,z:shot.z-shot.vz*.36,air:true},W,H);
+      const water=shot.kind==='torpedo';
+      c.strokeStyle=water?'#c4ffff':shot.team===G.me?'#89dfff':'#ff8d67';
+      c.lineWidth=water?2.5:1.45;
+      if(prev){c.beginPath();c.moveTo(...prev);c.lineTo(x,y);c.stroke();}
+      c.fillStyle=water?'#b6fcff':'#fff4b3';c.beginPath();c.arc(x,y,2.1,0,Math.PI*2);c.fill();
+    }
     for(const u of units){
       if(!u.alive || u.man && squads.has(u.q))continue;
       const at=G.screen(u,W,H);if(!at)continue;
@@ -65,17 +95,30 @@ export function overviewHud({current,full,active}) {
       const selected=G.sel.has(u.id),target=marked.has(u.id);
       const size=G.tank*H/(ar.orb.d*.81);
       const color=target?'#d8ff3a':selected?'#ffffff':u.team===G.me?'#4cc3ff':'#ff6048';
-      if(wide || selected || target){
+      if(wide || selected || target || u.T.radar){
         const r=Math.min(33,Math.max(small?6:9,size*(u.man?.38:.55)));
         c.lineWidth=selected||target?2.3:1.45;c.strokeStyle=color;
         c.shadowColor='#111a20';c.shadowBlur=2;
         c.beginPath();
         if(target){
           for(let i=0;i<4;i++){const a=Math.PI*i/2;c.moveTo(x+r*Math.cos(a-.56),y+r*Math.sin(a-.56));c.arc(x,y,r,a-.56,a+.56);}
+        }else if(u.T.awacs) {
+          c.arc(x,y,r+2,0,Math.PI*2);
+          c.moveTo(x-r-4,y);c.lineTo(x+r+4,y);
+          c.moveTo(x,y-r-4);c.lineTo(x,y+r+4);
+        }else if(u.T.fighter){
+          const point=G.screen({x:u.x+Math.cos(u.a),z:u.z+Math.sin(u.a),y:u.y,air:true},W,H);
+          const a=point ? Math.atan2(point[1]-y,point[0]-x) : 0;
+          for(const da of [-2.38,0,2.38])c.lineTo(x+r*Math.cos(a+da),y+r*Math.sin(a+da));
         }else c.ellipse(x,y,r,r*.83,0,0,Math.PI*2);
         c.stroke();c.shadowBlur=0;
       }
-      if(wide && !small){
+      if(u.T.radar && (u.T.awacs || selected || target)){
+        const label=u.T.awacs?(u.scanUntil>G.battle.t?'增强扫描':'预警机'):u.leg==='extend'?'脱离':u.tracking?(u.tracking.linked?'预警引导':'雷达锁定'):'搜索';
+        c.font='bold 12px serif';c.textAlign='center';c.lineWidth=3;
+        c.strokeStyle='#17232c';c.strokeText(label,x,y-16);c.fillStyle=color;c.fillText(label,x,y-16);
+      }
+      if(wide && !small && !u.T.radar){
         const v=y-Math.max(8,size*.5)-1;
         c.beginPath();c.moveTo(x,v+3);c.lineTo(x-4,v-3);c.lineTo(x+4,v-3);c.closePath();
         c.lineWidth=1.5;c.strokeStyle='#12222a';c.stroke();c.fillStyle=color;c.fill();

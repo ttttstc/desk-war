@@ -6,10 +6,13 @@ from kit import *  # noqa: F403
 # Nation, side number, heavy, beam, bridge front, foremast type and height,
 # after funnel count, hangar front and deck colour.
 SHIPS = {
+    'kunming': ('cn','172',1,1.02,2.68,'frame',4.03,2,-2.53,'deck'),
+    'maya': ('jp','179',1,1.13,2.96,'tripod',4.36,2,-3.26,'gun'),
+    'mogami': ('jp','1',0,1.11,3.23,'integrated',3.76,1,-1.66,'deck'),
     'nanchang': ('cn','101',1,1.06,2.64,'integrated',3.62,2,-2.56,'deck'),
     'yueyang': ('cn','529',0,1.03,3.16,'frame',3.87,1,-2.33,'deck'),
     'burke': ('us','51',1,1.18,2.91,'tripod',4.08,2,-3.58,'gun'),
-    'freedom': ('us','1',0,1.27,3.68,'pole',3.83,2,-.69,'deck'),
+    'freedom': ('us','29',0,1.27,3.68,'pole',3.83,2,-.69,'deck'),
     'gorshkov': ('ru','417',1,1.06,2.16,'integrated',4.12,1,-2.64,'deck'),
     'ster': ('ru','530',0,1.14,3.23,'dome',4.47,1,-1.45,'deck'),
     'daring': ('gb','D32',1,1.04,2.74,'globe',4.40,2,-2.20,'deck'),
@@ -207,6 +210,9 @@ FLEET = {name: (lambda k=name: frigate(k)) for name in SHIPS}
 # The hulls share a waterline, not a flight deck. Ramp profiles are separate
 # from the angled landing strip, so the British straight deck can take two islands.
 CARRIERS={
+    'shandong':('cn','17',1.96,[-.9],True,0),
+    'lincoln':('us','72',1.94,[-2.04],False,4),
+    'kaga':('jp','184',1.63,[.94],False,0),
     'fujian':('cn','18',1.84,[-1.82],False,3),
     'ford':('us','78',1.91,[-3.53],False,4),
     'kuznetsov':('ru','063',1.91,[-.73],True,0),
@@ -290,7 +296,7 @@ def island(V,x,z,kind):
 def carrier(name):
     country,num,w,islands,ramp,cat=CARRIERS[name]
     V=Vehicle(name,country,.13,style='naval',plain=(161,165,163))
-    uk=name=='queen'
+    uk=name in ('queen','kaga')
     width=w*.66
     def section(x,p):
         return [(x-(max(x-4.3,0)*.29 if y<.66 else 0),y,z*width*p)
@@ -307,13 +313,17 @@ def carrier(name):
         plan=[(-7.94,-w*.75),(-5.31,-w),(-2.08,-w),(-1.28,-w*1.18),(2.9,-w*1.18),
               (4.51,-w*.61),(7.12,-w*.61),(7.86,-w*.41),(7.86,w*.405),(7.07,w*.59),
               (4.58,w*.61),(3.15,w),(-6.2,w),(-7.94,w*.72)]
-    if name=='kuznetsov':
+    if name in ('kuznetsov','shandong'):
         plan=[(-7.98,-w*.71),(-6.1,-w*.91),(-2.4,-w*.92),(1.89,-w*1.19),(3.37,-w*1.19),
               (4.85,-w*.72),(7.94,-w*.58),(7.94,w*.58),(5.33,w*.62),(3.36,w),
               (-4.39,w),(-6.16,w*.82),(-7.91,w*.63)]
     if uk:
         plan=[(-7.94,-w*.82),(-7.23,-w),(5.86,-w),(7.87,-w*.54),(7.87,w*.46),
               (6.6,w*.61),(4.9,w),(-6.97,w),(-7.94,w*.85)]
+    if name=='kaga':
+        plan=[(-7.96,-w*.85),(-6.9,-w),(6.57,-w),(7.91,-w*.82),(7.91,w*.82),(6.56,w),(-6.92,w),(-7.96,w*.86)]
+        for x in (-6.4,-3.65,-.9,1.85,4.6):
+            V.add(box(x,1.182,-.21,.054,.019,1.45),'white',bevel=0)
     V.add(slab(plan,1.01,1.129),'body2',bevel=.013)
     V.add(slab(plan,1.124,1.16),'deck',bevel=.009)
     V.add(rod([(x,1.165,z*.971) for x,z in plan+[plan[0]]],.018,5),'white',bevel=0)
@@ -345,8 +355,13 @@ def carrier(name):
     else:
         V.mark(num,(6.3,1.184,.65 if uk else 0),UP,(0,0,1),.671,'white')
     for x in islands:
-        island(V,x,w*.764,name)
-    lifts={'ford':[(.45,1.48),(2.51,1.48),(-4.0,-1.56)],
+        island(V,x,w*.764,{'kaga':'gaulle','lincoln':'gaulle','shandong':'fujian'}.get(name,name))
+        if name in ('shandong','lincoln','kaga'):
+            mast(V,x-.86,1.73,3.29,'frame' if name=='lincoln' else 'panel',.24)
+            for i in range(3):
+                dome(V,x-.39+i*.36,2.34,w*.863,.123)
+            V.mark(num,(x,1.95,w*.764-.31),(0,0,-1),(-1,0,0),.21)
+    lifts={'kaga':[(-3.14,1.26),(4.27,.67)],'lincoln':[(-5.02,1.42),(-3.84,-1.56),(.64,1.48),(2.49,1.48)],'shandong':[(-3.24,1.42),(2.49,1.38)],'ford':[(.45,1.48),(2.51,1.48),(-4.0,-1.56)],
            'fujian':[(-4.61,1.34),(1.07,1.34)],
            'queen':[(-4.31,1.56),(.0,1.56)],
            'gaulle':[(-4.30,1.46),(-.26,1.46)],
@@ -379,7 +394,7 @@ def carrier(name):
             for a in [-.118,.118]:
                 V.add(cyl((x+a,.71,z),(x+a+.027,.71,z),.104,9),'steel',bevel=0)
     # Folded deck aircraft on the starboard parking strip, out of the landing lane.
-    parking={'ford': [(-6.45,1.09),(-5.79,1.19),(-5.13,1.17),(-1.96,1.25),(-1.31,1.27),(-.67,1.27),(3.57,1.09)],
+    parking={'kaga':[(-6,1.03),(-5.16,1.04),(-2.01,1.06)],'lincoln':[(-6.32,1.09),(-5.71,1.18),(-3.44,1.22),(-.37,1.21),(1.53,1.17),(3.71,1.02)],'shandong':[(-5.84,1.09),(-5.14,1.2),(-4.43,1.21),(.64,1.31),(1.35,1.31)],'ford': [(-6.45,1.09),(-5.79,1.19),(-5.13,1.17),(-1.96,1.25),(-1.31,1.27),(-.67,1.27),(3.57,1.09)],
              'fujian': [(-6.19,1.03),(-5.49,1.11),(-3.53,1.23),(.096,1.21),(2.15,1.19),(2.84,1.15)],
              'queen': [(-6.37,1.32),(-5.61,1.32),(-3.46,1.29),(3.81,1.26),(4.58,1.22)],
              'gaulle': [(-6.18,1.21),(-5.39,1.24),(-3.41,1.31),(-2.68,1.31),(-1.95,1.31)],

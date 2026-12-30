@@ -280,7 +280,7 @@ for(const type of keys){if(TYPES[type].gun.kind==='none')continue;
     sim.step(1/60);target.x=distance/2;target.z=0;target.v=0;
     assert(sim.shots.every(p=>[p.x,p.y,p.z,p.vx,p.vy,p.vz].every(Number.isFinite)),type+' projectile');
   }
-  const expected={lob:'fire',shell:'fire',round:'round',rocket:'launch',missile:'launch',beam:'beam'}[gun.kind];
+  const expected={lob:'fire',shell:'fire',round:'round',rocket:'launch',pods:'launch',missile:'launch',beam:'beam'}[gun.kind];
   const volley=shots.slice(0,gun.n||1);
   assert.equal(volley.length,gun.n||1,type+' volley length');
   assert(volley.every(([event,id,k],i)=>event===expected && id===target.id && (gun.n?i===k:true)),type+' port order');

@@ -117,7 +117,7 @@ export function alcove({A,sink,wall,at,mesh,box,cyl,ball,disc,bend,potted,rand,t
   });
   if (!sink) {
     // Bath board pushed against the outside edge, clear of all ship lanes.
-    at(-14.87,top,17.36,-.05,()=>{
+    at(-14.87,-8.46,17.36,-.05,()=>{
       for(let i=0;i<8;i++)box(0,.214,(i-3.5)*.547,12.53,.292,.47,0xb28a5b,.089,'walnut');
       for(const s of [-1,1])box(s*5.23,.094,0,.67,.189,4.65,0x63402d,.06,'walnut');
       for(const [x,z,h,r] of [[-3.57,-.25,2.36,1.16],[-.79,.22,1.7,.876]]){
@@ -135,7 +135,7 @@ export function alcove({A,sink,wall,at,mesh,box,cyl,ball,disc,bend,potted,rand,t
         }
       }
     });
-    potted(14.94,top,18.516,1.737,.91,'fern');
+    potted(14.94,-8.46,18.516,1.737,.91,'fern');
   } else {
     // Pale stone soap dish and a wooden hair brush on the vanity.
     at(12.8,top,16.37,.17,()=>{

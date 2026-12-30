@@ -66,6 +66,7 @@
         <path d="M-8 505Q42 216 280 -12M1208 505Q1158 216 920 -12" stroke="#192728" stroke-width="21" fill="none"/>
         <path d="M4 505Q54 216 292 -12M1196 505Q1146 216 908 -12" stroke="#82928b" stroke-width="3" fill="none"/>
       </svg>
+      <canvas id="flightHud" hidden aria-hidden="true"></canvas>
       <div id="pilotTop">
         <button id="giveBack" title="回到指挥视角（V）">返回指挥</button>
         <button id="nextUnit" title="切换到下一单位（Tab）">换单位</button>
@@ -79,6 +80,11 @@
       <div id="pilotStatus" role="status"></div>
       <div id="pilotHelp"></div>
       <div id="stick" aria-label="移动和转向"><i></i></div>
+      <div id="flightPower" hidden>
+        <button id="airBrake" data-trigger="brake" title="按住减速，转向更灵活（S）">减速</button>
+        <button id="afterburner" data-trigger="boost" title="按住加力，配合转向摆脱追击（Shift）"><span>加力</span><i></i></button>
+      </div>
+      <button id="cycleTrack" title="切换雷达目标（T）" aria-label="切换目标" data-trigger="track" hidden></button>
       <div id="pilotWeapons">
         <button id="counter" data-trigger="flare"></button>
         <button id="ordnance" data-trigger="alt"></button>

@@ -308,6 +308,98 @@ body:is([data-domain=sea],[data-domain=air]) #homeUi .acts { min-height:0 }
  #radar { inset:auto auto 22px var(--l) }
 }
 
+/* Flight display. Keep the optical field clear of panel chrome. */
+#flightHud { pointer-events:none }
+#cockpit.fighter {
+  --mark:#b2ffcd; --unit:clamp(46px,13vmin,68px); --pad:max(18px,env(safe-area-inset-bottom));
+  --edge:rgba(192,255,222,.59); color:#edfff6; font-weight:500; text-shadow:0 1px 3px #031c10
+}
+#cockpit.fighter :is(.canopy,#visor,#pilotMotion,#pilotHelp) {display:none}
+#cockpit.fighter #sight {background:linear-gradient(180deg,#00131673,transparent 21% 74%,#00161db0),radial-gradient(ellipse,transparent 51%,#041e272b 78%,#01151c75)}
+#cockpit.fighter.boosting #sight {box-shadow:inset 0 0 16vmin 1vmin #4bb6ed40}
+#cockpit.fighter button,#cockpit.fighter #trigger {
+  display:flex;align-items:center;justify-content:center;position:relative;gap:7px;
+  padding:0;min-width:0;min-height:0;border-radius:0;border:none;
+  background:none;color:inherit;text-shadow:inherit;font:500 12px "Desk Sans",serif;box-shadow:none
+}
+#cockpit.fighter button::before {
+  content:"";width:21px;height:21px;background:currentColor;
+  mask:var(--glyph) center/contain no-repeat;filter:drop-shadow(0 1px 2px #042a29)
+}
+#cockpit.fighter #pilotTop { gap:4px;top:max(6px,env(safe-area-inset-top)) }
+#cockpit.fighter #pilotTop button {width:44px;height:44px; font-size:0; gap:0}
+#cockpit.fighter #pilotTop button::before {width:22px;height:22px}
+#cockpit.fighter #instruments {
+  left:auto;right:calc(var(--r) + 53px);top:max(16px,env(safe-area-inset-top));min-width:0;
+  transform:none;background:none;box-shadow:none;border:none;padding:0;letter-spacing:1px;font-size:12px
+}
+.fighter #pilotHP {margin-left:15px;font:16px/1 var(--num);color:var(--mark)}
+.fighter .hpTrack {height:2px}
+[data-driving=air] #pause {background:none;border:none;box-shadow:none;color:white;filter:drop-shadow(0 1px 3px #061416)}
+#cockpit.fighter #radar {border:1px solid var(--edge);background:#051e20a1;box-shadow:inset 0 0 15px #64ffc625;bottom:var(--pad)}
+#cockpit.fighter #stick {border:1px solid #dcfff96b;background:radial-gradient(circle,transparent 55%,#05181540 57%);box-shadow:none;bottom:var(--pad);width:calc(var(--unit)*2)}
+#cockpit.fighter #stick i {background:#1231315e;inset:33%;border:1px solid #dafff3;box-shadow:0 0 5px #061e1c8a}
+#cockpit.fighter #pilotStatus {top:77%;font-size:12px;padding:3px 14px;letter-spacing:1px;background:linear-gradient(90deg,transparent,#062121b5 22% 78%,transparent)}
+#cockpit.fighter #pilotStatus.danger {color:#ffe7c3;background:linear-gradient(90deg,transparent,#72250fe6 17% 83%,transparent)}
+#cockpit.fighter #contact {color:#ffd788;border:0;width:32px;height:32px;border-radius:0;background:linear-gradient(currentColor,currentColor) left top,linear-gradient(currentColor,currentColor) left bottom,linear-gradient(currentColor,currentColor) right top,linear-gradient(currentColor,currentColor) right bottom;background-repeat:no-repeat;background-size:10px 2px}
+#cockpit.fighter #contact:after {content:"";position:absolute;inset:0;background:inherit;transform:rotate(90deg)}
+#cockpit.fighter.locked #contact {color:#65ff66;filter:drop-shadow(0 1px 2px #001806)}
+#cockpit.fighter #contact span {
+  white-space:pre;text-align:left;left:calc(100% + 9px);bottom:50%;transform:translateY(50%);
+  font:500 12px/1.4 "Desk Sans",serif;letter-spacing:.4px;background:none;text-shadow:0 1px 3px #00160c,0 0 2px #00180e
+}
+#cockpit.fighter #contact.flip span {left:auto;right:calc(100% + 9px);text-align:right}
+#cockpit.fighter #contact span::first-line {font:19px/1.1 var(--num);letter-spacing:.8px}
+#cockpit.fighter #pilotWeapons {
+  display:grid;grid-template-columns:1fr 1fr;gap:0 6px;width:calc(var(--unit)*3.25);
+  bottom:var(--pad);align-items:stretch;color:var(--mark)
+}
+#cockpit.fighter #pilotWeapons :is(button,#trigger) {
+  justify-content:flex-start;gap:7px;height:var(--unit);padding:0 7px;
+  font:20px/1 var(--num);border-bottom:1px solid var(--edge);
+  background:linear-gradient(90deg,#06232292,#06232216)
+}
+#cockpit.fighter #pilotWeapons #ordnance {
+  grid-column:1/-1;grid-row:1;font-size:29px;letter-spacing:1px;height:calc(var(--unit)*1.16);gap:11px;
+  border-left:3px solid var(--mark);border-bottom:none;background:linear-gradient(100deg,#0a3832c9,#031c2133)
+}
+#cockpit.fighter #ordnance:before {width:30px;height:30px;transform:rotate(42deg)}
+#cockpit.fighter #ordnance:after {content:"导弹";order:-1;font:500 12px "Desk Sans",serif;letter-spacing:2px}
+#cockpit.fighter #pilotWeapons #trigger:after {content:"机炮";font:500 12px "Desk Sans",serif}
+#cockpit.fighter #counter.urgent {color:#ffcb75;border-color:currentColor;background:linear-gradient(90deg,#752705c2,transparent)}
+#cockpit.fighter #pilotWeapons .waiting {color:#dbe5e2;border-color:#ccded5aa}
+#cockpit.fighter #cycleTrack {
+  position:absolute;right:var(--r);bottom:calc(var(--pad) + var(--unit)*2.16);
+  height:var(--unit);width:calc(var(--unit)*1.67);border-bottom:1px solid var(--edge)
+}
+#cockpit.fighter #cycleTrack:after {content:"切换"}
+#cockpit.fighter #flightPower {
+  position:absolute;bottom:var(--pad);left:calc(var(--l) + 25px + var(--unit)*2);
+  display:flex;flex-direction:column-reverse;background:linear-gradient(90deg,transparent,#011b204d)
+}
+#cockpit.fighter #flightPower button {height:var(--unit);width:var(--unit);border-right:2px solid var(--edge);gap:1px;flex-direction:column;font-size:10px}
+#afterburner i {position:absolute;left:0;bottom:0;width:100%;height:2px;background:var(--mark);transform-origin:left}
+#cockpit.fighter button:is(:active,.pressed),#cockpit.fighter #pilotWeapons button:active {color:#fff3ab;background:#50877577}
+@media(pointer:coarse) {
+  #cockpit.fighter #radar {inset:58px auto auto calc(var(--l) + 10px);width:clamp(68px,18vmin,108px)}
+}
+@media(pointer:fine) {
+  #cockpit.fighter #flightPower,#cockpit.fighter #cycleTrack {display:none}
+  #cockpit.fighter #pilotWeapons {display:flex;flex-direction:column;width:auto;gap:4px}
+  #cockpit.fighter #pilotWeapons :is(button,#ordnance,#trigger) {height:28px;background:none;border:none;gap:9px;justify-content:flex-end;font-size:20px;padding:0}
+  #cockpit.fighter #pilotWeapons :is(#ordnance,#trigger,#counter):after {order:0;font:500 12px "Desk Sans",serif;letter-spacing:1px;min-width:60px;text-align:left}
+  #cockpit.fighter #pilotWeapons #ordnance:after {content:"导弹  Q"}
+  #cockpit.fighter #pilotWeapons #trigger:after {content:"机炮  空格"}
+  #cockpit.fighter #pilotWeapons #counter:after {content:"诱饵  F"}
+  #cockpit.fighter #pilotWeapons :is(button,#ordnance):before {order:1;width:18px;height:18px}
+}
+@media(max-width:690px) {
+  #cockpit.fighter {--unit:44px;--pad:max(9px,env(safe-area-inset-bottom))}
+  #cockpit.fighter #pilotStatus {font-size:11px;letter-spacing:0;top:80%;padding:3px 8px}
+  #cockpit.fighter #stick {left:var(--l)}
+  #cockpit.fighter #flightPower {left:calc(var(--l) + var(--unit)*2 + 6px)}
+  #cockpit.fighter #contact span {font-size:11px}
+}
 /* Touch lobby uses the same in-game picture as the map card. No hidden match. */
 body.stillHome:is([data-state=home],[data-state=wait]) { background:var(--preview) }
 body.stillHome:is([data-state=home],[data-state=army]) #view { visibility:hidden }

@@ -3,8 +3,21 @@
 // `out` (climbs away, then banks round to the side that gives the better next pass) - and `in` again. Against another plane: `duel`.
 // Against a drone, which hovers inside the circle the plane needs to turn: `hunt` (straight at it, level, the gun speaks) - `away` (past it and on, for room to turn) - `hunt`.
 import * as SM from './same.js';
+import { patrol } from './airspace.js';
 const wrap = a => { a %= 6.283185307; return a > Math.PI ? a - 6.283185307 : a < -Math.PI ? a + 6.283185307 : a; }, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const FLY = { turn: 1.16, k: .74, roll: [1.6, 3.8], pitch: [.8, 2.6], start: 10, fire: 7.6, low: .5, up: .42, line: 9.6 };
+// Time remaining belongs to the airframe. Switching seats must not refuel it.
+export const BOOST = { duration:4, recovery:12, restart:.25 };
+const pilotRoll=[3.8,12], pilotPitch=[1.2,5.2];
+function power(u,dt) {
+  const h=u.hand;
+  const on=h?.boost && !u.inward && !u.cooling && h.gas>-.42 && u.reserve>0;
+  u.boosting=!!on;
+  u.reserve=clamp(u.reserve+(on ? -dt/BOOST.duration : dt/BOOST.recovery),0,1);
+  if (!u.reserve) u.cooling=true;
+  if (u.cooling && u.reserve>=BOOST.restart && !h?.boost) u.cooling=false;
+}
+
 const W = FLY.turn, bankFor = w => SM.atan(w / FLY.k);
 // the rate that brings a value home without a jolt: it grows and dies at a limited pace
 const soft = (left, rate, [top, pace], dt) => { const want = Math.sign(left) * Math.min(top, Math.sqrt(1.1 * pace * Math.abs(left)), Math.abs(left) * 4.5); return rate + clamp(want - rate, -pace * dt, pace * dt); };
@@ -35,19 +48,37 @@ export function fly(B, u, dt) {
   const T = u.T, f = B.f, b = f.bounds; if (!u.leg) { u.leg = 'in'; u.v = T.speed; u.g = 0; u.gr = u.rr = u.kx = u.ky = u.kz = 0; u.px = u.vx = SM.cos(u.a) * u.v; u.pz = u.vz = SM.sin(u.a) * u.v; u.py = u.vy = 0; u.since = 0; }
   u.since += dt; const go = l => { u.leg = l; u.since = 0; };
   // whom: chosen while flying in, kept until the pass is over
-  const q0 = u.tgt?.alive ? u.tgt : null; if (!u.mark?.alive || u.mark.hid && u.leg !== 'dive') u.mark = q0; else if (u.leg !== 'dive' && q0 && q0 !== u.mark && (q0.T.plane || u.mark.T.plane || u.order?.kind === 'attack' && u.order.target === q0)) u.mark = q0; const t = u.mark, o = u.order?.kind === 'move' ? u.order : null; if (o && B.t - o.t > 12) u.order = null;
+  const q0 = u.tgt?.alive ? u.tgt : null; if (!u.mark?.alive || u.mark.hid && u.leg !== 'dive') u.mark = q0; else if (u.leg !== 'dive' && q0 && q0 !== u.mark && (q0.T.plane || u.mark.T.plane || u.order?.kind === 'attack' && u.order.target === q0)) u.mark = q0; const t = u.mark, o = u.order?.kind === 'move' ? u.order : null; if (o && !T.radar && B.t - o.t > 12) u.order = null;
   const other = t && t.T.plane, lead = t ? SM.hypot(t.x - u.x, t.z - u.z) / T.gun.v : 0, tv = t && !t.air && !t.man ? [SM.cos(t.a) * t.v, SM.sin(t.a) * t.v] : t ? [t.vx, t.vz] : [0, 0];
   const gx = o ? o.x : t ? t.x + tv[0] * lead : (b.minx + b.maxx) / 2, gz = o ? o.z : t ? t.z + tv[1] * lead : (b.minz + b.maxz) / 2, d = SM.hypot(gx - u.x, gz - u.z), e = wrap(SM.atan2(gz - u.z, gx - u.x) - u.a), down = t ? SM.atan2(u.y - .02 - B.mid(t), d) : 0;
-  let w = 0, g = null, turn = T.fighter ? T.turn : W; u.aim = false;
+  let w = 0, g = null, turn = T.radar ? T.turn : W; u.aim = false;
+  if (T.fighter) power(u,dt);
+  const piloted=T.fighter && u.hand;
   if (u.hand) {
     const h=u.hand;
-    u.leg='duel';
+    u.leg=piloted?'pilot':'duel';
+    // Energy trades against turn rate. Air braking tightens the bank and
+    // high speed widens the turn, so a boost is not a free evasion button.
+    if (piloted) turn*=clamp(1-.35*(u.v/T.speed-1)-Math.min(0,h.gas)*.32,.63,1.55);
     w=clamp(h.turn+h.steer,-1,1)*turn;
-    g=clamp(h.pitch+h.climb*.46,-.59,.59);
-    if (u.y>5.9) g=Math.min(g,(5.9-u.y)*.6);
-  } else if (o || !t) { if (u.leg === 'dive') go('pull'); else if (u.leg !== 'pull') { if (u.leg !== 'round') go('round'); w = d < 4 ? u.side * W * .8 : clamp(e * 1.6, -W, W); } }     // no target: a wide circle over the place
+    if (piloted) {
+      // Keep the last selected pitch after releasing the controls. Small
+      // taps trim the path, holding the control continues the manoeuvre.
+      h.pitch=clamp(h.pitch+h.climb*dt*.91,-.79,.79);
+      if (h.level || u.inward) h.pitch=0;
+      u.a=wrap(u.a+(h.yawTrim||0)*dt*.46);
+    }
+    g=piloted?h.pitch:clamp(h.pitch+h.climb*.46,-.59,.59);
+    const ceiling=T.fighter?28:T.radar?12:5.9;
+    if (piloted) {
+      const room=Math.max(1.3,u.v*.72);
+      g=clamp(g,(1-u.y)/room,(ceiling-u.y)/room);
+      h.pitch=g;
+    } else if (u.y>ceiling) g=Math.min(g,(ceiling-u.y)*.6);
+  } else if (T.radar) w=patrol(B,u);
+  else if (o || !t) { if (u.leg === 'dive') go('pull'); else if (u.leg !== 'pull') { if (u.leg !== 'round') go('round'); w = d < 4 ? u.side * W * .8 : clamp(e * 1.6, -W, W); } }     // no target: a wide circle over the place
   else if (u.leg === 'round') go('in');
-  if (!u.hand && t && !o) {
+  if (!T.radar && !u.hand && t && !o) {
     if (other && u.leg === 'away') { w = 0; if (d > u.room || u.since > 2.4) go('duel'); }
     else if (other && u.leg !== 'dive' && u.leg !== 'pull') {
       if (u.leg !== 'duel' && u.leg !== 'veer') go('duel'); if (u.leg === 'veer') { w = u.side * W * .9; g = .22 * u.side; if (u.since > 1.3) go('duel'); }
@@ -72,10 +103,10 @@ export function fly(B, u, dt) {
   }
   if (u.leg === 'pull') { g = FLY.up; w = 0; if (u.g > .1 || u.since > 1.6) { if (t) next(B, u); else { u.on = .5; go('out'); } } }
   if (u.leg === 'out') { w = u.since < u.on ? 0 : u.side * W; if (!t || u.since > u.on + .8 && Math.abs(e) < .45 || u.since > 12) go(t ? 'in' : 'round'); }
-  if (T.fighter || u.hand) {
+  if (T.radar || u.hand) {
     // Look ahead through a banked turn. Commit to the turn until pointed
     // inwards so a fast target cannot drag its pursuer outside the room.
-    const look=5.8, x=u.x+SM.cos(u.a)*look, z=u.z+SM.sin(u.a)*look;
+    const look=piloted?Math.max(5.8,1.8*u.v+1.4):5.8, x=u.x+SM.cos(u.a)*look, z=u.z+SM.sin(u.a)*look;
     if (x<b.minx+1.1 || x>b.maxx-1.1 || z<b.minz+1.1 || z>b.maxz-1.1) u.inward=true;
     if (u.inward) {
       const diff=wrap(SM.atan2(-u.z,-u.x)-u.a);
@@ -85,14 +116,19 @@ export function fly(B, u, dt) {
     }
   }
   // height: over everything on the way; a climb and a descent are always gentle
-  if (g == null || u.leg !== 'dive' && u.leg !== 'pull') { const roof = fan(f, u), y = Math.max(T.alt0, roof + .8); if (g == null) g = clamp((y - u.y) * .45, -.26, FLY.up); g = Math.max(g, clamp((roof + .8 - u.y) * .9, -.4, .46)); }
+  if (g == null || u.leg !== 'dive' && u.leg !== 'pull') { const roof = T.radar ? 0 : fan(f, u), y = Math.max(T.alt0, roof + .8); if (g == null) g = clamp((y - u.y) * .45, -.26, FLY.up); g = Math.max(g, clamp((roof + .8 - u.y) * .9, -.4, .46)); }
   // bank and pitch, then the way: the speed grows downhill and is paid for uphill
-  const bank = bankFor(w); u.bank = (u.bank ?? 0) + (bank - (u.bank ?? 0)) * Math.min(1, dt * 7); u.rr = soft(u.bank - u.roll, u.rr, FLY.roll, dt); u.roll += u.rr * dt; u.w = SM.tan(clamp(u.roll, -1.2, 1.2)) * FLY.k; u.a = wrap(u.a + u.w * dt);
-  u.gr = soft(g - u.g, u.gr, FLY.pitch, dt); u.g += u.gr * dt; u.v += (T.speed * (u.hand ? 1 + u.hand.gas*.24 : 1) - 1.5 * SM.sin(u.g) - u.v) * Math.min(1, dt * 1.1);
+  const bank = bankFor(w); u.bank = (u.bank ?? 0) + (bank - (u.bank ?? 0)) * Math.min(1, dt * (piloted?12:7)); u.rr = soft(u.bank - u.roll, u.rr, piloted?pilotRoll:FLY.roll, dt); u.roll += u.rr * dt; u.w = SM.tan(clamp(u.roll, -1.2, 1.2)) * FLY.k; u.a = wrap(u.a + u.w * dt);
+  u.gr = soft(g - u.g, u.gr, piloted?pilotPitch:FLY.pitch, dt); u.g += u.gr * dt;
+  if (piloted) {
+    const throttle=u.boosting ? 2.16 : 1+piloted.gas*.37;
+    const want=Math.max(T.speed*.53,T.speed*throttle-1.2*SM.sin(u.g)-.16*Math.abs(u.w));
+    u.v+=(want-u.v)*Math.min(1,dt*(u.boosting?2.9:piloted.gas<-.42?3.5:1.55));
+  } else u.v += (T.speed * (u.hand ? 1 + u.hand.gas*.24 : 1) - 1.5 * SM.sin(u.g) - u.v) * Math.min(1, dt * 1.1);
   // a blast pushes it aside for a moment and rocks the wings
   const hx = u.vx - u.px, hy = u.vy - u.py, hz = u.vz - u.pz; if (hx || hy || hz) { u.kx += hx; u.ky += hy; u.kz += hz; u.rr += clamp((-hx * SM.sin(u.a) + hz * SM.cos(u.a)) * .5, -.8, .8); } const q = SM.exp(-2.4 * dt); u.kx *= q; u.ky *= q; u.kz *= q;
   const c = SM.cos(u.g) * u.v; u.px = u.vx = SM.cos(u.a) * c + u.kx; u.pz = u.vz = SM.sin(u.a) * c + u.kz; u.py = u.vy = SM.sin(u.g) * u.v + u.ky; u.x += u.vx * dt; u.y += u.vy * dt; u.z += u.vz * dt;
-  if (T.fighter || u.hand) {
+  if (T.radar || u.hand) {
     u.x=clamp(u.x,b.minx+.49,b.maxx-.49); u.z=clamp(u.z,b.minz+.49,b.maxz-.49);
   }
   u.aoa = (u.aoa || 0) + (.09 * u.gr - (u.aoa || 0)) * Math.min(1, dt * 5); u.pitch = u.g + u.aoa;                              // the nose leads the way a little when it pulls

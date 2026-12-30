@@ -19,7 +19,7 @@ const assert=require('node:assert/strict');
       const r=tw.renderer,gl=r.getContext(),draw=r.render.bind(r);
       const gpu=gl.getExtension('WEBGL_debug_renderer_info');
       const rows=[],frames=36;
-      for(const table of ['tub','sink','living','balcony','sink']){
+      for(const table of ['tub','sink','living','balcony','pool','puddle','poolair','avenue','sink']){
         const api=await createCustomDemo({renderer:r,base:TW_BASE,table});
         let plates=0,moving=0,drops=0,depth=0;
         r.render=(scene,cam)=>{
@@ -54,7 +54,7 @@ const assert=require('node:assert/strict');
     assert.deepEqual(errors,[]);
     const first=log.rows[0];
     for(const row of log.rows){
-      const wet=['tub','sink'].includes(row.table);
+      const wet=['tub','sink','puddle','pool'].includes(row.table);
       assert.equal(row.error,0);
       assert.equal(row.plates,0);
       assert.equal(row.moving,wet?log.frames:0);

@@ -3,13 +3,18 @@
 import * as T from 'three';
 
 export const daylight = {
-  tub:     { sun:[.53,.72,-1], direct:4.77, warm:0xffe0af, sky:0xc4dcff, fill:.43, floor:1.165 },
+  tub:     { sun:[.53,.72,-1], direct:4.77, warm:0xffe0af, sky:0xc4dcff, fill:.43, floor:1.864 },
   sink:    { sun:[-.76,.67,-1],direct:4.06, warm:0xffdfba, sky:0xd1e4ff, fill:.49, floor:1.645 },
+  pool:    { sun:[.39,.91,-1],direct:4.7,warm:0xffe8cb,sky:0xb5e1ff,fill:.54,floor:.46 },
+  poolair: { sun:[.45,.98,-1],direct:4.56,warm:0xffdfae,sky:0xbeebff,fill:.58,floor:-12.54 },
+  puddle:  { sun:[-.47,.62,-1],direct:3.8,warm:0xffdfac,sky:0xc6deff,fill:.77,floor:-.29 },
+  avenue:  { sun:[-.52,.48,-1],direct:4.5,warm:0xffcd93,sky:0xaecbff,fill:.58,floor:-13.29 },
   living:  { sun:[.64,.61,-1], direct:5.04, warm:0xffcc8a, sky:0xc4dbff, fill:.306, floor:-13.24 },
   balcony: { sun:[-.65,.82,-1],direct:4.15, warm:0xffdfac, sky:0xcde6ff, fill:.62, floor:-13.24 }
 };
 
 const tiling = {
+  asphalt:[17,17],waterTile:[5,5],
   floor:[31,31], tileFloor:[26,26], stone:[28,28], quartz:[37,37], plaster:[17,17],
   oak:[20,13], walnut:[15,10], linen:[3.8,3.8], hide:[9,9], knit:[3.2,3.2], rug:[6,6], textile:[5,5],
   glazetile:[8,7], terry:[4,4], sponge:[2.3,2.3]
@@ -29,7 +34,7 @@ export function coordinates(kind,normal,pos,uv,i) {
 
 export async function finishes(id) {
   const wet = id==='tub'||id==='sink', outdoor=id==='balcony';
-  const names = wet ? ['garden','plaster','weave',id==='sink'?'travertine':'slate','walnut'] :
+  const names = ['puddle','avenue','poolair','pool'].includes(id) ? ['evening','plaster','weave','slate','walnut'] : wet ? ['garden','plaster','weave',id==='sink'?'travertine':'slate','walnut'] :
     ['plaster','weave','walnut',...(outdoor?['coast','travertine']:['evening','parquet','hide'])];
   const tex={},loader=new T.TextureLoader();
   await Promise.all(names.map(async key=>{
@@ -43,7 +48,7 @@ export async function finishes(id) {
 }
 
 export function lightRoom(scene,surface,id,buckets,root,walls,contact) {
-  const d=daylight[id], unit=surface.tank, wet=surface.domain==='sea';
+  const d=daylight[id], unit=surface.roomUnit, wet=surface.domain==='sea';
   const dir=new T.Vector3(...d.sun).normalize();
   const hemi=new T.HemisphereLight(d.sky,0xffd5af,d.fill);
   const sun=new T.DirectionalLight(d.warm,d.direct);

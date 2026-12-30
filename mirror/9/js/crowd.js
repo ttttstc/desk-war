@@ -5,7 +5,7 @@ import { buildBody } from './body.js';
 const SIDE = [[1.09, 1.08, .87], [.50, .56, .61]];           // sand against dark steel
 import { BONES } from './pose.js';
 
-const KITS = { cn:1, us:2, ru:3, gb:4, fr:5, de:6 };
+const KITS = { cn:1, us:2, ru:3, gb:4, fr:5, de:6, jp:7 };
 const HEAD = `attribute vec4 bone; attribute vec4 man; attribute vec4 tone; uniform highp sampler2D uBones; mat3 gM; vec3 gP;
   void skin(vec3 p){ int y = int(man.x); vec4 a[3]; for (int k = 0; k < 3; k++) a[k] = mix(texelFetch(uBones, ivec2(int(bone.x) * 3 + k, y), 0), texelFetch(uBones, ivec2(int(bone.y) * 3 + k, y), 0), bone.z);
     // Keep the grip fixed. The muzzle, optic and helmet profiles also apply in the depth pass.
@@ -55,7 +55,7 @@ export class Crowd {
             // Reuse the two existing noise samples. The original side band remains visible at range.
             vec3 cloth = vKit < 1.5 ? vec3(.63,.92,.77) : vKit < 2.5 ? vec3(1.08,1.03,.90) :
                          vKit < 3.5 ? vec3(.49,.69,.43) : vKit < 4.5 ? vec3(1.22,1.14,.93) :
-                         vKit < 5.5 ? vec3(.76,.84,.58) : vec3(.62,.56,.45);
+                         vKit < 5.5 ? vec3(.76,.84,.58) : vKit < 6.5 ? vec3(.62,.56,.45) : vec3(.53,.72,.49);
             float fleck = vKit > 5.5 ? n2 : mix(n1,n2,.42);
             c *= mix(vec3(1.), cloth * (.76 + .46 * smoothstep(.38,.62,fleck)), vPaint.a);
             vec2 uv = (vRest.xy - vec2(-.05,.683)) / vec2(.075,.046);
@@ -66,6 +66,7 @@ export class Crowd {
               else if (vKit < 2.5) c = x < .43 && y > .47 ? blue : mod(y*13.,2.) < 1. ? red : white;
               else if (vKit < 3.5) c = y < .33 ? red : y < .66 ? blue : white;
               else if (vKit < 4.5) c = min(abs(x-.5),abs(y-.5)) < .09 ? red : min(abs(x-y),abs(x+y-1.)) < .1 ? white : blue;
+              else if (vKit > 6.5) c = length((uv-.5)*vec2(1.5,1.)) < .29 ? red : white;
               else if (vKit < 5.5) c = x < .33 ? blue : x < .66 ? white : red;
               else c = y < .33 ? vec3(.94,.57,.04) : y < .66 ? red : vec3(.012);
               c *= .78;

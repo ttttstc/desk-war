@@ -96,7 +96,7 @@ const show = s => { state = s; document.body.dataset.state = s;
   if (s === 'over') toast(null, 'hint');
   if (s === 'fight') {
     orders.reset(ar?.virtual); overview.reset();
-    toast(TOUCH ? '点选或框选部队，点地面移动，点敌人集火' : '左键选兵，右键移动或集火，Ctrl+数字编队', 'hint', 3300);
+    toast(surface?.domain==='air' ? '拖动旋转，点按选机，点「框选」选择多架' : TOUCH ? '点选或框选部队，点地面移动，点敌人集火' : '左键选兵，右键移动或集火，Ctrl+数字编队', 'hint', 3300);
   } }; let toastK = null;
 function toast(t, key = 'msg', ms = 0) { const e = $('#toast'); if (t == null) { if (toastK === key) { e.classList.remove('on'); toastK = null; } return; } if (toastK === key && e.textContent === t) return; toastK = key; e.dataset.kind = key; e.textContent = t; e.classList.add('on'); clearTimeout(e._t); if (ms) e._t = setTimeout(() => toast(null, key), ms); }
 function panel(title, text, buttons, code = '') { const p = $('#panel'); p.querySelector('.code').innerHTML = code && svg(code); p.querySelector('h2').textContent = title; p.querySelector('p').textContent = text || ''; const b = p.querySelector('.acts'); b.replaceChildren(...buttons.map(([t, f, cls, stay]) => { const e = document.createElement('button'); e.className = 'btn ' + (cls || ''); e.textContent = t; e.onclick = () => { if (!stay) p.classList.remove('on'); f(); }; return e; })); p.classList.add('on'); }
@@ -114,12 +114,12 @@ function plan(surface, want = 0, own = sizeK) {
 }
 const VROOM = 150;      // how much army the drawn table takes before the units get smaller
 // virtual table: your side at the bottom, both armies in view, clear of the counters and the buttons
-function frameArmies(now) {
+function frameArmies(now, bearing=Math.PI/2) {
   const B = game?.battle; if (!ar?.frameAll || !B || demoMode || !surface) return; const M = new THREE.Matrix4(); if (surface.toWorld) M.fromArray(surface.toWorld); const U = B.units.filter(u => u.alive && (!u.air || surface.domain === 'air') && (!game.hold || u.team === game.me)); if (game.hold) { frameHalf(M, now); return; } const pts = U.map(u => new THREE.Vector3(u.x, u.y, u.z).multiplyScalar(game.tank).applyMatrix4(M)); if (pts.length < 2) return;
   if (surface.domain) {
     const y = surface.domain === 'air' ? game.tank*2.7 : 0;
     const corners = [-1,1].flatMap(s => [-1,1].map(t => new THREE.Vector3(s*surface.width*.48,y,t*surface.depth*.48)));
-    ar.frameAll(corners, [.03, Math.min(52/H,.14), .03, Math.min(42/H,.12)], [Math.PI/2], now);
+    ar.frameAll(corners, [.03, Math.min(52/H,.14), .03, Math.min(42/H,.12)], [bearing], now);
     return;
   }
   const mid = t => { let x = 0, z = 0, n = 0; U.forEach((u, i) => { if (u.team === t) { x += pts[i].x; z += pts[i].z; n++; } }); return n ? [x / n, z / n] : null; }, a = mid(game.me), b = mid(1 - game.me); if (!a || !b) return; const az = Math.atan2(a[1] - b[1], a[0] - b[0]), low = H < 520;
@@ -179,7 +179,7 @@ function drop(on) { $('#modes').classList.toggle('open', on); $('#quick').setAtt
 /** the loading bar: how much is here, 0 to 1; `now`: a new start, without running back */
 function filled(k, now) { const b = $('#boot'), put = v => b.style.setProperty('--k', v.toFixed(3)); if (now || !b.classList.contains('go')) { const c = now ? k : +getComputedStyle(b).getPropertyValue('--k') || 0; b.style.transition = 'none'; b.classList.add('go'); put(c); void getComputedStyle(b).getPropertyValue('--k'); b.style.transition = ''; } put(k); b.setAttribute('aria-valuenow', Math.round(k * 100)); }
 /** the vehicles this fight needs, fetched once */
-async function need(M, onProgress) { const names = [...new Set([...M.army.flat(), ...M.army.flat().map(k => TYPES[k].carrier).filter(Boolean), ...(theater ? [] : ['jet']), ...(M.pilots?.some(n => n) ? ['hornet'] : [])])], fresh = names.filter(n => !lib[n]); if (game && Object.keys(lib).length + fresh.length > (TOUCH ? 10 : 99)) for (const n of Object.keys(lib)) if (!names.includes(n) && n !== 'hornet' && n !== 'jet') { forget(lib, n); for (const k of [0, 1]) warmed.delete(n + k); } if (fresh.length) { await loadModels(BASE + 'models/', renderer, fresh, onProgress, lib); game?.tips(fresh); } if (fxData) { const big = names.includes('tos'); await Promise.all(Object.keys(LATE).map(k => fxData.extra(k, big).catch(e => console.warn('blast', e?.message)))); for (const k in LATE) game?.fx?.late(k); } return names; }
+async function need(M, onProgress) { const names = [...new Set([...M.army.flat(), ...M.army.flat().flatMap(k => TYPES[k].wingOptions || TYPES[k].carrier).filter(Boolean), ...(theater ? [] : ['jet']), ...(M.pilots?.some(n => n) ? ['hornet'] : [])])], fresh = names.filter(n => !lib[n]); if (game && Object.keys(lib).length + fresh.length > (TOUCH ? 10 : 99)) for (const n of Object.keys(lib)) if (!names.includes(n) && n !== 'hornet' && n !== 'jet') { forget(lib, n); for (const k of [0, 1]) warmed.delete(n + k); } if (fresh.length) { await loadModels(BASE + 'models/', renderer, fresh, onProgress, lib); game?.tips(fresh); } if (fxData) { const big = names.includes('tos'); await Promise.all(Object.keys(LATE).map(k => fxData.extra(k, big).catch(e => console.warn('blast', e?.message)))); for (const k in LATE) game?.fx?.late(k); } return names; }
 /** how much table the armies need */
 const bulk = M => 2 * Math.max(...[0, 1].map(t => M.army[t].length * 7 + (M.men[t] / 5 + ((M.pilots?.[t] || 0) + (M.mortars?.[t] || 0) + (M.sams?.[t] || 0) + (M.snipers?.[t] || 0)) * .4) * 3));
 const sidesOf = D => ({ ...pair(...D.setup.forces), foeVets: D.setup.forces[1].vets });
@@ -323,7 +323,7 @@ const drawn = () => { if (twin && duo() && duel.phase === 'load') duel.draw(); e
 // ---------- touch ----------
 const P = new Map(); let mode = null, held = null, lasso = $('#lasso'), aiming = null, pin = null;
 const overview = overviewHud({
-  current: () => ({ game, ar }), full: () => frameArmies(still.matches), active: () => state === 'fight' && !paused
+  current: () => ({ game, ar }), full: () => frameArmies(still.matches, surface?.domain==='air' ? ar.orb.taz : undefined), active: () => state === 'fight' && !paused && !pilot.active
 });
 const orders = tacticalControls({
   getGame: () => game, active: () => state === 'fight' && !paused && !pilot.active,
@@ -335,9 +335,9 @@ const pilot=cockpit({
   enabled:()=>state==='fight' && !!ar?.virtual && !duo() && !demoMode,
   ready:()=>!paused && game?.deploy<=0 && !game?.hold,
   onEnter:()=>{ aim(null); toast(null,'hint'); },
-  onExit:()=>{ if(state==='fight' && !game.battle?.over) frameArmies(); }
+  onExit:()=>{ if(state==='fight' && !game.battle?.over && surface?.domain!=='air') frameArmies(); }
 });
-// Left drag selects, right/Alt drag or camera mode orbits the table.
+// Air defaults to orbit, ground and sea to box select. Alt/right drag always orbits.
 // Keep the signed vector as well as the span so a twist can cross ±π.
 const NEARER = 1.35;
 function grip() {
@@ -369,7 +369,7 @@ canvas.addEventListener('pointermove', e => {
   if (mode === 'move') { if (ar?.virtual) ar.grab((p.x - dx) / W, (p.y - dy) / H, p.x / W, p.y / H); return; }
   if (mode === 'carry') { const s = Math.min(1, Math.hypot(p.x - p.x0, p.y - p.y0) / 70); if (s > .06) game.carry(held.u, (p.x + held.dx) / W, (p.y + held.dy - held.up * s) / H); return; }
   if (mode === 'point') { point(game.pickTable(...at(e))); return; } if (mode === 'aim') { const q = game.pickTable(...at(e)); if (q) setAim(aim0, q); return; } if (!far && !mode) return;
-  if (ar?.virtual && (state !== 'fight' || orders.camera || p.turn || p.button === 2)) {
+  if (ar?.virtual && (state !== 'fight' || (orders.camera && !(surface?.domain==='air' && p.shift)) || p.turn || p.button === 2)) {
     mode = 'orbit'; ar.turn(dx / W, dy / H); return;
   }
   if (state !== 'fight' || paused) return;

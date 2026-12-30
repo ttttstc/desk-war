@@ -101,6 +101,27 @@ async function domains(browser) {
     await p.tap('#go');
     await p.waitForFunction(()=>window.tw?.state==='fight');
     assert.deepEqual(await p.evaluate(()=>tw.game.battle.nations),[nation,nation==='us'?'cn':'us']);
+    let bearing;
+    if(domain==='air'){
+      const yaw=()=>p.evaluate(()=>tw.ar.orb.taz);
+      const drag=async()=>{
+        await finger('touchStart',{id:1,x:216,y:176});
+        for(let i=1;i<=6;i++)await finger('touchMove',{id:1,x:216+i*52,y:176});
+        await finger('touchEnd');
+      };
+      await p.waitForSelector('#takeControl');
+      const start=await yaw();
+      await drag();
+      bearing=await yaw();
+      assert(Math.abs(bearing-start)>.65,'air swipe should orbit');
+      await p.tap('#orbit');
+      assert.equal(await p.getAttribute('#orbit','aria-pressed'),'true');
+      await drag();
+      assert.equal(await yaw(),bearing,'box select should not orbit');
+      await p.tap('#orbit');
+      assert.equal(await p.getAttribute('#orbit','aria-pressed'),'false');
+      await p.tap('#squads [data-kind="j20"], #squads [data-kind="j10"], #squads [data-kind="j35a"], #squads [data-kind="j36"], #squads [data-kind="j11b"], #squads [data-kind="j16"]');
+    }
     await p.tap('#takeControl');
     await p.waitForFunction(()=>!!tw.game.battle.driver && !!tw.ar.firstPerson);
     const get = ()=>p.evaluate(()=>{
@@ -113,14 +134,38 @@ async function domains(browser) {
     await finger('touchStart',{id:1,...a});
     await finger('touchMove',{id:1,x:a.x,y:a.y-33});
     await finger('touchStart',{id:1,x:a.x,y:a.y-33},{id:2,...b});
-    await p.waitForFunction(()=>{ const h=tw.game.battle.driver?.hand; return h?.gas>.3 && h.fire; });
+    await p.waitForFunction(()=>{ const h=tw.game.battle.driver?.hand; return (tw.game.battle.driver?.T.fighter?h?.climb:h?.gas)>.3 && h.fire; });
     await p.waitForFunction(([x,z])=>{const u=tw.game.battle.driver;return u&&Math.hypot(u.x-x,u.z-z)>.015;},[u.x,u.z]);
     await finger('touchEnd');
     await p.waitForFunction(()=>!tw.game.battle.driver?.hand.fire);
+    if(domain==='air'){
+      const power=await shot('#afterburner'), brake=await shot('#airBrake');
+      await p.waitForSelector('#flightHud');
+      await finger('touchStart',{id:1,...a});
+      await finger('touchMove',{id:1,x:a.x+32,y:a.y});
+      await finger('touchStart',{id:1,x:a.x+32,y:a.y},{id:2,...power});
+      await p.waitForFunction(()=>{
+        const u=tw.game.battle.driver;
+        return u.boosting && u.hand.turn>.4 && u.v>u.T.speed*1.35 && u.reserve<1 && u.roll>.05;
+      });
+      await finger('touchEnd');
+      await finger('touchStart',{id:1,...brake});
+      await p.waitForFunction(()=>{const u=tw.game.battle.driver;return !u.boosting && u.hand.gas<0 && u.v<u.T.speed;});
+      await finger('touchEnd');
+      await p.keyboard.down('Shift');
+      await p.waitForFunction(()=>tw.game.battle.driver.boosting);
+      await p.keyboard.up('Shift');
+      await p.keyboard.down('KeyZ');
+      await p.waitForFunction(()=>tw.game.cam.projectionMatrix.elements[5]>2.8);
+      await p.keyboard.up('KeyZ');
+      await p.waitForFunction(()=>tw.game.cam.projectionMatrix.elements[5]<2.2);
+    }else assert(await p.locator('#flightPower').isHidden());
     await p.tap('#nextUnit');
     await p.waitForFunction(id=>tw.game.battle.driver?.id!==id,u.id);
     await p.tap('#giveBack');
     await p.waitForFunction(()=>!tw.game.battle.driver && !tw.ar.firstPerson);
+    if(domain==='air')assert.equal(await p.evaluate(()=>tw.ar.orb.taz),bearing,'restore air view');
+    assert(await p.locator('#flightHud').isHidden());
     await p.tap('#pause');
     await p.waitForSelector('#sheet.on');
     await p.tap('#leave');
@@ -201,7 +246,7 @@ async function check() {
       await page.waitForFunction(() => window.twReady);
       await click('#virtual');
       await click('#wipe');
-      await click('[data-k="segol"] .add');
+      await click('[data-k="ztz99a"] .add');
       await click('[data-k="squad"] .add');
       await click('#go');
       await page.waitForFunction(() => window.tw.state === 'fight');
@@ -253,8 +298,9 @@ async function check() {
     await click('a[href="army.html"]');
     await page.waitForFunction(() => window.twReady);
     await click('#virtual');
-    assert.equal(await page.locator('#shop .unit:not([data-country])').count(), 28);
-    assert.equal(await page.locator('#shop .unit[data-country]').count(), 27);
+    assert.equal(await page.locator('#shop .unit:not([data-country])').count(), 15);
+    assert.equal(await page.locator('#shop .unit[data-country]').count(), 58);
+    for(const id of ['segol','centauro','biker'])assert.equal(await page.locator('#shop [data-k="'+id+'"]').count(),0);
     const intel = await page.evaluate(async () => {
       const {intel} = await import(new URL('js/muster.js',document.baseURI));
       const all = [...document.querySelectorAll('#shop .unit')];
@@ -278,7 +324,7 @@ async function check() {
     const visible = () => page.locator('#shop .cards [data-k]:visible').evaluateAll(list => list.map(e => e.dataset.k));
     const stats = await page.locator('#shop .cards .ratings').evaluateAll(list => Object.fromEntries(
       list.map(e => [e.closest('[data-k]').dataset.k, [...e.querySelectorAll('strong')].map(v => v.textContent)])));
-    assert.equal(Object.keys(stats).length,51);
+    assert.equal(Object.keys(stats).length,69);
     assert(Object.values(stats).flat().every(v => v==='—' || Number(v)>0));
     assert.deepEqual(stats.mshorad,['53','95']);
     assert.deepEqual(stats.mlrs,['336','—']);
@@ -288,7 +334,7 @@ async function check() {
     await role('aa');
     assert((await visible()).includes('gepard'));
     await click('#country [data-c="us"]');
-    assert.deepEqual(await visible(),['mshorad']);
+    assert.deepEqual(await visible(),['mshorad','patriot']);
     await click('[data-k="mshorad"] .add');
     await role('jam');
     assert(await page.isVisible('#noMatches'));

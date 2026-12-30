@@ -12,7 +12,11 @@ const bowl = `
   uniform float radius;
   float edge(vec2 p){
     vec2 b=abs(p)-.5*span+radius;
-    return radius-length(max(b,0.))-min(max(b.x,b.y),0.);
+    float e=radius-length(max(b,0.))-min(max(b.x,b.y),0.);
+    #ifdef PUDDLE
+      e-=1.16+.43*sin(dot(p,vec2(.68,.32)))+.36*sin(dot(p,vec2(-.38,1.56)))+.23*sin(dot(p,vec2(2.17,.72)));
+    #endif
+    return e;
   }`;
 
 const advance = bowl + `
@@ -131,6 +135,12 @@ const surfaceFragment = bowl + `
   uniform vec3 axes[6];
   float line(float d,float w){return 1.-smoothstep(0.,w,abs(d));}
   float rayLight(vec2 pos) {
+    #ifdef PUDDLE
+      return .82;
+    #elif defined(POOL)
+      vec2 light=pos+sun.xz*21./sun.y;
+      return .94-.56*line(mod(light.x+6.,12.)-6.,.82)-.19*line(mod(light.y+3.,6.)-3.,.42);
+    #endif
     // Project the mullions and window sill onto submerged enamel.
 
     float u=pos.x+sun.x*(pos.y+20.)/(-sun.z);
@@ -165,6 +175,7 @@ const surfaceFragment = bowl + `
     // Short capillary ripples. Never tile the impulse map, which contains
     // the coordinates of individual ships and splashes.
     n+=.013*vec2(sin(dot(q,vec2(8.83,4.2))+time*5.32),sin(dot(q,vec2(-6.17,9.61))-time*5.8));
+    n+=.011*vec2(1.,-.79)*cos(dot(q,vec2(3.8,-2.97))-time*3.62+.54*sin(q.y*.84+time));
     vec2 nearest=sign(q)*max(abs(q)-span*.5+radius,0.);
     vec2 nearDir=length(nearest)>.001 ? normalize(nearest) : vec2(0.);
     n+=nearDir*exp(-e*13.)*.23;
@@ -206,11 +217,26 @@ const surfaceFragment = bowl + `
     sparkle=mix(1.,min(3.65,sparkle),smoothstep(.23,1.83,depth));
     float rim=smoothstep(.03,1.2,edge(p));
     float mineral=texture2D(bed,p*.071).r;
-    vec3 base=drain(vec3(.864,.892,.818)*(.935+.13*mineral),p);
+    #ifdef POOL
+      vec2 tile=abs(fract(p*1.6)-.5);
+      vec3 base=mix(vec3(.22,.64,.79),vec3(.73,.88,.85),smoothstep(.43,.498,max(tile.x,tile.y)));
+      float centre=abs(mod(p.y+3.2,6.4)-3.2);
+      if((centre<.233 && abs(p.x)<28.6) || (centre<1.21 && abs(abs(p.x)-28.5)<.23)) base=vec3(.028,.124,.237);
+    #elif defined(PUDDLE)
+      vec3 base=vec3(.112,.104,.092)*(.43+1.5*texture2D(bed,p/17.).r);
+    #else
+      vec3 base=drain(vec3(.864,.892,.818)*(.935+.13*mineral),p);
+    #endif
     float shade=.4+.6*smoothstep(-.1,3.2,edge(p));
     vec3 bedLight=base*(vec3(.28,.32,.36)*shade*mix(.78,1.,shadow)+
        vec3(1.035,.925,.72)*(.291+.748*sparkle)*sunlit);
-    #ifdef LAVATORY
+    #ifdef PUDDLE
+      vec3 absorb=vec3(.24,.31,.36);
+      vec3 deep=vec3(.048,.062,.067);
+    #elif defined(POOL)
+      vec3 absorb=vec3(.18,.049,.035);
+      vec3 deep=vec3(.035,.285,.37);
+    #elif defined(LAVATORY)
       vec3 absorb=vec3(.176,.058,.048);
       vec3 deep=vec3(.071,.279,.274);
     #else
@@ -228,12 +254,20 @@ const surfaceFragment = bowl + `
     uvR+=wobble*(.15+.24*(1.-cosEye));
     vec3 ref=texture2D(reflected,clamp(uvR,.002,.998)).rgb;
     float fres=.026+.974*pow(1.-cosEye,5.);
+    #ifdef PUDDLE
+      fres=.15+.85*fres;
+      ref*=vec3(.63,.74,.85);
+    #endif
     c=mix(c*contact,ref,min(1.,fres+.021));
     vec3 reflectedRay=reflect(-eye,N);
     float spec=max(0.,dot(reflectedRay,sun));
     float pane=rayLight(q);
     c+=vec3(1.,.84,.61)*pane*(.22*pow(spec,65.)+3.85*pow(spec,810.));
+    #ifdef PUDDLE
+      c=mix(vec3(.087,.081,.075),c,smoothstep(0.,.17,e));
+    #else
     c+=vec3(.50,.78,.81)*(.44*line(e-.069-.017*n.y,.049)+.21*exp(-e*8.));
+    #endif
     c=mix(c,vec3(.86,.967,.982),min(.82,w.w)*(.72+.22*sparkle));
     c=mix(c,.58+.42*(1.-exp((.58-c)/.42)),step(.58,c));
     gl_FragColor=vec4(c,1.);
@@ -241,6 +275,8 @@ const surfaceFragment = bowl + `
 
 export function makeWater(scene,root,surface,A,sun) {
   const {width,depth,radius}=A, sink=surface.table==='sink';
+  const rain=surface.table==='puddle',pool=surface.table==='pool';
+  const defines=rain?{PUDDLE:1}:pool?{POOL:1}:sink?{LAVATORY:1}:{};
   const nx=width*7, ny=depth*7, count=96;
   const target=(w,h=ny,options={})=>new T.WebGLRenderTarget(w,h,{
     type:T.HalfFloatType,depthBuffer:false, ...options
@@ -251,8 +287,8 @@ export function makeWater(scene,root,surface,A,sun) {
   const eye=new T.Vector3(), focus=new T.Vector3(), up=new T.Vector3(), clip=new T.Plane();
   const plane=new T.Vector4(), corner=new T.Vector4();
   const uniforms={
-    radius:{value:radius},span:{value:new T.Vector2(width,depth)},scale:{value:surface.tank},sun:{value:sun},
-    floorDepth:{value:sink?3.36:5.85},dx:{value:new T.Vector2(1/nx,1/ny)},time:{value:0},
+    radius:{value:radius},span:{value:new T.Vector2(width,depth)},scale:{value:A.tank},sun:{value:sun},
+    floorDepth:{value:rain?.28:pool?3.65:sink?3.36:5.85},dx:{value:new T.Vector2(1/nx,1/ny)},time:{value:0},
     bed:{value:scene.userData.detail},lastWave:{value:ping[0].texture},waves:{value:waves.texture},
     reflected:{value:reflection.texture},reflectedVP:{value:new T.Matrix4()},caustics:{value:light.texture},
     outlet:{value:new T.Vector2(sink?0:-13.52,sink?-2.21:-.61)},
@@ -263,7 +299,7 @@ export function makeWater(scene,root,surface,A,sun) {
   const quad=new T.PlaneGeometry(2,2), grid=new T.PlaneGeometry(2,2,width*5,depth*5);
   const make=(geo,vertexShader,fragmentShader,extra={})=>{
     const m=new T.Mesh(geo,new T.ShaderMaterial({
-      uniforms,vertexShader,fragmentShader,depthTest:false,depthWrite:false, ...extra
+      uniforms,vertexShader,fragmentShader,defines,depthTest:false,depthWrite:false, ...extra
     }));
     m.frustumCulled=false;
     return m;
@@ -278,7 +314,7 @@ export function makeWater(scene,root,surface,A,sun) {
   drops.setAttribute('drop',centres);drops.setAttribute('stretch',axis);
   const stamp=make(drops,impulseVertex,impulseFragment,additive);
   const water=make(new T.PlaneGeometry(2,2,width*3,depth*3),surfaceVertex,surfaceFragment,{
-    defines:sink?{LAVATORY:1}:{},depthTest:true,depthWrite:true,side:T.DoubleSide
+    depthTest:true,depthWrite:true,side:T.DoubleSide
   });
   water.name='ripple';root.add(water);
   let queued=0, initialized=false, phase=0, acc=0, elapsed=0;
@@ -287,15 +323,23 @@ export function makeWater(scene,root,surface,A,sun) {
     centres.setXYZW(queued,x,z,r,force);
     axis.setXY(queued,Math.cos(a)*k,Math.sin(a)*k); queued++;
   }
+  // Floating props are already in room space. Gameplay impulses move with
+  // the player's miniature size, including the smaller naval scale.
+  const impulse=(x,z,r,force,a,k)=>{
+    const q=surface.water.unit/A.tank;
+    disturb(x*q,z*q,r*q,force*q,a,k);
+  };
   surface.water={
-    impact(x,z,size){disturb(x,z,.75+size*.69,-.126*Math.min(size,1.6));},
+    unit:surface.tank,
+    impact(x,z,size){impulse(x,z,.75+size*.69,-.126*Math.min(size,1.6));},
+    trail(x,z,a){impulse(x,z,.36,-.016,a,1.8);},
     wake(u){
       const a=u.a,c=Math.cos(a),s=Math.sin(a), length=u.T.size;
       const q=Math.min(1,Math.abs(u.v)/u.T.speed);
       const x=u.x-c*length*.38, z=u.z-s*length*.38;
-      disturb(u.x+c*length*.392,u.z+s*length*.392,.53,.014*q,a+Math.PI*.5,1.24);
-      disturb(x,z,.59,-.021*q,a,1.15);
-      for(const k of [-1,1])disturb(x-s*k*.19,z+c*k*.19,.46,.009*q,a-k*.57,1.4);
+      impulse(u.x+c*length*.392,u.z+s*length*.392,.53,.014*q,a+Math.PI*.5,1.24);
+      impulse(x,z,.59,-.021*q,a,1.15);
+      for(const k of [-1,1])impulse(x-s*k*.19,z+c*k*.19,.46,.009*q,a-k*.57,1.4);
     }
   };
   const clear=new T.Color();
@@ -363,6 +407,10 @@ export function makeWater(scene,root,surface,A,sun) {
         if(Math.floor(before*1.18+i*.618)===Math.floor(elapsed*1.18+i*.618))continue;
         const [,x,z,w,d,,a]=A.floats[i];
         disturb(x+Math.cos(a)*w*.4,z-Math.sin(a)*w*.4,.25*d,.009);
+      }
+      if(rain && Math.floor(before*17)!==Math.floor(elapsed*17)){
+        const i=Math.floor(elapsed*17);
+        disturb(width*.42*Math.sin(i*43.78),depth*.425*Math.sin(i*9.137),.25,-.052);
       }
       uniforms.time.value=elapsed;
       propagation(r,dt);
