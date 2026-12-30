@@ -7,7 +7,7 @@ export const LAND_HP=1.60, LAND_RELOAD=1.22;
 // can decide; QUIET is how long a side may search before it counts as a stall.
 export const LIMITS={land:480,sea:480,air:540};
 const QUIET={land:75,sea:90,air:150};
-export const SCALES={land:[.66,.80,.98],sea:[.70,.84,1.02],air:[.72,.86,1.03]};
+export const SCALES={land:[.40,.48,.60],sea:[.33,.39,.47],air:[.72,.86,1.03]};
 const dist=(a,b)=>SM.hypot(a.x-b.x,a.z-b.z);
 const fighting=u=>u.alive && !u.T.awacs && !u.T.jam && u.type!=='fpv';
 // Seconds at which lost crews come back. One second flight in the air, none at

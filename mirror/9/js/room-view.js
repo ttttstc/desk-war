@@ -161,10 +161,13 @@ export function roomView(id,scene,root,moving,wave,scale,sun) {
       uniforms.lens.value.set(rt.width,rt.height);
       uniforms.range.value.set(cam.near,cam.far);
       view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
-      if(!prev.equals(view)||rt.width!==bg.width||rt.height!==bg.height){
+      // At sea level the walls are out of focus anyway: a smaller plate saves
+      // a phone a quarter of the frame.
+      const k=wet&&!distance?.7:1,w=Math.ceil(rt.width*k),h=Math.ceil(rt.height*k);
+      if(!prev.equals(view)||w!==bg.width||h!==bg.height){
         prev.copy(view);
         mirror?.capture(r,cam,view);
-        bg.setSize(rt.width,rt.height);
+        bg.setSize(w,h);
         uniforms.eye.value.copy(cam.position).multiplyScalar(1/scale);
         uniforms.ray.value.copy(view).invert().premultiply(local);
         for(const part of dynamic)part.visible=false;

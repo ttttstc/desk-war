@@ -2,7 +2,7 @@
 // ribbon each, turned to the camera, all in a single buffer and draw call.
 import * as T from 'three';
 
-const LINES=28, POINTS=72;
+const LINES=40, POINTS=72;
 export class Trails {
   constructor(scene) {
     const verts=LINES*POINTS*2;
@@ -85,4 +85,8 @@ export class Trails {
   }
 }
 export const SMOKE={life:3.4,width:.035,grow:.075,alpha:.8,gap:.52};
+// Sea skimmers leave a thin haze, interceptors a white arc, the fast ones a rope.
+export const HAZE={life:2.6,width:.018,grow:.05,alpha:.5,gap:.7};
+export const ARC={life:3.6,width:.022,grow:.06,alpha:.85,gap:.45};
+export const ROPE={life:4.6,width:.045,grow:.085,alpha:.92,gap:.8};
 export const VAPOUR={life:1.3,width:.012,grow:.022,alpha:.62,gap:.12};

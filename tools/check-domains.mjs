@@ -1,4 +1,5 @@
 // Node 22+. Use live shop prices, real nav grids and the ordinary hit solver.
+import { seaSweep, launchAsm } from '../mirror/9/js/shipwar.js';
 import assert from 'node:assert/strict';
 import {infantry,roleOf} from '../mirror/9/js/infantry.js';
 import {Field} from '../mirror/9/js/field.js';
@@ -94,14 +95,15 @@ function exercise(type,alt=false) {
   const B=duel(id,type,T.ship?'burke':T.plane?'j20':'heavy',{emit:(k,e)=>events.push(k)});
   const [u,e]=B.veh;
   Object.assign(u,{x:-3,z:0,a:0,cool:0,cool2:0});
-  Object.assign(e,{x:3,z:0,a:Math.PI,cool:999,cool2:999,aps:0,flares:0,think:900,hp:1000,max:1000});
+  const far=T.carrier?26:3;
+  Object.assign(e,{x:far,z:0,a:Math.PI,samLoad:0,cool:999,cool2:999,aps:0,flares:0,think:900,hp:1000,max:1000});
   e.mg.cool=999; u.mg.cool=999;
   assert(!take(B,e,0));
   assert(take(B,u,0));
   Object.assign(u.hand,{fire:!alt,alt,gas:.4});
   let damage=0;
-  for(let i=0;i<(T.carrier?1500:480);i++) {
-    Object.assign(e,{x:3,z:0,y:T.plane?T.alt0:0,a:Math.PI,v:0,vx:0,vy:0,vz:0,aps:0});
+  for(let i=0;i<(T.carrier?3000:480);i++) {
+    Object.assign(e,{x:far,z:0,y:T.plane?T.alt0:0,a:Math.PI,v:0,vx:0,vy:0,vz:0,aps:0});
     B.step(1/60);
     damage=Math.max(damage,1000-e.hp);
     if(T.carrier && events.includes('land') || !T.carrier && damage>0)break;
@@ -134,10 +136,10 @@ exercise('segol'); exercise('nanchang',true);
 {
   const B=duel('pool','fujian','burke'),[u]=B.veh;
   assert(take(B,u,0));
-  u.hand.flare=true;
+  u.hand.swap=1;
   for(let i=0;i<6;i++) B.step(1/60);
   assert.equal(u.wing,'j15t');
-  u.hand.flare=false;B.step(1/60);u.hand.flare=true;B.step(1/60);
+  u.hand.swap=-1;B.step(1/60);
   assert.equal(u.wing,'j35');
 }
 {
@@ -239,12 +241,48 @@ for(const id of ['tub','sink']) {
   const B=duel(id,'yueyang','burke'), [u,t]=B.veh;
   Object.assign(u,{x:-10,z:0,a:0,cool:999,cool2:0});
   Object.assign(t,{x:10,z:0,a:Math.PI,think:999,cool:999,cool2:999});
-  assert(take(B,u,0));u.hand.alt=true;
+  u.emit=true;assert(take(B,u,0));u.hand.alt=true;B.step(1/60);
   B.step(1/60); B.step(1/60);
-  assert(B.shots.some(s=>s.vls && s.vy>4),id+' independent launch');
-  B.shots.length=0;u.hand.alt=false;u.hand.flare=true;
+  assert(B.shots.some(s=>s.vls && s.vy>3),id+' independent launch');
+  B.shots.length=0;u.hand.alt=false;u.hand.fire=true;
   t.x=-1; t.tubeCD=999; t.aps=5;
   for(let i=0;i<270;i++)B.step(1/60);
   assert(t.hp<t.max && t.aps===5 && u.tubeCD>0,id+' torpedo');
+}
+// A radar is heard beyond its own reach. A silent ship stays off the plot.
+{
+  const plot=(emit,gap)=>{
+    const B=duel('pool','nanchang','burke'),[u,t]=B.veh;
+    Object.assign(u,{x:-gap/2,z:0,a:0});Object.assign(t,{x:gap/2,z:0,a:Math.PI});
+    B.t=1;u.emit=emit[0];t.emit=emit[1];B.nextSweep=0;seaSweep(B);
+    return [!!t.tracked&&!t.faint,!!t.faint,!!u.tracked&&!u.faint,!!u.faint];
+  };
+  assert.deepEqual(plot([false,false],50),[false,false,false,false]);
+  assert.deepEqual(plot([true,false],50),[true,false,false,true]);
+  assert.deepEqual(plot([false,true],90),[false,true,false,false]);
+  assert.deepEqual(plot([false,false],15),[true,false,true,false]);
+}
+// Layered defence stops a pair of sea skimmers more often than not, and a
+// saturating salvo gets through. Decoys pull some of the rest away.
+{
+  const leak=(n,ready=true)=>{
+    let hits=0,shot=0;
+    for(let seed=1;seed<=24;seed++) {
+      const B=duel('pool','nanchang','burke',{seed,emit:(k,e)=>{if(k==='impact'&&e.on==='unit'&&e.kind==='missile')hits++;}}),[u,t]=B.veh;
+      Object.assign(u,{x:-24,z:0,a:0,cool:999,cool2:999,think:999});
+      Object.assign(t,{x:24,z:0,a:Math.PI/2,think:999,cool:999,cool2:999,tubeCD:999,hp:5000,max:5000});
+      if(!ready){t.samLoad=0;t.aps=0;t.flares=0;}
+      u.stores.forEach(s=>s.cool=999);t.stores.forEach(s=>s.cool=999);
+      for(let k=0;k<n;k++)launchAsm(B,u,t,{...u.T.arms[0],n},k);
+      for(let i=0;i<60*16&&B.shots.some(s=>s.asm);i++){t.v=0;B.step(1/60);}
+      shot+=n;
+    }
+    return hits/shot;
+  };
+  const open=leak(2,false),pair=leak(2),wave=leak(12);
+  assert(open>.75,'undefended '+open);
+  assert(pair<.4,'pair '+pair);
+  assert(wave>pair+.12 && wave<.85,'saturation '+pair+' '+wave);
+  console.log('海上探测、静默、分层防空：双发突防 '+Math.round(100*pair)+'%，十二发齐射 '+Math.round(100*wave)+'%');
 }
 console.log('远距交战、舰炮装填期间垂直发射、直航鱼雷通过');

@@ -2,6 +2,7 @@
 // hit targets, including when a pinch or a turn changes the viewing angle.
 
 
+import { seaRange } from './shipwar.js';
 import {radarRange, lockRange, visible, lastSeen} from './airspace.js';
 
 export function overviewHud({current,full,active}) {
@@ -101,7 +102,7 @@ export function overviewHud({current,full,active}) {
     // selected sensor / weapon footprint in the actual, rotatable camera.
     const picked=units.find(u=>u.alive && G.sel.has(u.id) && (u.T.radar || u.T.ship));
     if (picked) {
-      const u=picked,r=u.T.awacs?radarRange(u,G.battle.t):u.T.fighter?lockRange(u,u.tgt):u.T.lock||u.T.range[1];
+      const u=picked,r=u.T.awacs?radarRange(u,G.battle.t):u.T.fighter?lockRange(u,u.tgt):u.T.arms&&u.T.ship?seaRange(u):u.T.lock||u.T.range[1];
       c.save();c.beginPath();
       let first=true;
       for(let k=0;k<=80;k++){
@@ -159,6 +160,13 @@ export function overviewHud({current,full,active}) {
           for(const da of [-2.38,0,2.38])c.lineTo(x+r*Math.cos(a+da),y+r*Math.sin(a+da));
         }else c.ellipse(x,y,r,r*.83,0,0,Math.PI*2);
         c.stroke();c.shadowBlur=0;
+      }
+      if(u.faint && u.team!==G.me){
+        // Heard, not seen: its radar gives a rough bearing only.
+        c.setLineDash([3,4]);c.lineWidth=1.6;c.strokeStyle='#ffd76a';c.beginPath();c.arc(x,y,17,0,Math.PI*2);c.stroke();c.setLineDash([]);
+        c.font='bold 12px "Desk Sans",sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#17232c';
+        c.strokeText('电磁信号',x,y-22);c.fillStyle='#ffd76a';c.fillText('电磁信号',x,y-22);
+        continue;
       }
       if(u.T.radar && (u.T.awacs || selected || target)){
         const label=u.T.awacs?(u.scanUntil>G.battle.t?'增强扫描':'预警机'):u.leg==='extend'?'脱离':u.tracking?(u.tracking.linked?'预警引导':'雷达锁定'):'搜索';

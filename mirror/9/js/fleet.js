@@ -1,4 +1,5 @@
 import { arms } from './arms.js';
+import { battery } from './shipwar.js';
 // Miniature game profiles. Ratings, prices, speeds and durability are for
 // the game only. A player can buy a pair of complementary aircraft for 25.
 const aircraft = [
@@ -85,15 +86,15 @@ for (const [id,country,short,label,heavy,hp,speed,reload] of [
   ['sachsen','de','萨克森','萨克森级护卫舰',1,269,.79,4.94],
   ['braunschweig','de','不伦瑞克','不伦瑞克级轻型护卫舰',0,163,1.07,3.32]
 ]) {
-  const m = heavy ? .1 : .085, torpedo=tubes.has(id) ? {range:13,v:2.55,dmg:44,reload:28} : null;
+  const m = heavy ? .1 : .085, fit=battery(id,heavy), torpedo=tubes.has(id) ? {range:14,v:3.1,dmg:62,reload:28} : null;
   FLEET[id] = {country,short,label,domain:'sea',role:heavy ? 'line' : 'screen',
-    help:(heavy ? '远程反舰导弹双发齐射，近距离用舰炮压制。' : '远射反舰导弹，近防炮掩护友舰，拦截导弹和舰载机。')+
+    help:(heavy ? '区域防空掩护编队，反舰导弹齐射，近距离用舰炮。' : '前出警戒，近程防空和近防炮掩护友舰。')+
       (torpedo ? '中近距离可发射直航鱼雷，注意避开浮物。' : '适合在编队外侧掩护友舰。'),
     base:'centauro',cost:({kunming:14,nanchang:16})[id] ?? (heavy?15:10), mount:[5.25*m,.25*m,1.1*m,1.02*m],
-    stats:{ship:1,screen:!heavy,lock:heavy?27:23,torpedo,size:16*m,wide:.34,hp,speed,turn:heavy ? .52 : .78,
-      arm:[.91,1,1.14],mass:heavy?2:1.5,slew:1.75,aps:heavy?1:2,roof:heavy?'light':'heavy',
-      range:[2.8,heavy?10.2:8.4],gun:{dmg:(heavy?18:10)*(torpedo?.85:1),reload,v:9.6,spread:.023,splash:.31},
-      alt:{kind:'missile',dmg:heavy?17:15,n:heavy?2:1,gap:.61,reload:heavy?17:16,v:4.6,life:9.6,splash:.47}}};
+    stats:{ship:1,screen:!heavy,mast:heavy?66:56,lock:heavy?62:52,arms:fit.arms,sam:fit.sam,racks:fit.arms[0].count,flares:heavy?4:3,torpedo,size:16*m,wide:.34,hp:Math.round(hp*1.35),speed:speed*1.5,turn:heavy ? .52 : .78,
+      arm:[.91,1,1.14],mass:heavy?2:1.5,slew:1.75,aps:1,roof:heavy?'light':'heavy',
+      range:[1.8,heavy?13:11],gun:{dmg:(heavy?18:10)*(torpedo?.85:1),reload,v:9.6,spread:.023,splash:.31},
+      alt:fit.arms[0]}};
 }
 
 export const WINGS = new Set(['j35','j15t','fa18e','j15','su33','f35c','rafalem']);
@@ -110,7 +111,7 @@ for (const [id,country,short,wing,aircraft,hp,speed,interval] of [
   FLEET[id] = {country,short,label:short+' · 航空母舰',domain:'sea',role:'carrier',
     help:(id==='fujian'?'接管后可切换歼-35 与歼-15T，下次起飞生效。':'')+'甲板放飞 '+aircraft+'，绕过水面障碍攻击指定舰艇，返航整备后再次出击。远离敌舰，用护航舰保护航母。',
     base:'centauro',cost:({fujian:26,shandong:24})[id] ?? 25,
-    stats:{ship:1,carrier:wing,aircraft,wingOptions:id==='fujian'?['j35','j15t']:null,size:2.08,wide:.37,hp,speed,turn:.42,
-      arm:[.98,1,1.09],mass:3,aps:1,range:[6,35],roof:'light',
+    stats:{ship:1,mast:84,flares:4,carrier:wing,aircraft,wingOptions:id==='fujian'?['j35','j15t']:null,size:2.08,wide:.37,hp,speed:speed*1.5,turn:.42,
+      arm:[.98,1,1.09],mass:3,aps:1,range:[6,96],roof:'light',
       gun:{kind:'wing',dmg:60,n:2,reload:interval,v:5.2,splash:.63}}};
 }

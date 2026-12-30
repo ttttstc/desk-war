@@ -35,7 +35,7 @@ export function choose(u,i) {
   if(!L || i===u.pick)return;
   Object.assign(u.stores[u.pick],{racks:u.racks,cool:u.cool2});
   u.pick=i;u.racks=u.stores[i].racks;u.cool2=u.stores[i].cool;
-  u.acquired=0;u.tracking=null;
+  if(!u.T.mast){u.acquired=0;u.tracking=null;}
 }
 export function stock(u) {
   u.pick=0;u.stores=u.T.arms.map(a=>({racks:a.count,cool:0}));u.racks=u.stores[0].racks;

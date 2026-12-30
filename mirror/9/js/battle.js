@@ -1,4 +1,5 @@
 import { stock } from './arms.js';
+import { commission, seaSweep, defend, strike, command, steerAsm, steerSam, plotted, chaff } from './shipwar.js';
 import { resolveOperation, tactic } from './operations.js';
 // The fight itself, without any drawing: driving, collisions, tactics, weapons, air strikes. 1 unit = one main battle tank.
 // Heading a: forward = (cos a, sin a) in (x, z); three.js draws it with rotation.y = -a.
@@ -139,6 +140,7 @@ export class Battle {
       cool: 1 + r() * 2.5, cool2: 6 + r() * 6, think: r() * .5, tgt: null, path: null, pi: 0, goal: null, order: null, hold: 0, stuck: 0, alive: true, air: !!T.air, vx: 0, vz: 0, vy: 0, phase: r() * 6.28, side: r() < .5 ? -1 : 1,
       mg: { a, p: .25, tgt: null, look: r() * .3, cool: .6 + r() * 1.6, side: 1 }, pitch: 0, roll: 0, vp: 0, vr: 0, bob: 0, seen: 0, hurt: 0, kills: 0, xp: 0, rank: 0, pow: 1, ready: false, aps: T.aps || 0, flares: T.flares || 0, racks: T.racks ?? 1e9, flareT: -9 };
     if (T.fighter) { u.cool2 *= .42; u.reserve=1; stock(u); }
+    if (T.mast) commission(u);
     if (T.awacs) u.cool=0;
     if (T.torpedo) u.tubeCD=0;
     if (type === 'biker') u.hold = 3 + r() * 10; if (T.jam) this.jamming = true; if (T.man) u.man = true; else if (!u.air) this.level(u, 1); this.units.push(u); (T.man ? this.men : this.veh).push(u); return u;
@@ -306,6 +308,7 @@ export class Battle {
     for (let k = this.queue.length - 1; k >= 0; k--) { const q = this.queue[k]; if ((q.t -= dt) <= 0) { this.queue.splice(k, 1); q.f(); } }
     if (!this.over) {
       if (this.f.surface.domain==='air') sweep(this);
+      else if (this.f.surface.domain==='sea') { seaSweep(this); defend(this,dt); }
       if ((this._cr = (this._cr || 0) - dt) <= 0) { this._cr = .5; this.fillCrowd(); }
       this.commander(); this.combs(dt);
     }
@@ -445,6 +448,7 @@ export class Battle {
   get fresh() { return this.ops ? Math.max(60, this.ops.arrived + 40) : 45; }
   brain(u) {
     if (u.T.radar) { vector(this,u); return; }
+    if (u.T.mast) { command(this,u); return; }
     const f = this.f, E = [], ot = this.marked(u); for (const e of this.units) if (e.alive && !e.screened && e.team !== u.team && (!e.hid || e === ot)) E.push(e);
     if (E.length && u.order?.auto) u.order = null; if (!E.length) { if (u.air) this.scout(u); else if (u.T.jam && !f.surface.domain) u.tgt = null; else this.comb(u); return; }
     if (u.T.ram) { this.hunt(u, E); return; }
@@ -725,7 +729,7 @@ export class Battle {
     if (T.fighter) { u.tur=0; u.gp=u.g; intercept(this,u,u.mark,dt); return; }
     if (T.copter) return; const t = (u.blind || 0) > this.t || u.tgt?.screened ? null : u.tgt;
     if (T.carrier) { launchWing(this,u,t); return; }
-    if (T.ship) salvos(this,u,t);
+    if (T.ship) { strike(this,u,t,dt); salvos(this,u,t); }
     if (T.plane) {                                                          // the gun is the nose: flight.js says when it is on the target
       u.tur = 0; u.gp = u.g ?? 0; const m = u.mark; if (this.over || !m?.alive) return; if (u.aim && u.cool <= 0) this.shoot(u, g, m);
       if ((u.leg === 'dive' || u.leg === 'hunt') && u.aim && u.cool2 <= 0 && u.racks > 0) { u.cool2 = T.alt.reload * (.8 + this.rand() * .5); u.racks -= T.alt.n; for (let k = 0; k < T.alt.n; k++) this.queue.push({ t: k * T.alt.gap, f: () => u.alive && this.missile(u, T.alt, m, k % 2 ? .22 : -.22, k) }); } return;
@@ -845,6 +849,7 @@ export class Battle {
   }
   /** the plane throws burning flares behind it, the walking robot all round from its shoulders: most of the missiles that come for it go after them */
   decoy(u) {
+    if (u.T.mast) { chaff(this,u); return; }
     u.flares--; u.flareT = this.t; const c = SM.cos(u.a), s = SM.sin(u.a), L = [], W = u.T.walk; if (W) for (let i = 0; i < FLARE.n; i++) { const a = u.a + (i % 2 ? 1 : -1) * (.45 + (i >> 1) * .62), v = 2 + this.rand() * .5, f = { id: ++this.uid, flare: 1, u, alive: true, air: 1, T: {}, team: u.team, vx: SM.cos(a) * v, vy: 1.35 + this.rand() * .5, vz: SM.sin(a) * v, g: 3.4, t: FLARE.life * (.8 + this.rand() * .4), wait: (i >> 1) * .05 }; this.port(f); L.push(f); }
     else for (let i = 0; i < FLARE.n; i++) { const o = i % 2 ? 1 : -1, w = (.7 + i * .16) * o; L.push({ id: ++this.uid, flare: 1, u, alive: true, air: 1, T: {}, team: u.team, x: u.x - c * .35, y: u.y - .06, z: u.z - s * .35, vx: u.vx * .45 - s * w, vy: u.vy * .3 - .25 - .1 * (i >> 1), vz: u.vz * .45 + c * w, t: FLARE.life * (.8 + this.rand() * .4), wait: (i >> 1) * .09 }); }
     this.flares.push(...L); for (const m of this.shots) if (m.kind === 'missile' && m.tgt === u && SM.hypot(m.x - u.x, m.y - u.y, m.z - u.z) < FLARE.all && this.rand() < FLARE.fool * (m.hard || 1)) { m.tgt = W ? L.reduce((a, b) => (b.vx - a.vx) * (m.x - u.x) + (b.vz - a.vz) * (m.z - u.z) + (this.rand() - .5) * 2 > 0 ? b : a) : L[this.rand() * 4 | 0]; m.fooled = 1; if (u.T.fighter) u.evadedUntil=this.t+1.35; m.life = Math.min(m.life, 1.6); } this.emit('flares', { u, L });
@@ -854,9 +859,9 @@ export class Battle {
   fall(dt) { for (let i = this.flares.length - 1; i >= 0; i--) { const f = this.flares[i]; if (f.wait > 0 && f.u.alive) { f.wait -= dt; this.port(f); continue; } f.wait = 0; f.t -= dt; const q = SM.exp(-dt * 1.3); f.vx *= q; f.vz *= q; f.vy -= (f.g || 1.5) * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; if (f.t <= 0 || f.y < (f.g ? this.f.ground(f.x, f.z) + .03 : .05)) { f.alive = false; this.flares.splice(i, 1); } } }
   /** the heavy tank's own defence: true when this rocket was shot down in front of it */
   guard(s) {
-    for (const e of this.veh) { if (!(e.aps > 0) || !e.alive || e.team === s.team || s.met === e.id) continue; const dx = e.x - s.x, dy = this.mid(e) - s.y, dz = e.z - s.z; if (dx * dx + dy * dy + dz * dz > (e.T.screen ? 2.28**2 : APS.r * APS.r) || dx * s.vx + dy * s.vy + dz * s.vz <= 0) continue;
-      s.met = e.id; if (this.rand() > (e.T.screen ? .77 : APS.catch)) continue; e.aps--;
-      if (e.T.ship) this.queue.push({t:e.T.screen?25:36,f:()=>{ if (e.alive) e.aps++; }});
+    for (const e of this.veh) { if (!(e.aps > 0) || !e.alive || e.team === s.team || s.met === e.id) continue; const dx = e.x - s.x, dy = this.mid(e) - s.y, dz = e.z - s.z; if (dx * dx + dy * dy + dz * dz > (e.T.ship ? 3.1**2 : APS.r * APS.r) || dx * s.vx + dy * s.vy + dz * s.vz <= 0) continue;
+      s.met = e.id; if (this.rand() > (e.T.ship ? (e.T.screen ? .5 : .4) * (s.hard ? .5 + .5 * s.hard : 1) : APS.catch)) continue; e.aps--;
+      if (e.T.ship) this.queue.push({t:e.T.screen?1.1:1.5,f:()=>{ if (e.alive) e.aps++; }});
       this.emit('aps', { u: e, x: s.x, y: s.y, z: s.z }); if (!e.T.ship) this.damage(e, s.dmg * APS.left, s.by, dx, dz, 'splash'); return true; } return false;
   }
   beam(u, dt) {
@@ -928,7 +933,12 @@ export class Battle {
         s.age+=dt;
         if (s.life<=0 || this.f.solid(s.x+s.vx*dt,s.z+s.vz*dt)<0) { S.splice(i,1); continue; }
       }
-      if (s.kind === 'missile' && !s.lost) {
+      if (s.sam) { if (steerSam(this,s,dt)) S.splice(i,1); continue; }
+      if (s.down) { S.splice(i,1); continue; }
+      if (s.asm) {
+        steerAsm(this,s,dt);
+        if (s.tgt?.chaff && SM.hypot(s.tgt.x-s.x,s.tgt.z-s.z)<.6) { this.emit('impact',{x:s.x,y:s.y,z:s.z,n:[0,1,0],kind:'missile',on:'air'}); S.splice(i,1); continue; }
+      } else if (s.kind === 'missile' && !s.lost) {
         s.age += dt; const p = s.tgt; if (p?.flares > 0 && !p.hand && p.alive && this.t - p.flareT > FLARE.wait && SM.hypot(p.x - s.x, p.y - s.y, p.z - s.z) < FLARE.near) this.decoy(p);
         if (s.fooled && s.tgt.alive && SM.hypot(s.tgt.x - s.x, s.tgt.y - s.y, s.tgt.z - s.z) < .22) { this.emit('impact', { x: s.x, y: s.y, z: s.z, n: [0, 1, 0], kind: 'missile', on: 'air' }); S.splice(i, 1); continue; } if (s.tgt && s.tgt.alive) { s.tx = s.tgt.x; s.tz = s.tgt.z; s.ty = this.mid(s.tgt); } const dx = s.tx - s.x, dz = s.tz - s.z, dh = SM.hypot(dx, dz), climb = s.vls ? Math.min(dh*.35,s.age<.85 ? 2.48 : .31) : !s.tgt?.air && dh > 1.6 ? Math.min(1.3, dh * .3) : 0, dy = (s.ty ?? 0) + climb - s.y, l = SM.hypot(dx, dy, dz) || 1, k = s.vls && s.age<.34 ? 0 : Math.min(1, dt * (2 + s.age * 5) * (s.by?.T?.fighter ? 1.5 * s.agile : 1)), v = Math.min(s.v, 1.6 + s.age * 9);
         const jet=s.by?.T?.fighter && s.tgt?.T?.fighter;

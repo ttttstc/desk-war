@@ -78,6 +78,7 @@ function validBag(a, nation, budget) {
 }
 function restore(domain) {
   muster.domain = domain;
+  if (domain === 'sea') muster.budget = 100;   // open water has room for a whole task group
   try {
     const q = JSON.parse(localStorage.getItem(keyFor()));
     if (BUDGETS.includes(q?.b)) {
@@ -194,13 +195,13 @@ function defence(k,gain=1,full=false) {
   const count=roleOf(k)==='squad'?MAN.squad:1;
   const health=Math.ceil((t?.hp || MAN.hp)*gain*stage);
   const values=['耐久 '+health+(count>1?'×'+count:'')];
-  if(t?.ship)values.push('拦截 ×'+t.aps);
+  if(t?.ship)values.push(t.sam?'防空 '+t.sam.name+' ×'+t.sam.count:'近防炮 ×'+t.aps);
   else if(t?.air)values.push(t.flares?'诱饵 ×'+t.flares:'无诱饵');
   else if(t?.arm && t.arm[0]<1)values.push('正防 '+Math.round((1-t.arm[0])*100)+'%');
   else values.push(t?'轻装甲':'可卧倒');
   if(full && t) {
     if(t.arm)values.push('正面／侧面／背面承伤 '+t.arm.map(v=>Math.round(v*100)+'%').join(' / '));
-    if(t.aps)values.push(t.ship?'拦截恢复 '+(t.screen?25:36)+' 秒':'主动防护 ×'+t.aps);
+    if(t.aps)values.push(t.ship?'近防炮 ×'+t.aps:'主动防护 ×'+t.aps);
     if(t.gun.reload && !t.arms)values.push('装填 '+Number((t.gun.reload*(stage>1?LAND_RELOAD:1)).toFixed(2))+' 秒');
     if(t.arms)for(const a of t.arms)values.push(a.name+' '+a.tag+' ×'+a.count);
     else if(t.racks)values.push('导弹 ×'+t.racks);
@@ -249,7 +250,7 @@ const ratingHelp = '正防为正面直击减伤。溅射、燃烧等伤害另算
 function buildGuide() {
   const dialog = $('#guide'), list = $('#guideList');
   const note = muster.domain === 'air' ? '每型导弹标出一轮基础伤害。战机只带导弹和诱饵弹，各型导弹分别装填，打空后自动补满。预警机共享航迹，锁定距离增加 20%。'
-    : muster.domain === 'sea' ? '对舰为一轮舰炮或舰载机攻击的基础伤害，对空为近防炮一轮全命中舰载机的伤害。护航舰可拦截导弹，鱼雷可转向躲避。'
+    : muster.domain === 'sea' ? '开雷达看得远，也会暴露方位。反舰导弹要齐射才能突破区域防空、近防炮和干扰弹。掠海弹发现得晚，超音速弹难拦截，高超音速弹数量少。鱼雷可转向躲避。'
     : ratingHelp;
   const bonus = Math.round((nationalGain('cn',muster.domain)-1)*100);
   list.append(el('p','ratingHelp',note+' 国战中，中国、美国为一档，耐久和武器伤害提高 '+bonus+'%。其他五国为二档，自由混编使用基础数值。'));

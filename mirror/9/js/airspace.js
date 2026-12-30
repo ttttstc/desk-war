@@ -11,7 +11,7 @@ export const acquireTime = t => t?.linked ? .45 : .92;
 export const lockRange = (u,t,arm=armOf(u)) => u.T.lock * (arm?.reach||1) * (t?.linked ? 1.2 : 1);
 /** seconds of steady aim this missile needs */
 export const seekTime = (u,t) => acquireTime(t) * (armOf(u)?.seek||1);
-export const visible = (u,team) => u.team===team || !u.screened && (!u.T.radar || !!u.tracked);
+export const visible = (u,team) => u.team===team || !u.screened && (!u.T.radar && !u.T.mast || !!u.tracked);
 
 export function sweep(B) {
   if (B.t<B.nextSweep) return;

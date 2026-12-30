@@ -23,9 +23,9 @@
 @media(pointer:fine){
   #takeControl:after,#giveBack:after {content:"  V"}
   #nextUnit:after {content:"  Tab"}
-  #cockpit:not(.fighter) #trigger:after {content:"  空格"}
-  #cockpit:not(.fighter) #ordnance:after {content:"  Q"}
-  #cockpit:not(.fighter) #counter:after {content:"  F"}
+  #cockpit:not(.clean) #trigger:after {content:"  空格"}
+  #cockpit:not(.clean) #ordnance:after {content:"  Q"}
+  #cockpit:not(.clean) #counter:after {content:"  F"}
   #cockpit #pilotHelp {display:block;bottom:8px;font-size:12px}
 }
 
@@ -131,11 +131,11 @@
 #cockpit #scope:before {content:"";display:block;width:24px;height:24px;margin:auto;border:2px solid;border-radius:50%;box-sizing:border-box;
  background:linear-gradient(currentColor,currentColor) center/10px 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 10px no-repeat}
 #cockpit #scope.pressed {background:var(--mark);color:#161e1d;text-shadow:none}
-#cockpit:not(.fighter) #pilotWeapons button {position:relative;overflow:hidden;min-width:96px}
-#cockpit:not(.fighter) #pilotWeapons button:before {content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--mark);
+#cockpit:not(.clean) #pilotWeapons button {position:relative;overflow:hidden;min-width:96px}
+#cockpit:not(.clean) #pilotWeapons button:before {content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--mark);
  transform:scaleX(var(--load,1));transform-origin:left;opacity:0}
-#cockpit:not(.fighter) #pilotWeapons button.waiting:before {opacity:1}
-#cockpit:not(.fighter) #contact span {white-space:pre;text-align:center;line-height:1.35}
+#cockpit:not(.clean) #pilotWeapons button.waiting:before {opacity:1}
+#cockpit:not(.clean) #contact span {white-space:pre;text-align:center;line-height:1.35}
 #waypoints {position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #waypoints[hidden],#waypoints>[hidden] {display:none}
 #waypoints>div {position:absolute;left:0;top:0;width:0;height:0;color:#ffe376;filter:drop-shadow(0 1px 2px #06100d)}
@@ -149,7 +149,7 @@
 @keyframes killed {0%,55% {color:#ff6a4a;border-color:#ff6a4a;filter:drop-shadow(0 0 5px #ff3a1a)}}
 #cockpit.handover #sight:before {content:"";position:absolute;inset:0;background:#050807;opacity:0;animation:handover .75s ease-out}
 @keyframes handover {from {opacity:1} 30% {opacity:.92} to {opacity:0}}
-@media(max-height:410px){#cockpit:not(.fighter) #pilotWeapons {bottom:max(15px,env(safe-area-inset-bottom))}}
+@media(max-height:410px){#cockpit:not(.clean) #pilotWeapons {bottom:max(15px,env(safe-area-inset-bottom))}}
 @media(pointer:coarse){
  #viewTools #takeControl {min-height:44px;padding:0 13px;font-weight:700}
  #cockpit #pilotTop button {min-height:44px}

@@ -10,7 +10,8 @@ import { Powers } from './powers.js';
 import { FX, Rigid, unlike } from './fx.js'; import { roofMount, contactPoints } from './contact.js';
 import { World, Marks, Stripes } from './render.js';
 import { Motes } from './motes.js';
-import { Trails, SMOKE, VAPOUR } from './trails.js';
+import { Wakes } from './wakes.js';
+import { Trails, SMOKE, VAPOUR, HAZE, ARC, ROPE } from './trails.js';
 const SINGLE = new Set(['j10', 'f16c', 'f35', 'f35b', 'f35c', 'f2a', 'mirage', 'gripen']);
 
 const V3 = THREE.Vector3, rand = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, Y = new V3(0, 1, 0);
@@ -31,7 +32,7 @@ export class Game {
   constructor({ renderer, lib, fxData, audio, external = true, onEvent = () => { } }) {
     this.r = renderer; this.lib = lib; this.fxData = fxData; this.audio = audio; this.onEvent = onEvent; this.world = new World(renderer, { external }); this.scene = this.world.scene; this.cam = this.world.cam;
     this.time = 0; this.speed = 1; this.slow = 0; this.sel = new Set(); this.vis = new Map(); this.made = []; this.wrecks = []; this.jets = new Map(); this.aim = null; this.t1 = new V3(); this.t2 = new V3(); this.t3 = new V3(); this.q = new THREE.Quaternion();
-    this.marks = new Marks(this.scene, 620); this.stripes = new Stripes(this.scene); this.motes = new Motes(this.scene); this.trails = new Trails(this.scene); this.powers = new Powers(this.scene, this); this.me = 0; this.duel = null; this.heard = (k, e) => { try { this['on_' + k]?.(e); } catch (x) { console.error('picture', k, x); } };          // it is called in the middle of a step: an error in the picture must not cut the step short, or two phones compute two battles
+    this.marks = new Marks(this.scene, 620); this.stripes = new Stripes(this.scene); this.motes = new Motes(this.scene); this.trails = new Trails(this.scene); this.wakes = new Wakes(this.scene); this.powers = new Powers(this.scene, this); this.me = 0; this.duel = null; this.heard = (k, e) => { try { this['on_' + k]?.(e); } catch (x) { console.error('picture', k, x); } };          // it is called in the middle of a step: an error in the picture must not cut the step short, or two phones compute two battles
     this.ring = RING; this.troops = lib.soldier === null ? null : new Troops(this, lib.soldier);
     const rg = new THREE.CylinderGeometry(.028, .034, .26, 8).rotateZ(-Math.PI / 2), nose = new THREE.ConeGeometry(.028, .07, 8).rotateZ(-Math.PI / 2).translate(.165, 0, 0); const n = rg.attributes.position.count + nose.attributes.position.count, g = new THREE.BufferGeometry();
     for (const k of ['position', 'normal']) { const a = new Float32Array(n * 3); a.set(rg.attributes[k].array); a.set(nose.attributes[k].array, rg.attributes[k].array.length); g.setAttribute(k, new THREE.BufferAttribute(a, 3)); } g.setIndex([...rg.index.array, ...Array.from(nose.index.array, i => i + rg.attributes.position.count)]);
@@ -59,7 +60,7 @@ export class Game {
   }
   clear() {
     if (this.line) this.line.visible = false; this.hold = false; this.lifted = null; this.troops?.clear(); for (const v of this.vis.values()) this.scene.remove(v.root); this.vis.clear(); for (const w of this.wrecks) this.scene.remove(w.root); this.wrecks = []; if (this.rigid) { for (const b of this.rigid.L) this.scene.remove(b.obj); this.rigid.L = []; } for (const j of this.jets.values()) this.scene.remove(j.root); this.jets.clear(); this.sel.clear(); this.aim = null; this.battle = null; this.later = []; this.slugs = [];
-    if (this.ammo) this.ammo.count = 0; this.fx?.empty(); this.trails?.clear(); this.powers.clear(); for (const v of this.made) { for (const g of v.own || []) drop(g); v.mat.dispose(); v.discs?.[0].material.dispose(); } this.made = [];                   // every vehicle has its own materials; the shapes and pictures are shared
+    if (this.ammo) this.ammo.count = 0; this.fx?.empty(); this.trails?.clear(); this.wakes?.clear(); this.powers.clear(); for (const v of this.made) { for (const g of v.own || []) drop(g); v.mat.dispose(); v.discs?.[0].material.dispose(); } this.made = [];                   // every vehicle has its own materials; the shapes and pictures are shared
     const u = this.world.u; for (const k of ['uShock', 'uLp']) for (const q of u[k].value) q.w = 0; for (const q of u.uShade.value) q.w = 0;   // no light, shade or shock wave of the last fight stays on the camera picture
   }
   /** 0: the own side, 1: the enemy. The own one is always blue, whichever army of the two it is */
@@ -108,7 +109,7 @@ export class Game {
     if (!u.T.ship && !u.T.plane || this.battle?.driver) return 1;
     const c = this.cam.position, d = Math.hypot(c.x - u.x, c.y - u.y, c.z - u.z) || 1;
     const px = u.T.size * this.cam.projectionMatrix.elements[5] * innerHeight * .5 / d;
-    return clamp((u.T.ship ? 46 : 24) / px, 1, u.T.ship ? 1.55 : 14);
+    return clamp((u.T.ship ? 46 : 24) / px, 1, u.T.ship ? 3.6 : 14);
   }
   tip(u, side = 0, k = 0, missile = false) {
     const v = this.vis.get(u.id), M = v.M;
@@ -141,13 +142,39 @@ export class Game {
     for (const f of L) { if (rand() < dt * 3.2) F.puffs.put(f.x + (rand() - .5) * .5, f.y + .35, f.z + (rand() - .5) * .5, .08, .55, .05, 2 + rand(), .07, .066, .062, .34 * Math.min(1, f.t), .1, .6, .7); if (rand() < dt * 1.6) F.sparks(f.x + (rand() - .5) * .5, f.y + .1, f.z + (rand() - .5) * .5, 1, { speed: .8, life: 1.3, grav: -.7, size: .011 }); }
   }
   on_torpedo({x,z}) { this.spray(x,z,.54); }
-  on_launch({ u, x, y, z, missile, k, fire, pod, side, sortie }) {
+  on_launch({ u, x, y, z, missile, k, fire, pod, side, sortie, asm }) {
+    if (asm && !sortie) {
+      // A cell opens: a flash, a column of fire, smoke rolling over the deck.
+      const F=this.fx, P=new V3(x,y,z), big=asm===1;
+      F.sheet('muzzle',{pos:P,dir:new V3(0,1,0),size:big?.62:.42,rate:1.5});
+      F.light(x,y+.1,z,1,.68,.34,big?2.4:1.4,.26,3);
+      for (let i=0;i<(big?9:5);i++) {
+        const a=rand()*6.28,v=.25+rand()*(big?.95:.6);
+        F.puffs.put(x,y+.02,z,Math.cos(a)*v*.7,.1+rand()*.5,Math.sin(a)*v*.7,.9+rand()*.9,.8,.81,.82,.36,.03,big?.2:.13,.12);
+      }
+      F.sparks(x,y,z,big?12:6,{dir:new V3(0,1,0),cone:.35,speed:3.2,life:.32});
+      this.snd('missile',P,{v:big?.62:.4,rate:(big?.82:1.3)+rand()*.2});
+      return;
+    }
     if (pod) { const v = this.vis.get(u.id), F = this.fx; if (!v) return; const P = this.world3(v, v.body, .34, -.12, side), a = u.a; F.sheet('muzzle', { pos: P, dir: this.dir(a, u.pitch), size: .55, rate: 1.9 }); F.light(P.x, P.y, P.z, 1, .62, .26, 1.4, .12, 2.4); for (let i = 0; i < 4; i++) F.puffs.put(P.x - Math.cos(a) * .3, P.y, P.z - Math.sin(a) * .3, -Math.cos(a) * (1 + rand() * 2.2), -.1 - rand() * .5, -Math.sin(a) * (1 + rand() * 2.2), .9 + rand() * .6, .76, .74, .72, .34, .04, .30, .12); this.snd('missile', P, { v: .42, rate: 1.15 + rand() * .2 }); return; }
     if (fire) { if (!this.vis.has(u.id)) return; const P = this.tip(u), a = u.a + u.tur, F = this.fx, d = this.dir(a, u.gp); this.vis.get(u.id).rec = .35; F.sheet('muzzle', { pos: P, dir: d, size: .9, rate: 1.5 }); F.light(P.x, P.y, P.z, 1, .6, .22, 2.2, .16, 3); for (let i = 0; i < 4; i++) F.puffs.put(P.x - d.x * .7, P.y - d.y * .7, P.z - d.z * .7, -d.x * (1 + rand() * 2), .1 + rand() * .3, -d.z * (1 + rand() * 2), 1.2 + rand(), .66, .64, .61, .34, .07, .5, .16); if (!k) this.snd('salvo', P, { v: .9 }); return; }
     if (!this.vis.has(u.id)) return; const P = sortie || u.T.ship ? new V3(x,y,z) : this.tip(u, side ?? (this.flip = -(this.flip || 1)) * .5, k, missile), a = u.a + u.tur, F = this.fx; this.vis.get(u.id).rec = .5; F.light(P.x, P.y, P.z, 1, .65, .3, 1.5, .22, 2.4); for (let i = 0; i < 7; i++) F.puffs.put(P.x, P.y, P.z, -Math.cos(a) * (1 + rand() * 2.2), .2 + rand() * .4, -Math.sin(a) * (1 + rand() * 2.2), 1 + rand(), .74, .72, .7, .42, .06, .42, .2); F.sparks(P.x, P.y, P.z, 10, { speed: 3, life: .3 }); this.snd('missile', P, { v: missile ? .6 : .5, rate: .9 + rand() * .25 });
   }
   on_flares({ u, L }) { for (let i = 0; i < L.length; i += 2) this.later.push({ t: L[i].wait + .01, f: () => { const f = L[i]; this.fx.light(f.x, f.y, f.z, 1, .8, .5, 1.6, .2, 2.6); this.fx.sparks(f.x, f.y, f.z, 10, { speed: 1.8, up: 0, life: .4, col: [1, .8, .45] }); this.snd('missile', new V3(f.x, f.y, f.z), { v: .28, rate: 1.9 }); } }); }
   on_aps({ u, x, y, z }) {                                                 // a short blast from the tank meets the rocket in the air
+    if (u.T.ship) {
+      // The close-in gun: a hose of tracers that ends in a flash.
+      const F=this.fx, c=Math.cos(u.a), s=Math.sin(u.a), l=.2*u.T.size, M=new V3(u.x-c*l,u.y+.27,u.z-s*l);
+      const dx=x-M.x,dy=y-M.y,dz=z-M.z;
+      for(let i=0;i<13;i++)this.later.push({t:i*.022,f:()=>{
+        const w=rand()*.8,j=()=>(rand()-.5)*.11;
+        F.streaks.put(this.t2.set(M.x+dx*w,M.y+dy*w,M.z+dz*w),this.t3.set(M.x+dx*(w+.2)+j(),M.y+dy*(w+.2)+j(),M.z+dz*(w+.2)+j()),.004,.014,1,.74,.36,1.3);
+        if(i%3===0)F.light(M.x,M.y,M.z,1,.7,.35,.8,.05,1.6);
+      }});
+      this.snd('flakgun',M,{v:.6,rate:1.5});
+      this.on_intercept({x,y,z,by:u});
+      return;
+    }
     const F = this.fx, P = new V3(x, y, z), c = u.y + .42 * u.T.size, d = this.t1.set(x - u.x, y - c, z - u.z).normalize().clone(), M = new V3(u.x + d.x * .34, c + d.y * .34, u.z + d.z * .34); F.sheet('muzzle', { pos: M, dir: d, size: 1.5, rate: 1.5 }); F.sparks(M.x, M.y, M.z, 34, { dir: d, cone: .22, speed: 8, life: .22, size: .012, col: [1, .85, .55] });
     F.sheet('airburst', { pos: P, size: 1.5 }); F.sheet('explosion_a', { pos: P, size: .95, rate: 2.2 }); F.sparks(P.x, P.y, P.z, 60, { speed: 4.2, up: 0, life: .55 }); F.light(P.x, P.y, P.z, 1, .75, .4, 2.6, .2, 3); F.shock(P.x, P.y, P.z, .5); for (let i = 0; i < 8; i++) F.puffs.put(P.x, P.y, P.z, (rand() - .5) * 1.4, (rand() - .3) * .9, (rand() - .5) * 1.4, .9 + rand() * .7, .3, .29, .28, .4, .06, .34, .1); this.snd('boom2', P, { v: .6, rate: 1.7 }); this.snd('clang', P, { v: .4, rate: 1.6 });
   }
@@ -179,6 +206,19 @@ export class Game {
   prick(x, y, z, on, u, dx, dz) {
     const F = this.fx; if (on === 'unit') { if (u?.man) { if (rand() < .6) F.puffs.put(x, y, z, dx * .6, .15, dz * .6, .35, .5, .46, .4, .3, .015, .08, .05); } else { F.sparks(x, y, z, 3, { dir: new V3(-dx, .4, -dz), cone: .8, speed: 2.4, life: .18, size: .007 }); if (rand() < .12) this.snd('hit', new V3(x, y, z), { v: .12, rate: 1.9 }); } return; }
     if (rand() < .55) F.puffs.put(x, y, z, (rand() - .5) * .3, .45, (rand() - .5) * .3, .5, .6, .56, .5, .28, .015, .1, .06); if (rand() < .3) F.sparks(x, y, z, 1, { speed: 1.6, life: .2, size: .006 }); if (rand() < .1) this.world.scorch(x, y, z, .05, 0, null, true);
+  }
+  on_intercept({x,y,z,by,miss}) {
+    const F=this.fx, P=new V3(x,y,z);
+    F.sheet('airburst',{pos:P,size:miss?.72:1.25,rate:1.3});
+    F.light(x,y,z,1,.76,.42,miss?1:2.5,.2,3.4);
+    F.sparks(x,y,z,miss?10:36,{speed:miss?2:4,up:0,life:.5});
+    if (!miss) {
+      F.sheet('explosion_a',{pos:P,size:.72,rate:1.9});
+      // Wreckage falls burning into the sea.
+      for(let i=0;i<7;i++)F.puffs.put(x,y,z,(rand()-.5)*1.4,(rand()-.3)*.8,(rand()-.5)*1.4,1.4+rand(),.27,.26,.25,.42,.05,.34,.12);
+      if(y<1.4)this.later.push({t:.3+y*.3,f:()=>this.spray(x,z,.5)});
+    }
+    this.snd('boom2',P,{v:miss?.22:.5,rate:1.5+rand()*.3});
   }
   spray(x, z, scale) {
     this.surface?.water?.impact(x,z,scale);
@@ -275,7 +315,7 @@ export class Game {
       this.troops?.update(dt); let moving = 0, rot = 0; for (const v of this.vis.values()) { this.unit(v, dt); if (v.unit.hand && !v.unit.T.ship && !this.chase) v.root.visible=false; if (v.unit.air) rot++; else moving += Math.min(1, Math.abs(v.unit.v)); } for (const w of this.wrecks) this.wreck(w, dt); for (const v of this.jets.values()) this.jet(v, dt); this.shots(B, dt); if (this.slugs?.length) this.slug(dt); this.burning(dt); this.powers.balled(); this.audio?.engines(moving, rot, B.driver);
     }
     if (this.pings?.length) { const q0 = this.q.identity(); this.pings = this.pings.filter(p => (p.t += dt) < .6); for (const p of this.pings) { const k = p.t / .6, e = 1 - (1 - k) ** 3; this.marks.put(p.x, Math.max(0, this.fx.floor(p.x, p.z)), p.z, q0, .1, .1, 0, .15 + .55 * (1 - e), p.col, (1 - k * k)); } }
-    if (B && this.sel.size && !B.over) this.chosen(B); this.roof(dt); this.rigid.step(dt); this.order(dt); this.motes.update(B?.driver, this.time, innerHeight, this.world.toSun); this.trails.step(dt); F.step(dt, this.cam.position); this.marks.end(); this.ranks(); this.world.syncFx(F, dt); this.world.paint(dt); F.setLight(this.world.key, this.world.amb);
+    if (B && this.sel.size && !B.over) this.chosen(B); this.roof(dt); this.rigid.step(dt); this.order(dt); this.motes.update(B?.driver, this.time, innerHeight, this.world.toSun); this.trails.step(dt); if (this.surface?.domain === 'sea') this.wakes.step(dt, this.vis); F.step(dt, this.cam.position); this.marks.end(); this.ranks(); this.world.syncFx(F, dt); this.world.paint(dt); F.setLight(this.world.key, this.world.amb);
   }
   // the machine guns on the roofs: they turn and rise on their own, so one instanced gun and one mount for everybody
   roof(dt) {
@@ -303,6 +343,7 @@ export class Game {
     }
     const u = v.unit, r = v.root, F = this.fx, grow = this.grow(u), S = u.T.size * grow; r.scale.setScalar(grow);
     if(u.screened && u.team!==this.me && u.alive && !this.battle.over){r.visible=false;return;}
+    if (u.T.mast && u.alive && u.team!==this.me && (!u.tracked || u.faint) && this.battle.human!==-1 && !this.battle.over) { r.visible=false; return; }
     if (u.T.radar && u.alive && u.team!==this.me && (!u.tracked || this.battle.driver &&
         Math.hypot(u.x-this.battle.driver.x,u.z-this.battle.driver.z)>70) && this.battle.human!==-1 && !this.battle.over) {
       r.visible=false; return;
@@ -329,7 +370,8 @@ export class Game {
         const c=Math.cos(u.a), s=Math.sin(u.a);
         for (const side of [-1,1]) {
           const w=.069*S*side;
-          F.puffs.put(u.x-c*S*.39-s*w,.012,u.z-s*S*.39+c*w,-c*u.v*.37-s*w*1.35,.005,-s*u.v*.37+c*w*1.35,1.07,.84,.97,1,.32,.044*S,.19*S,0);
+          // Bow spray only: the lane itself is drawn by the wake ribbon.
+          if(rand()<Math.abs(u.v)/u.T.speed*.7)F.puffs.put(u.x+c*S*.41-s*w*.4,.02,u.z+s*S*.41+c*w*.4,-s*w*2.2+c*u.v*.4,.12+rand()*.2,c*w*2.2+s*u.v*.4,.42,.88,.97,1,.34,.016*S,.05*S,.05);
         }
       }
       if (!u.hand) this.marks.put(u.x,0,u.z,r.quaternion,.48*S,S*(u.T.carrier ? .107 : .075),.69,.61*S,this.ring[u.team],this.sel.has(u.id) ? .93 : .29);
@@ -458,6 +500,20 @@ export class Game {
       else if (s.kind === 'round') F.streaks.put(this.t2.set(s.x - dx * .42, s.y - dy * .42, s.z - dz * .42), h, .005, .017, 1, .72, .32, .95);
       else {
         if (n < 90) { this.q.setFromUnitVectors(this.t3.set(1, 0, 0), this.t2.set(dx, dy, dz)); m.compose(h, this.q, s.kind === 'bomb' ? this.t3.set(1.5, 2, 2) : this.t3.set(.8, .8, .8)); this.ammo.setMatrixAt(n++, m); }
+        if (s.asm || s.sam) {
+          const fast=s.family==='hyper'||s.family==='fast', tail=this.t2.set(s.x-dx*.13,s.y-dy*.13,s.z-dz*.13), up=s.age<.9;
+          F.streaks.glow(tail,s.sam?.075:fast?.13:.085,1,.72,.4,.8);
+          F.streaks.put(this.t3.set(s.x-dx*(up?.75:fast?1.25:.5),s.y-dy*(up?.75:fast?1.25:.5),s.z-dz*(up?.75:fast?1.25:.5)),tail,.003,up?.05:.026,1,.8,.5,1.3);
+          this.trails.add(s.id,tail.x,tail.y,tail.z,s.sam?ARC:s.family==='hyper'?ROPE:up?ARC:HAZE,s.idle?.3:1);
+          if (s.asm && s.y<.6 && s.age>1.2 && (s.foam=(s.foam||0)-dt)<=0) {
+            // The wash of a sea skimmer: spray torn from the crests.
+            s.foam=.05;
+            this.surface.water?.trail(s.x,s.z,Math.atan2(dz,dx));
+            F.puffs.put(s.x-dx*.3,.03,s.z-dz*.3,(rand()-.5)*.3,.14+rand()*.25,(rand()-.5)*.3,.42,.86,.95,1,.36,.03,.16,.04);
+          }
+          if(up && rand()<.5)F.light(s.x,s.y,s.z,1,.66,.32,.9,.05,1.9);
+          continue;
+        }
         if (s.by?.T?.fighter && s.kind==='missile') {
           const jet=this.t2.set(s.x-dx*.16,s.y-dy*.16,s.z-dz*.16);
           F.streaks.glow(jet,.115,1,.69,.34,.82);
@@ -488,7 +544,7 @@ export class Game {
   /** the enemies the selected units have been told to attack: two red rings that breathe round each of them */
   chosen(B) {
     const S = this._ch ||= new Set(), q0 = this.q.identity(), k = .5 + .5 * Math.sin(this.time * 7); S.clear(); for (const u of B.units) if (u.alive && this.sel.has(u.id)) { const t = u.man ? u.q.hunt : u.order?.kind === 'attack' ? u.order.target : null; if (!t) continue; if (t.crew) S.add(t); else if (t.man) S.add(t.q); else if (t.alive) S.add(t); }
-    for (const t of S) for (const e of t.crew || [t]) if (e.alive && (!e.T.radar || e.tracked)) { const R = (e.man ? .15 : .74 * e.T.size), y = e.air ? e.y : Math.max(0, e.y); this.marks.put(e.x, y, e.z, q0, .1, .1, 0, R * (1.02 + .10 * k), RING[1], .95); if (!e.man) this.marks.put(e.x, y, e.z, q0, .1, .1, 0, R * (1.30 - .12 * k), RING[1], .5 + .3 * k); }
+    for (const t of S) for (const e of t.crew || [t]) if (e.alive && (!e.T.radar && !e.T.mast || e.tracked)) { const R = (e.man ? .15 : .74 * e.T.size), y = e.air ? e.y : Math.max(0, e.y); this.marks.put(e.x, y, e.z, q0, .1, .1, 0, R * (1.02 + .10 * k), RING[1], .95); if (!e.man) this.marks.put(e.x, y, e.z, q0, .1, .1, 0, R * (1.30 - .12 * k), RING[1], .5 + .3 * k); }
   }
   ping(x, z, foe) { (this.pings ||= []).push({ x, z, t: 0, col: foe ? RING[1] : RING[0] }); }
   /** the place for a perk that strikes a circle: { x, z, r } or nothing */
@@ -499,7 +555,7 @@ export class Game {
   ray(x01, y01) { const o = this.cam.position, d = this.t3.set(x01 * 2 - 1, 1 - y01 * 2, .5).applyMatrix4(this.cam.projectionMatrixInverse).applyMatrix4(this.cam.matrixWorld).sub(o).normalize(); return { o, d }; }
   pickTable(x01, y01) { const { o, d } = this.ray(x01, y01); if (!this.field) { if (d.y > -.02) return null; const t = -o.y / d.y; return [o.x + d.x * t, o.z + d.z * t]; } const L = 90, h = this.field.hit(o.x, o.y, o.z, o.x + d.x * L, o.y + d.y * L, o.z + d.z * L); if (h) return [h.x, h.z]; if (d.y > -.02) return null; const t = -o.y / d.y; return [o.x + d.x * t, o.z + d.z * t]; }
   screen(u, W, H) {
-    if ((u.screened || u.T?.radar && !u.tracked) && u.team!==this.me && this.battle.human!==-1 && !this.battle.over) return null;
+    if ((u.screened || (u.T?.radar || u.T?.mast) && !u.tracked) && u.team!==this.me && this.battle.human!==-1 && !this.battle.over) return null;
     const v = this.t1.set(u.x, u.y + (u.air ? 0 : .2), u.z).project(this.cam); return v.z > 1 ? null : [(v.x * .5 + .5) * W, (.5 - v.y * .5) * H]; }
   /** the unit under the finger or the nearest one beside it; `beside`: how far beside it, in points of the screen. A big vehicle is hit anywhere on its body, for one in the air the finger may be less exact */
   pickUnit(px, py, W, H, max = 40, team = null) { let b = null, bd = max; for (const u of this.battle?.units || []) { if (!u.alive || (team != null && u.team !== team)) continue; const s = this.screen(u, W, H); if (!s) continue; const far = Math.hypot(u.x - this.cam.position.x, u.y - this.cam.position.y, u.z - this.cam.position.z), size = u.T.size * this.cam.projectionMatrix.elements[5] * H * .5 / far, d = Math.hypot(s[0] - px, s[1] - py) - Math.min(60, size * .3) - (u.air ? 8 : 0); if (d < bd) { bd = d; b = u; } } this.beside = bd; return b; }

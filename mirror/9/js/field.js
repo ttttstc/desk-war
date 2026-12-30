@@ -23,7 +23,7 @@ export const originalDesk = new Map([
 ]);
 export function tableScale(id,base,ratio,fit=1){
   if(!originalDesk.has(id))return (deskTank.get(id)??base)*ratio*fit;
-  return Math.round(Math.max(.024,originalDesk.get(id)*ratio*fit)*1000)/1000;
+  return Math.round(Math.max(.016,originalDesk.get(id)*ratio*fit)*1000)/1000;
 }
 
 export class Field {
@@ -32,7 +32,7 @@ export class Field {
     this.surface = surface;
     this.tank = tank;
     const k = 1 / tank;
-    const cell = surface.domain === 'air' ? 1.15 : .2;   // empty airspace needs no finer ground grid
+    const cell = surface.domain === 'air' ? 1.15 : surface.domain ? .36 : .2;   // empty airspace needs no finer ground grid
     const x0 = (surface.origin[0] - surface.cell / 2) * k, z0 = (surface.origin[1] - surface.cell / 2) * k;
     const w = surface.nx * surface.cell * k, d = surface.nz * surface.cell * k;
     this.cell = cell; this.x0 = x0; this.z0 = z0;
@@ -345,7 +345,7 @@ export class Field {
       // from the rim, with enough space for a finger to pick adjacent vehicles.
       const S = P.map(p => {
         const s = sign * ((this.cx(p) - mx) * ax + (this.cz(p) - mz) * az);
-        const score = authored ? -Math.abs(this.cx(p) - sign * this.bounds.maxx * (this.surface.domain === 'air' ? .43 : .86)) - .28 * Math.abs(this.cz(p)) : s;
+        const score = authored ? -Math.abs(this.cx(p) - sign * this.bounds.maxx * (this.surface.domain === 'air' ? .43 : .66)) - .28 * Math.abs(this.cz(p)) : s;
         return {p,s,score};
       }).sort((u,v) => v.score - u.score), out = [];
       for (const { p, s } of S) {
@@ -355,7 +355,7 @@ export class Field {
       }
       return out;
     };
-    let gap = authored ? 2.41 : 1.5, A = take(1, gap), B = take(-1, gap);
+    let gap = this.surface.domain === 'sea' ? 7 : authored ? 2.41 : 1.5, A = take(1, gap), B = take(-1, gap);
     while ((A.length < count || B.length < count) && gap > .6) { gap -= .1; A = take(1, gap); B = take(-1, gap); }
     if (authored) return [B, A];
     // the player's side is the one nearer to the camera

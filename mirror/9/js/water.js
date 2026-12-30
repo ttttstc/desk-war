@@ -127,7 +127,7 @@ const surfaceFragment = bowl + `
   varying vec2 v;
   varying vec3 point;
   uniform float time,scale,floorDepth;
-  uniform sampler2D waves, caustics, reflected, bed;
+  uniform sampler2D waves, caustics, reflected, bed, chop;
   uniform mat4 reflectedVP;
   uniform vec3 sun;
   uniform vec2 outlet;
@@ -176,6 +176,13 @@ const surfaceFragment = bowl + `
     // the coordinates of individual ships and splashes.
     n+=.013*vec2(sin(dot(q,vec2(8.83,4.2))+time*5.32),sin(dot(q,vec2(-6.17,9.61))-time*5.8));
     n+=.011*vec2(1.,-.79)*cos(dot(q,vec2(3.8,-2.97))-time*3.62+.54*sin(q.y*.84+time));
+    // Fine chop for an eye close to the water. It fades out with distance,
+    // before it can shimmer.
+    float close=1.-smoothstep(2.5,15.,length(cameraPosition/scale-point));
+    if(close>.01) {
+      n+=close*(.30*(texture2D(chop,q*.43+time*vec2(.021,.013)).xy-.5)
+        +.19*(texture2D(chop,q.yx*1.13-time*vec2(.027,-.034)).yx-.5));
+    }
     vec2 nearest=sign(q)*max(abs(q)-span*.5+radius,0.);
     vec2 nearDir=length(nearest)>.001 ? normalize(nearest) : vec2(0.);
     n+=nearDir*exp(-e*13.)*.23;
@@ -282,6 +289,29 @@ const surfaceFragment = bowl + `
     gl_FragColor=vec4(c,1.);
   }`;
 
+/** slopes of wind chop, made once: a tile of crossing waves, 128 by 128 */
+function chopTile() {
+  const N=128,D=new Uint8Array(N*N*4),W=[];
+  let seed=7177;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  for(let i=0;i<34;i++) {
+    const k=2+Math.floor(rand()*rand()*17),a=.6+(rand()-.5)*2.5;
+    const x=Math.round(k*Math.cos(a)),y=Math.round(k*Math.sin(a));
+    if(x||y)W.push([x,y,rand()*6.283,1/Math.pow(Math.hypot(x,y),.55)]);
+  }
+  const G=new Float32Array(N*N*2);let top=0;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++) {
+    let gx=0,gy=0;
+    for(const [x,y,p,h] of W){
+      // Crests are sharper than troughs.
+      const t=6.283185*(x*i+y*j)/N+p,s=Math.cos(t)*Math.exp(.7*(Math.sin(t)-1))*h,l=Math.hypot(x,y);
+      gx+=s*x/l;gy+=s*y/l;
+    }
+    G[2*(j*N+i)]=gx;G[2*(j*N+i)+1]=gy;top=Math.max(top,Math.abs(gx),Math.abs(gy));
+  }
+  for(let i=0;i<N*N;i++){D[4*i]=127.5+127*G[2*i]/top;D[4*i+1]=127.5+127*G[2*i+1]/top;D[4*i+2]=128;D[4*i+3]=255;}
+  const t=new T.DataTexture(D,N,N);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
+  return t;
+}
 export function makeWater(scene,root,surface,A,sun) {
   const {width,depth,radius}=A, sink=surface.table==='sink';
   const rain=surface.table==='puddle',pool=surface.table==='pool';
@@ -298,7 +328,7 @@ export function makeWater(scene,root,surface,A,sun) {
   const uniforms={
     radius:{value:radius},span:{value:new T.Vector2(width,depth)},scale:{value:A.tank},sun:{value:sun},
     floorDepth:{value:rain?.28:pool?3.65:sink?3.36:5.85},dx:{value:new T.Vector2(1/nx,1/ny)},time:{value:0},
-    bed:{value:scene.userData.detail},lastWave:{value:ping[0].texture},waves:{value:waves.texture},
+    bed:{value:scene.userData.detail},chop:{value:chopTile()},lastWave:{value:ping[0].texture},waves:{value:waves.texture},
     reflected:{value:reflection.texture},reflectedVP:{value:new T.Matrix4()},caustics:{value:light.texture},
     outlet:{value:new T.Vector2(sink?0:-13.52,sink?-2.21:-.61)},
     floats:{value:A.floats.map(([,x,z,w,d])=>new T.Vector4(x,z,w*.49,d*.49))},
@@ -336,7 +366,8 @@ export function makeWater(scene,root,surface,A,sun) {
   // the player's miniature size, including the smaller naval scale.
   const impulse=(x,z,r,force,a,k)=>{
     const q=surface.water.unit/A.tank;
-    disturb(x*q,z*q,r*q,force*q,a,k);
+    // Never narrower than the wave grid can carry.
+    disturb(x*q,z*q,Math.max(.21,r*q),force*Math.max(.3,q),a,k);
   };
 
   surface.water={
@@ -426,10 +457,14 @@ export function makeWater(scene,root,surface,A,sun) {
     const ratio=Math.min(.68,912/Math.max(size.x,size.y));
     const w=Math.ceil(size.x*ratio),h=Math.ceil(size.y*ratio);
     const close=cam.position.y<A.tank*7 && surface.water.fleet?.size;
-    if(prev.equals(vp)&&reflection.width===w&&reflection.height===h&&(!close||elapsed<nextMirror))return;
+    const same=reflection.width===w&&reflection.height===h;
+    if(prev.equals(vp)&&same&&(!close||elapsed<nextMirror))return;
+    // The picture is looked up with the camera it was made with, so a small
+    // turn may use the last one: 17 mirror passes a second are enough at sea level.
+    if(close&&same&&elapsed<nextMirror-.04&&cam.getWorldDirection(focus).dot(facing)>.9994)return;
     if(close)mirrorFleet(cam);
     nextMirror=elapsed+.1;
-    prev.copy(vp); reflection.setSize(w,h);
+    cam.getWorldDirection(facing);prev.copy(vp); reflection.setSize(w,h);
     eye.copy(cam.position); eye.y*=-1;
     cam.getWorldDirection(focus);focus.y*=-1;focus.add(eye);
     up.set(0,1,0).applyQuaternion(cam.quaternion);up.y*=-1;
@@ -448,7 +483,7 @@ export function makeWater(scene,root,surface,A,sun) {
     r.setRenderTarget(reflection); r.render(scene,mirror); r.setRenderTarget(null);
     water.visible=true; hulls.visible=false;
   }
-  const pixelSize=new T.Vector2();
+  const pixelSize=new T.Vector2(),facing=new T.Vector3();
   return {
     water,
     update(r,cam,dt) {
@@ -472,7 +507,7 @@ export function makeWater(scene,root,surface,A,sun) {
       for(const m of hulls.children)m.material.dispose();
       scene.remove(hulls);
       delete surface.water;
-      for(const t of [...ping,waves,reflection,light]) t.dispose();
+      for(const t of [...ping,waves,reflection,light,uniforms.chop.value]) t.dispose();
       for(const o of [flow,normals,rays,stamp,water]) o.material.dispose();
       quad.dispose(); grid.dispose(); drops.dispose();
       root.remove(water);water.geometry.dispose();

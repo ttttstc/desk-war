@@ -36,7 +36,7 @@ export const AIR=10;
  *  swimming lanes and the storeys of the street */
 const METRE={living:.095,balcony:.095,poolair:.4,avenue:.5};
 /** metres per simulation unit, and how high the plot lies above the floor */
-export const airScale=(id,tank)=>({unit:METRE[id]*tank/ARENAS[id].tank,base:METRE[id]*13.2});
+export const airScale=(id,tank)=>METRE[id]?({unit:METRE[id]*tank/ARENAS[id].tank,base:METRE[id]*13.2}):({unit:tank,base:0});
 
 export function arenaSurface(id) {
   const {width,depth,tank,radius,floats} = ARENAS[id];

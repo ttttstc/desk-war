@@ -92,6 +92,8 @@ async function domains(browser) {
       await p.waitForFunction(()=>tw.state==='home');
     }
     await p.tap('#virtual'); await p.selectOption('#national',nation);
+    // The software renderer is slow: a small fleet is enough for the controls.
+    if(domain==='sea')await p.tap('#budgets [data-b="50"]');
     assert.equal(await p.evaluate(()=>tw.muster.nation),nation);
     assert.equal(await p.evaluate(()=>tw.muster.domain),domain);
     assert(await p.evaluate(()=>tw.muster.worth>0 && tw.muster.worth<=tw.muster.budget));
@@ -134,10 +136,22 @@ async function domains(browser) {
     await finger('touchStart',{id:1,...a});
     await finger('touchMove',{id:1,x:a.x,y:a.y-33});
     await finger('touchStart',{id:1,x:a.x,y:a.y-33},{id:2,...b});
-    await p.waitForFunction(()=>{ const h=tw.game.battle.driver?.hand; return (tw.game.battle.driver?.T.fighter?h?.climb:h?.gas)>.3 && h.fire; });
+    await p.waitForFunction(()=>{ const h=tw.game.battle.driver?.hand; return (tw.game.battle.driver?.T.fighter?h?.climb:h?.gas)>.3 && (h.fire||h.alt); });
     await p.waitForFunction(([x,z])=>{const u=tw.game.battle.driver;return u&&Math.hypot(u.x-x,u.z-z)>.015;},[u.x,u.z]);
     await finger('touchEnd');
-    await p.waitForFunction(()=>!tw.game.battle.driver?.hand.fire);
+    await p.waitForFunction(()=>!tw.game.battle.driver?.hand.fire && !tw.game.battle.driver?.hand.alt);
+    if(domain==='sea'){
+      // A picked ship: radar on and off, decoys, the missile arrows, the view.
+      await p.waitForSelector('#flightHud');
+      for(const id of ['#emcon','#counter','#trigger','#ordnance','#cycleTrack','#radar'])await shot(id);
+      const lit=await p.evaluate(()=>!!tw.game.battle.driver.emit);
+      const press=async id=>{const at=await shot(id);await finger('touchStart',{id:1,...at});await finger('touchEnd');};
+      await press('#emcon');
+      await p.waitForFunction(on=>!!tw.game.battle.driver.emit!==on&&(document.querySelector('#emcon').getAttribute('aria-pressed')==='true')!==on,lit);
+      const flares=await p.evaluate(()=>tw.game.battle.driver.flares);
+      await press('#counter');
+      await p.waitForFunction(n=>tw.game.battle.driver.flares<n,flares);
+    }
     if(domain==='air'){
       const lever=await p.locator('#throttle').boundingBox(), at=k=>({x:lever.x+lever.width/2,y:lever.y+lever.height*k});
       await p.waitForSelector('#flightHud');
