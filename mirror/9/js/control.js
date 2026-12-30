@@ -11,7 +11,10 @@ export const controllable = (u,team) => u?.alive && u.team===team && u.type!=='f
 export function release(B) {
   const u=B?.driver;
   if (!u) return;
+  const post=u.hand?.post;
   u.hand=null;
+  // A guard goes back to guarding, where the player left it.
+  if (post && u.alive && !u.order) u.order={...post,x:u.x,z:u.z,t:B.t};
   if (u.T.fighter) u.boosting=false;
   u.path=u.tgt=u.foe=u.mark=u.mt=u.prey=null;
   u.think=u.look=u.slook=u.mlook=u.aimT=0;
@@ -23,9 +26,13 @@ export function release(B) {
 export function take(B,u,team) {
   if (!B || B.over || !controllable(u,team) || !B.units.includes(u)) return false;
   release(B);
+  const post=u.order?.kind==='hold' ? {kind:'hold'} : null;
   u.path=u.goal=u.order=u.tgt=u.foe=u.mark=null;
   u.hand={yaw:u.a+(u.tur||0),pitch:u.T.plane ? u.g||0 : u.air ? -.13 : -.025,
-    gas:0,turn:0,climb:0,steer:0,fire:false,alt:false,flare:false,boost:false,lock:null,reason:''};
+    gas:0,turn:0,climb:0,steer:0,fire:false,alt:false,flare:false,boost:false,lock:null,reason:'',post};
+  // Taken over behind cover, a helicopter first climbs to where it can see.
+  if (u.air && !u.T.plane) u.hand.altitude=Math.max(u.y,u.T.alt0);
+  u.trigger=u.special=0;
   B.driver=u;
   return true;
 }
@@ -160,8 +167,12 @@ export function manualGunner(B,u,dt,gravity) {
   else if(t && !use && !(plane && d<T.lock)) h.reason='射程外';
   else if(T.rod && (!u.fly || Math.abs(u.gp-u.rise)>.05)) h.reason='调整弹道';
   else if(u.charge) h.reason='正在蓄能';
+  // A tap in the last second of loading, or while the turret still turns,
+  // fires as soon as the gun can.
+  if(h.fire) u.trigger=B.t+.8+Math.max(0,Math.min(1,u.cool));
+  if(h.alt) u.special=B.t+.8+Math.max(0,Math.min(1,u.cool2));
   if(B.over || blind || stop || u.charge || u.beam || !ready) return;
-  if(!T.ship && h.alt && T.alt && u.cool2<=0 && (!T.alt.shared || u.cool<=0) && u.racks>0) {
+  if(!T.ship && B.t<u.special && T.alt && u.cool2<=0 && (!T.alt.shared || u.cool<=0) && u.racks>0) {
     const a=T.alt;
     if(!t || d>(T.lock||reach)) h.reason='进入锁定范围';
     else if(!plane && (d<=2.5 || t.man && T.alt.shared)) h.reason='改用主炮';
@@ -169,14 +180,15 @@ export function manualGunner(B,u,dt,gravity) {
       const n=Math.min(a.n||1,u.racks);
       u.cool2=a.reload*(a.shared?1:.8+B.rand()*.5);
       if (a.shared) u.cool=g.reload*(.85+B.rand()*.35);
-      u.loud=B.t+2; u.racks-=n;
+      u.loud=B.t+2; u.racks-=n; u.special=0;
       for(let i=0;i<n;i++) B.queue.push({t:i*(a.gap||0), f:()=>{
         if(u.alive) B.missile(u,a,t,a.shared?0:i%2?.22:-.22,i);
       }});
       return;
     }
   }
-  if(!h.fire || u.cool>0 || close || !free && !use || T.rod && (!u.fly || Math.abs(u.gp-u.rise)>.05)) return;
+  if(!(B.t<u.trigger) || u.cool>0 || close || !free && !use || T.rod && (!u.fly || Math.abs(u.gp-u.rise)>.05)) return;
   if(g.kind==='rail' && B.inLine(u,t.x,t.z)[1]) {h.reason='友军挡住射线';return;}
+  u.trigger=0;
   B.shoot(u,g,t);
 }

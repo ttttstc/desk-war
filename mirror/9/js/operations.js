@@ -132,6 +132,7 @@ function decide(B,reason) {
   o.points=[points(0),points(1)];o.reason=reason;
   return o.points[0]===o.points[1]?-1:o.points[0]>o.points[1]?0:1;
 }
+const SPOT=9;
 function sample(B,dt){
   const o=B.ops;
   // Crews, not single soldiers: a squad is down when its last man is.
@@ -141,6 +142,15 @@ function sample(B,dt){
   for(const t of B.veh)if(t.alive){
     t.screened=screened(B,t) && !B.units.some(u=>u.alive && u.team!==t.team && dist(u,t)<(t.air?6:u.T.scout?6.5:3));
     if(t.screened)t.tracked=t.linked=false;
+  }
+  // A scout with a clear view points out the nearest vehicle to everybody else.
+  if(o.land)for(const u of B.veh)if(u.alive && u.T.scout){
+    let best=null,range=SPOT;
+    for(const t of B.veh)if(t.alive && !t.air && t.team!==u.team){
+      const d=dist(u,t);
+      if(d<range && B.sees(u,t)){best=t;range=d;}
+    }
+    if(best)best.spotted=B.t+1;
   }
   for(const z of o.zones){
     const n=[0,0];

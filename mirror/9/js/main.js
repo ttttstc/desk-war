@@ -343,7 +343,7 @@ const pilot=cockpit({
   enabled:()=>state==='fight' && !!ar?.virtual && !duo() && !demoMode,
   ready:()=>!paused && game?.deploy<=0 && !game?.hold,
   onEnter:()=>{ aim(null); toast(null,'hint'); },
-  onExit:()=>{ if(state==='fight' && !game.battle?.over && surface?.domain!=='air') frameArmies(); }
+  onExit:text=>{ if(text){toast(text,'order',2600);return;} if(state==='fight' && !game.battle?.over && surface?.domain!=='air') frameArmies(); }
 });
 // Air defaults to orbit, ground and sea to box select. Alt/right drag always orbits.
 // Keep the signed vector as well as the span so a twist can cross ±π.

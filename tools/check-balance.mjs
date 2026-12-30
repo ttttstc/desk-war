@@ -44,13 +44,18 @@ function play(field,league,A,B){
   const [a,b]=[forces(A),forces(B)];
   const options=Object.fromEntries(Object.keys(a).map(k=>[k,[a[k],b[k]]]));
   const g=new SquadBattle(field,{...options,operations:true,seed:131,human:2,viewer:[0,9]});
+  const jammed=new Map();
   for(let i=0;i<(LIMITS.land+1)*60&&!g.over;i++){
     g.step(1/60);
     if(i%30)continue;
     for(const u of g.units){
       if(!u.alive)continue;
       assert([u.hp,u.x,u.y,u.z].every(Number.isFinite),league+' '+u.type+' invalid state');
-      if(!u.air&&!u.man)assert(field.open(u.x,u.z,.001),league+' '+u.type+' inside cover');
+      if(u.air||u.man)continue;
+      // A fresh wreck can fall across a hull. It has to back out within a second.
+      const inside=!field.open(u.x,u.z,.001);
+      jammed.set(u.id,inside?(jammed.get(u.id)||0)+1:0);
+      assert(jammed.get(u.id)<3 && !field.wall[field.idx(u.x,u.z)],league+' '+u.type+' inside cover');
     }
   }
   assert(g.over,league+' no result within operation time limit: '+g.units.filter(u=>u.alive).map(u=>u.type));

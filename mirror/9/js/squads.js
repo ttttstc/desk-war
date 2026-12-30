@@ -245,7 +245,7 @@ export class SquadBattle extends Battle {
   man(u, dt) {
     if (u.snipe) this.veil(u, dt); else u.hid = false; const q = u.q, f = this.f, r = this.rand; u.cool -= dt; u.load -= dt; u.act -= dt; u.flinch = Math.max(0, u.flinch - dt * 4); let gx = u.x, gz = u.z, go = false, fast = 1, mode = 'ready', high = STAND;
     if (u.th) { this.throwing(u, dt); return; }
-    if (u.flat > 0) { u.flat -= dt; u.mode = 'flat'; this.walk(u, 0, 0, dt); u.high += (FLAT - u.high) * Math.min(1, dt * 8); return; }
+    if (u.flat > 0) { u.flat -= u.hand ? dt * 1.7 : dt; if (u.hand) u.hand.reason = '被气浪掀倒'; u.mode = 'flat'; this.walk(u, 0, 0, dt); u.high += (FLAT - u.high) * Math.min(1, dt * 8); return; }
     if (u.hand) return this.directMan(u,dt);
     if ((u.look -= dt) <= 0) { u.look = .3 + r() * .25; this.scan(u); } const e = u.foe && u.foe.alive ? u.foe : null, sees = e && this.t - u.saw < .8, over = this.over;
     u.gload -= dt; const low = this.t < u.low, warn = this.danger.length ? this.away(u) : null;
@@ -292,27 +292,44 @@ export class SquadBattle extends Battle {
   /** moves him: speeds up and turns like a body, keeps off his mates, walks along walls and round vehicles */
   directMan(u,dt) {
     const h=u.hand, a=h.yaw, c=SM.cos(a), s=SM.sin(a);
-    const aim=h.alt && (u.mort || u.tube || u.sam || u.snipe);
-    const speed=MAN.speed*(aim?.23:h.fire?.6:1)/Math.max(1,SM.hypot(h.gas,h.turn));
+    // A tap is enough: the man brings the weapon up, fires once and lowers it.
+    // Holding the button goes on firing.
+    if(h.fire) u.trigger=this.t+1.1+Math.max(0,Math.min(1.6,u.cool));
+    if(h.alt) u.special=this.t+(u.mort||u.snipe?3.2:2);
+    const fire=this.t<u.trigger, alt=!fire && this.t<u.special || h.alt;
+    const aim=alt && (u.mort || u.tube || u.sam || u.snipe);
+    const speed=MAN.speed*(aim?.23:fire?.6:1)/Math.max(1,SM.hypot(h.gas,h.turn));
     this.walk(u,speed*(h.gas*c-h.turn*s),speed*(h.gas*s+h.turn*c),dt);
     u.a=u.face=a; u.hid=false; u.gload-=dt;
     u.high+=((aim?KNEEL:STAND)-u.high)*Math.min(1,dt*10);
-    u.mode=h.fire?'ready':u.v>.13?'run':'ready';
+    u.mode=fire?'ready':u.v>.13?'run':'ready';
     const t=targetInSight(this,u), d=t?SM.hypot(t.x-u.x,t.z-u.z):Infinity;
     u.foe=null;
-    if(!h.alt) {
+    if(!alt) {
       u.set=u.ready_=u.sure=0;
-      if(h.fire) this.fire(u,d<=MAN.range?t:null,dt);
+      if(fire) {
+        const cool=u.cool;
+        this.fire(u,d<=MAN.range?t:null,dt);
+        if(u.cool>cool) { if(!h.fire) u.trigger=0; }
+        else if(u.cool<=0) h.reason='举枪瞄准';
+      }
       else u.aimT=0;
       return;
     }
+    const {load,mload,drone}=u;
+    this.heavy(u,t,d,aim,dt);
+    if(!h.alt && (u.th || u.drone!==drone || u.load>load || u.mload>mload)) u.special=0;
+  }
+  heavy(u,t,d,aim,dt) {
+    const h=u.hand;
     if (u.pilot) {
       if (!u.drone || u.flying?.alive) {h.reason=u.drone?'无人机在空中':'已用尽';return;}
       this.steer(u,dt);
       if (u.flying && t && !t.air) u.flying.order={kind:'attack',target:t,t:this.t};
       return;
     }
-    if (!t) { h.reason='瞄准目标'; return; }
+    if (!t) { h.reason='对准目标'; return; }
+    if (aim && u.load<=0) h.reason=u.snipe?'屏息瞄准':u.mort?'架设迫击炮':'举筒瞄准';
     if (u.sam && t.air && d<=MAN.sam.max) this.loose(u,t,dt);
     else if (u.tube && !t.air && d>MAN.rocket.min && d<MAN.rocket.max) this.launch(u,t,dt);
     else if (u.mort && !t.air && d>=MAN.mortar.min && d<=MAN.mortar.max) {u.mt=t; this.mortar(u,dt);}
@@ -380,7 +397,7 @@ export class SquadBattle extends Battle {
 
   // ---- getting hurt ----
   hurtMan(u, dmg, by, dx, dz, kind) {
-    if (!u.alive) return; const down = u.high < STAND * .45; if (kind === 'fire') dmg *= .55; else if (down && kind !== 'crush' && kind !== 'orbital') dmg *= .42; u.hp -= kind === 'round' ? dmg * .52 : dmg; this.hurtT = this.t; u.flinch = 1; if (kind === 'round') this.emit('mhit', { u, dx, dz }); if (u.hp > 0) { if (kind === 'round' && this.rand() < .6) u.low = Math.max(u.low, this.t + 2 + this.rand() * 3); if (kind === 'round' && this.rand() < .25 && u.up) { u.up = false; u.act = .6 + this.rand() * .8; } return; }
+    if (!u.alive) return; if (by?.hand) by.hand.hitAt = this.t; const down = u.high < STAND * .45; if (kind === 'fire') dmg *= .55; else if (down && kind !== 'crush' && kind !== 'orbital') dmg *= .42; u.hp -= kind === 'round' ? dmg * .52 : dmg; this.hurtT = this.t; u.flinch = 1; if (kind === 'round') this.emit('mhit', { u, dx, dz }); if (u.hp > 0) { if (kind === 'round' && this.rand() < .6) u.low = Math.max(u.low, this.t + 2 + this.rand() * 3); if (kind === 'round' && this.rand() < .25 && u.up) { u.up = false; u.act = .6 + this.rand() * .8; } return; }
     u.alive = false; u.hp = 0; u.mode = 'dead'; this.credit(by, u); const l = SM.hypot(dx, dz) || 1; this.emit('mkill', { u, dx: dx / l, dz: dz / l, kind, dmg }); if (kind !== 'crush') for (const m of u.q.men) if (m.alive && m !== u && this.rand() < .4) m.low = Math.max(m.low, this.t + 1.5 + this.rand() * 3);
     if (u.tube && kind !== 'orbital') { let b = null, bd = 3; for (const m of u.q.men) if (m.alive && !m.tube && !m.task) { const d = SM.hypot(m.x - u.x, m.z - u.z); if (d < bd) { bd = d; b = m; } } if (b && this.veh.some(v => v.alive && v.team !== u.team)) b.task = { x: u.x, z: u.z, t: this.t + 5, body: u }; }
   }

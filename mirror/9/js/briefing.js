@@ -36,7 +36,7 @@ export function briefing(map,allowed) {
     $('#campaign p').textContent=m.brief;
     $('#campaign ol').replaceChildren(...m.phases.map(p=>{
       const el=document.createElement('li');
-      el.textContent=p.text+sector(p)+(p.seconds?' · '+p.seconds+' 秒':p.kind==='repel'?' · '+p.count+' 个目标':'');
+      el.textContent=p.text+sector(p)+(p.seconds?' · '+p.seconds+' 秒':p.kind==='repel'?' · '+p.count+' 支敌军':'');
       return el;
     }));
     const s=progress(m).stage;
@@ -76,7 +76,8 @@ export function operationHud(G) {
     key.onclick=()=>{tray.lastElementChild.textContent='诱饵 · 干扰来弹';tray.hidden=!tray.hidden;key.setAttribute('aria-expanded',!tray.hidden);};
     for(const b of tray.children)b.onclick=()=>{
       if(G.command(['tactic',b.dataset.skill]))key.onclick();
-      else b.textContent='附近没有锁定的来弹';
+      else if(b.dataset.skill==='decoy')b.textContent='附近没有锁定的来弹';
+      else tray.hidden=true;
     };
     previous=B;stage=-1;last=-1;bar.hidden=!o;
     document.body.toggleAttribute('data-operation',!!o);
@@ -92,8 +93,9 @@ export function operationHud(G) {
   stage=o.stage;
   const values=[clock(Math.max(0,Math.ceil(o.limit-B.t))),
     p?(stage+1)+'/'+m.phases.length+'  '+p.text+sector(p):o.zones.map((z,i)=>'ABC'[i]+(z.owner<0?'·':z.owner===G.me?'我':'敌')).join('  '),
-    p?(p.seconds||p.count?Math.floor(o.objectiveTime)+' / '+(p.seconds||p.count)+(p.seconds?' 秒':''):p.kind==='escort'?(o.waiting?'等待掩护':'护送'):'追击'):
-      B.t-o.arrived<2?'增援抵达':reinforcement];
+    p?(B.t-o.arrived<3?o.arrivedFor===G.me?'我方增援抵达':o.arrivedFor<0?'双方增援抵达':'敌方增援出现':p.seconds||p.count?Math.floor(o.objectiveTime)+' / '+(p.seconds||p.count)+(p.seconds?' 秒':''):p.kind==='escort'?(o.waiting?'等待掩护':'护送'):'追击'):
+      B.t-o.arrived<3?o.arrivedFor===G.me?'我方增援抵达':o.arrivedFor<0?'双方增援抵达':'敌方增援出现':reinforcement];
+  bar.classList.toggle('news',B.t-o.arrived<3);
   values.forEach((v,i)=>{const e=bar.children[i];if(e.textContent!==v)e.textContent=v;});
 }
 export function finishChapter(B,win) {
@@ -109,8 +111,13 @@ export function finishChapter(B,win) {
   $('#next').onclick=()=>enter(next);
   $('#again').textContent='重打本关';$('#again').onclick=()=>enter(m);
   $('#again').classList.toggle('main',!win || !next);
-  $('#changeMap').textContent='重整本阶段（一星）';
-  $('#changeMap').hidden=win || !o.stage;
-  $('#changeMap').onclick=()=>enter(m,true);
+  let regroup=$('#regroup');
+  if(!regroup){
+    regroup=document.createElement('button');regroup.id='regroup';regroup.className='btn';
+    $('#again').after(regroup);
+  }
+  regroup.textContent='重整本阶段（一星）';
+  regroup.hidden=win || !o.stage;
+  regroup.onclick=()=>enter(m,true);
   $('#home').textContent='任务列表';
 }

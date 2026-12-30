@@ -180,7 +180,7 @@ export const EQUIPMENT = {
   },
   fennek: {
     mount:[0.04906,0.00677,0.31857,0.12848], short:'非洲狐', country:'de', label:'非洲狐 Fennek 侦察车', base:'centauro', cost:5,
-    help:'低矮四轮侦察车，机动快，能先行占点，近距离识破敌军静默。薄装甲怕直射炮。',
+    help:'低矮四轮侦察车，机动快。看得见时标定 9 格内最近的敌车，全队对它伤害 +18%，还能识破静默。薄装甲怕直射炮。',
     stats:{scout:1,size:.83,hp:57,speed:2.54,turn:2.44,wide:.42,arm:[.94,1.12,1.32],range:[.9,5.9],gun:{kind:'round',n:8,gap:.081,v:22,dmg:2.13,reload:2.12,splash:0}}
   },
   type19: {

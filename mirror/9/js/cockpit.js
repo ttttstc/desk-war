@@ -1,7 +1,8 @@
 // Local view and controls. No battle decisions are made from a render timer.
 import { Vector3, Matrix4 } from 'three';
 import { controllable, take, release } from './control.js';
-import { visible, radarRange, acquireTime } from './airspace.js';
+import { visible, radarRange, acquireTime, lastSeen } from './airspace.js';
+import { MAN } from './squads.js';
 import { flightHud, rangeText } from './flight-hud.js';
 import { called } from './muster.js';
 import { EQUIPMENT, NATIONS } from './arsenal.js';
@@ -26,7 +27,8 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   const hp=$('#pilotHP'), life=$('.hpTrack i'), motion=$('#pilotMotion'), status=$('#pilotStatus');
   const marker=$('#contact'), targetName=marker.firstElementChild;
   const hud=$('#flightHud'), power=$('#flightPower'), boost=$('#afterburner'), brake=$('#airBrake');
-  const tracker=$('#cycleTrack');
+  const tracker=$('#cycleTrack'), lift=$('#liftPower'), scope=$('#scope'), visor=$('#visor');
+  const ways=[...$('#waypoints').children];
   let drawFlight,warningAt=0, padTrack=false;
   // Inline pictograms use the same strokes as the flight display.
   const icons={
@@ -45,6 +47,8 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   const ctx=$('#radar').getContext('2d'), keys=new Set(), presses=new Map();
   const world=new Matrix4(), eye=new Vector3(), aim=new Vector3(), v=new Vector3();
   let active=null, B=null, unit=null, weapons, joy=null, look=null, zoom=false, radarAt=0;
+  let kills=0, hitAt=-9, hint='', hintUntil=0, lastPad=0, levelUntil=0;
+  const aimers=new Map();
   let sx=0,sy=0, moveX=0,moveY=0, dragX=0, dragY=0, lastHP=1;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const occupants=()=>game().battle.units.filter(u=>controllable(u,game().me));
@@ -55,10 +59,12 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   const clearLaunch=()=>{pending=null;secondary.classList.remove('arming');};
   const keyboard=matchMedia('(pointer:fine)');
   const held=k=>[...presses.values()].includes(k);
-  function clear() {
-    clearLaunch(); keys.clear(); presses.clear(); taps.clear(); joy=look=null; sx=sy=moveX=moveY=dragX=dragY=0;
+  /** keep: the thumbs stay where they are while the seat changes */
+  function clear(event,keep=false) {
+    clearLaunch(); presses.clear(); taps.clear(); aimers.clear(); moveX=moveY=0;
+    if(!keep){keys.clear(); joy=look=null; sx=sy=dragX=dragY=0;}
     padTrack=false;
-    stick.firstElementChild.style.transform='';
+    if(!keep) stick.firstElementChild.style.transform='';
     if (unit?.hand) Object.assign(unit.hand,{gas:0,turn:0,climb:0,steer:0,yawTrim:0,level:false,cycle:false,fire:false,alt:false,flare:false,boost:false});
   }
   function leave(restore=true) {
@@ -69,17 +75,46 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     document.body.removeAttribute('data-driving');
     shell.hidden=true;
     shell.classList.remove('fighter','boosting');
-    hud.hidden=power.hidden=tracker.hidden=true;
+    hud.hidden=power.hidden=tracker.hidden=lift.hidden=scope.hidden=true;
     if(restore) onExit();
   }
-  function begin(next=false) {
+  // One seat for each vehicle and for each squad. Inside a squad the next man
+  // takes over when somebody falls, so there is no need to step through it.
+  const crew=u=>u.man && !u.q.solo ? u.q : u;
+  function seats() {
+    const seen=new Set();
+    return occupants().filter(u=>{const k=crew(u);if(seen.has(k))return false;seen.add(k);return true;});
+  }
+  /** what to offer when nothing is picked: a fighting unit near the enemy, no radar, gun line or jammer */
+  function pickSeat(list) {
+    const foes=game().battle.units.filter(e=>e.alive && e.team!==game().me);
+    const worth=u=>{
+      const far=foes.reduce((d,e)=>Math.min(d,Math.hypot(e.x-u.x,e.z-u.z)),60);
+      return (u.T.cost||4)*(u.T.awacs||u.T.jam||u.T.rod||u.T.ram?.2:u.man?.6:1)-far*.18;
+    };
+    return list.reduce((a,b)=>worth(b)>worth(a)?b:a,list[0]);
+  }
+  function nearest(u) {
+    const list=occupants(), rank=q=>(crew(q)===crew(u)?0:q.type===u.type?14:q.man===u.man?24:34)+
+      Math.min(40,Math.hypot(q.x-u.x,q.z-u.z)*(u.air?.12:1))+(q.T.awacs||q.T.jam||q.T.carrier||q.T.rod||q.T.gun?.kind==='rocket'?30:0);
+    return list.reduce((a,b)=>!a||rank(b)<rank(a)?b:a,null);
+  }
+  function handover() {
+    const was=unit, u=nearest(was);
+    if(!u) {leave();onExit('座驾被毁，已无可接管的单位');return;}
+    begin(false,u);
+    if(!active)return;
+    hint=(was.man?'已阵亡':name(was)+' 被击毁')+' · 接替 '+name(u);hintUntil=B.t+2.6;
+    shell.classList.remove('handover');void shell.offsetWidth;shell.classList.add('handover');
+  }
+  function begin(next=false,to=null) {
     if (!enabled() || !ready())return;
-    const G=game(), list=occupants(), i=list.indexOf(unit);
-    const u=next?list[(i+1)%list.length] : list.find(q=>G.sel.has(q.id)) || list[0];
+    const G=game(), list=seats(), i=unit?list.findIndex(q=>crew(q)===crew(unit)):-1;
+    const u=to || (next?list[(i+1)%list.length] : occupants().find(q=>G.sel.has(q.id)) || pickSeat(list));
     if (!u) return;
-    clear();
+    clear(null,!!active);
     if(!take(G.battle,u,G.me)) return;
-    B=G.battle; unit=u; active=view(); zoom=false; radarAt=0; lastHP=u.hp;
+    B=G.battle; unit=u; active=view(); zoom=false; radarAt=0; lastHP=u.hp; kills=u.kills; hitAt=-9; hint=''; scope.classList.remove('pressed');
     G.sel.clear(); G.sel.add(u.id); onEnter();
     active.firstPerson=perspective;
     world.identity();
@@ -90,6 +125,8 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     shell.classList.toggle('fighter',!!u.T.fighter);
     shell.classList.remove('boosting');
     hud.hidden=power.hidden=tracker.hidden=!u.T.fighter;
+    lift.hidden=!u.air || !!u.T.plane;
+    scope.hidden=!!u.T.plane || u.man && !u.snipe;
     for (const b of [primary,secondary,flare]) {
       b.removeAttribute('aria-label'); b.removeAttribute('title');
     }
@@ -128,9 +165,10 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   }
   function input() {
     if(!active) return;
-    if(!enabled() || active!==view() || game().battle!==B || !unit?.alive || B.over || !unit.hand) {
+    if(!enabled() || active!==view() || game().battle!==B || !unit || B.over || unit.alive && !unit.hand) {
       leave(); return;
     }
+    if(!unit.alive) {handover();return;}
     if(!ready()) {clear();return;}
     const h=unit.hand, plane=unit.T.plane;
     const scale=(zoom?.81:1.45)/Math.max(280,innerHeight);
@@ -148,7 +186,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     h.gas=braking?-1:cap(sy+pressed('KeyW')-pressed('KeyS'),-1,1);
     h.boost=!!unit.T.fighter && !braking && (shift||held('boost'));
     h.turn=cap(sx+pressed('KeyD')-pressed('KeyA')+pressed('ArrowRight')-pressed('ArrowLeft'),-1,1);
-    h.climb=pressed('ArrowUp')-pressed('ArrowDown');
+    h.climb=pressed('ArrowUp')-pressed('ArrowDown')+Number(held('up'))-Number(held('down'));
     h.fire=taps.has('fire')||held('fire')||keys.has('Space');
     h.alt=taps.has('alt')||held('alt')||keys.has('KeyQ');
     h.flare=taps.has('flare')||held('flare')||keys.has('KeyF');
@@ -169,14 +207,58 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       h.turn=cap(fine(sx)+pressed('KeyD')-pressed('KeyA')+axis(0),-1,1);
       h.climb=cap(h.climb+fine(sy)+axis(1),-1,1);
       h.yawTrim=pressed('ArrowRight')-pressed('ArrowLeft')+Number(down(5))-Number(down(4));
-      h.level=keys.has('KeyR')||down(11);
+      h.level=keys.has('KeyR')||down(11)||performance.now()<levelUntil;
       h.boost=(h.boost||down(7)) && h.gas>=0;
       h.fire||=down(1);h.alt||=down(0);h.flare||=down(10);
       if(taps.has('track')||down(3)&&!padTrack)h.cycle=true;
       padTrack=down(3);
     }
     taps.clear();
-    zoom=(unit.T.fighter ? keys.has('KeyZ') : shift)||held('zoom');
+    zoom=(unit.T.fighter ? keys.has('KeyZ') : shift)||!scope.hidden && scope.classList.contains('pressed');
+  }
+  /** what this fight is about, as places in the picture */
+  function goals() {
+    const o=B.ops;
+    if(!o)return [];
+    if(o.mission) {
+      const L=[], p=o.mission.phases[o.stage], m=o.mark;
+      if(o.goal)L.push({x:o.goal.x,z:o.goal.z,label:'ABC'[o.zones.indexOf(o.goal)]+' 区',color:'#ffe376',r:o.goal.r});
+      if(m?.alive && m!==unit) {
+        if(m.team===unit.team)L.push({x:m.x,z:m.z,label:p.kind==='escort'?'护送':'保护',color:'#8fd8ff',y:m.y});
+        else {
+          // A contact that is off the plot is marked where it was last seen.
+          const s=visible(m,unit.team)&&!m.hid?m:lastSeen(B,m);
+          if(s)L.push({x:s.x,z:s.z,label:s===m?'目标':'最后发现',color:'#ff9a75',y:m.T.alt0||0});
+        }
+      }
+      return L;
+    }
+    const open=o.zones.map((z,i)=>({x:z.x,z:z.z,label:'ABC'[i],color:z.owner<0?'#f6f0d3':z.owner===unit.team?'#75d6ff':'#ff8f72',r:z.r,own:z.owner===unit.team}));
+    return open.filter(z=>!z.own).sort((a,b)=>Math.hypot(a.x-unit.x,a.z-unit.z)-Math.hypot(b.x-unit.x,b.z-unit.z)).slice(0,1);
+  }
+  function waypoints(u) {
+    const L=goals(), W=innerWidth, H=innerHeight, cam=game().cam;
+    ways.forEach((e,i)=>{
+      const w=L[i];
+      e.hidden=!w;
+      if(!w)return;
+      const d=Math.hypot(w.x-u.x,w.z-u.z);
+      v.set(w.x,w.y??(u.T.plane?u.T.alt0:Math.max(0,B.f.ground(w.x,w.z))+.55),w.z).project(cam);
+      const behind=v.z>1;
+      let x=v.x*(behind?-1:1), y=v.y*(behind?-1:1);
+      const out=behind || Math.abs(x)>.86 || Math.abs(y)>.62;
+      if(out) {
+        // Off the picture: an arrow on the rim that says which way to turn.
+        if(behind) y=Math.min(y,-.2);
+        const k=Math.max(Math.abs(x)/.80,Math.abs(y)/.52)||1;x/=k;y/=k;
+      }
+      e.style.transform='translate('+((.5+.5*x)*W).toFixed(1)+'px,'+((.5-.5*y)*H).toFixed(1)+'px)';
+      e.style.color=w.color;
+      e.classList.toggle('out',out);
+      e.style.opacity=!out && Math.abs(x)*W<90 && Math.abs(y)*H<60 ? .45 : 1;
+      e.firstElementChild.style.transform=out?'rotate('+Math.atan2(x*W,y*H).toFixed(2)+'rad)':'';
+      put(e.lastElementChild,w.label+(w.r && d<w.r?' · 已进入':'  '+(u.T.fighter?rangeText(d):d.toFixed(0))));
+    });
   }
   function radar(u,yaw) {
     if(B.t<radarAt) return;
@@ -186,6 +268,16 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     for (const r of [41,83]) {ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();}
     ctx.fillStyle='#fed66322';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,83,-2.39,-.75);ctx.fill();
     const s=Math.sin(yaw),c=Math.cos(yaw),scale=u.T.radar ? 79/radarRange(u,B.t) : u.air?3.65:u.T.ship?2.32:6;
+    // Where the hull points, against the direction of the sight.
+    if(!u.man && !u.air) {
+      ctx.save();ctx.rotate(u.a-yaw);ctx.strokeStyle='#fff4c8a8';ctx.lineWidth=2;
+      ctx.strokeRect(-7,-12,14,24);ctx.beginPath();ctx.moveTo(-7,-12);ctx.lineTo(0,-19);ctx.lineTo(7,-12);ctx.stroke();ctx.restore();
+    }
+    for(const w of goals()) {
+      const x=w.x-u.x,z=w.z-u.z,k=Math.min(scale,76/(Math.hypot(x,z)||1));
+      ctx.save();ctx.translate((c*z-s*x)*k,-(c*x+s*z)*k);ctx.rotate(Math.PI/4);
+      ctx.strokeStyle=w.color;ctx.lineWidth=3;ctx.strokeRect(-6,-6,12,12);ctx.restore();
+    }
     for (const shot of B.shots) {
       if (shot.team===u.team || shot.tgt!==u) continue;
       const x=shot.x-u.x,z=shot.z-u.z,k=Math.min(scale,79/(Math.hypot(x,z)||1));
@@ -200,6 +292,12 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     }
     ctx.fillStyle='#fff4c8';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(6,8);ctx.lineTo(0,5);ctx.lineTo(-6,8);ctx.fill();ctx.restore();
   }
+  /** how far the weapon in hand carries against this target */
+  function reach(u,t) {
+    const T=u.T;
+    if(u.man)return (u.hand.alt?u.snipe?MAN.snipe.max:u.mort?MAN.mortar.max:u.sam?MAN.sam.max:u.tube?MAN.rocket.max:MAN.range:MAN.range).toFixed(1);
+    return ((t.air && T.up) || (T.ship && u.hand.alt ? T.lock : T.range[1])).toFixed(1);
+  }
   function label(button,caption,cd,ammo) {
     if(unit.T.fighter) {
       const cooling=cd>.05;
@@ -211,13 +309,18 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       button.classList.toggle('waiting',cooling||ammo===0);
       return;
     }
-    const extra=ammo==null?'':' ×'+Math.max(0,ammo);
-    put(button,caption+extra+(cd>.05?' '+cd.toFixed(1)+'秒':''));
-    button.classList.toggle('waiting',cd>.05||ammo===0);
+    // The bar fills while it reloads. No running number: a caption that changes
+    // its width moves the buttons beside it under the thumb.
+    put(button,caption+(ammo==null?'':' ×'+Math.max(0,ammo)));
+    const waiting=cd>.05;
+    if(!waiting) button.span=0; else if(!(button.span>=cd)) button.span=cd;
+    button.style.setProperty('--load',waiting?(1-cd/button.span).toFixed(3):'1');
+    button.classList.toggle('waiting',waiting||ammo===0);
   }
   function sync() {
     if(!active) {entry.hidden=!enabled() || !ready() || !game()?.battle?.units.some(u=>controllable(u,game().me));return;}
-    if(!unit?.hand || !unit.alive || B.over) {leave();return;}
+    if(B.over || unit?.alive && !unit.hand) {leave();return;}
+    if(!unit.alive) {handover();if(!active)return;}
     const u=unit,h=u.hand,t=h.lock,T=u.T;
     let contact=t;
     if(h.alt || h.fire || h.flare) {
@@ -240,6 +343,12 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     life.style.transform='scaleX('+cap(u.hp/u.max,0,1)+')';
     if(u.hp<lastHP) {shell.classList.remove('hurt'); void shell.offsetWidth;shell.classList.add('hurt');}
     lastHP=u.hp;
+    // Confirmation of one's own hits, and a stronger one for a kill.
+    if(u.kills>kills || h.hitAt>hitAt) {
+      const kind=u.kills>kills?'killed':'struck';
+      visor.classList.remove('struck','killed');void visor.offsetWidth;visor.classList.add(kind);
+      kills=u.kills;hitAt=h.hitAt??hitAt;
+    }
     const speed=Math.abs(u.v||0);
     const heading=((Math.round(u.a*180/Math.PI)+90)%360+360)%360;
     put(motion,(u.air?'高度 '+u.y.toFixed(1)+'　':u.man?'':'航向 '+heading+'°　')+
@@ -259,6 +368,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     }
     if (T.awacs) message=(u.scanUntil>B.t?'增强扫描':'共享航迹')+' · '+B.veh.filter(v=>v.team!==u.team && v.alive && v.linked).length;
     if (!message && h.noticeUntil>B.t) message=h.notice;
+    if (hintUntil>B.t) message=hint;
     if (u.inward) message='接近边界 · 自动转向';
     if (inbound) {
       message=threat.kind==='torpedo'?'鱼雷来袭':'导弹来袭';
@@ -281,9 +391,10 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       marker.hidden=v.z>1 || v.z< -1 || Math.abs(v.x)>1 || Math.abs(v.y)>1;
       marker.style.left=(50+50*v.x)+'%'; marker.style.top=(50-50*v.y)+'%';
       marker.classList.toggle('flip',!!T.fighter && (v.x>.58 || v.x<0 && v.x>-.48));
-      put(targetName,T.fighter?rangeText(Math.hypot(t.x-u.x,t.y-u.y,t.z-u.z))+'\n'+name(t):Math.ceil(100*t.hp/t.max)+'%');
+      put(targetName,T.fighter?rangeText(Math.hypot(t.x-u.x,t.y-u.y,t.z-u.z))+'\n'+name(t):(t.spotted>B.t?'已标定 · ':'')+name(t)+' '+Math.ceil(100*t.hp/t.max)+'%\n'+Math.hypot(t.x-u.x,t.z-u.z).toFixed(1)+' / '+reach(u,t));
     }
     radar(u,T.plane?u.a:h.yaw);
+    waypoints(u);
     label(primary,flight||weapons[0],flight?0:u.cool);
     if(weapons[1]){
       const ammo=u.pilot?u.drone:weapons[1]==='手榴弹'?u.gren:T.racks?u.racks:null;
@@ -308,8 +419,17 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     const b=e.target.closest('[data-trigger]'), id=e.pointerId;
     if(!active || !ready())return;
     if(e.pointerType==='mouse' && e.button===1)return;
-    if(b) presses.set(id,b.dataset.trigger);
-    else if(e.target.closest('#stick')) {joy=id;pad(e);}
+    if(b===scope) {scope.classList.toggle('pressed');e.preventDefault();return;}
+    if(b) {
+      presses.set(id,b.dataset.trigger);
+      // The thumb on the trigger also aims: slide it to turn the view.
+      if(e.pointerType!=='mouse' && b.parentElement.id==='pilotWeapons' && !unit.T.plane)aimers.set(id,[e.clientX,e.clientY,false]);
+    }
+    else if(e.target.closest('#stick')) {
+      // A double tap on the stick levels an aircraft.
+      if(e.timeStamp-lastPad<320)levelUntil=performance.now()+420;
+      lastPad=e.timeStamp;joy=id;pad(e);
+    }
     else if(e.target===sight || e.target.id==='flightHud') {
       look=id;dragX=e.clientX;dragY=e.clientY;
       if(e.pointerType==='mouse') {
@@ -327,6 +447,13 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       return;
     }
     if(e.pointerId===joy) {pad(e);return;}
+    const hold=aimers.get(e.pointerId);
+    if(hold) {
+      const dx=e.clientX-hold[0],dy=e.clientY-hold[1];
+      if(!hold[2] && Math.hypot(dx,dy)<9)return;
+      if(hold[2]) {moveX+=dx;moveY+=dy;}
+      hold[0]=e.clientX;hold[1]=e.clientY;hold[2]=true;return;
+    }
     if(document.pointerLockElement===sight) {moveX+=e.movementX;moveY+=e.movementY;}
     else if(e.pointerId===look) {
       moveX+=e.clientX-dragX;moveY+=e.clientY-dragY;dragX=e.clientX;dragY=e.clientY;
@@ -334,7 +461,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   });
   function up(e) {
     if(!active)return;
-    const id=e.pointerId; presses.delete(id);
+    const id=e.pointerId; presses.delete(id); aimers.delete(id);
     if(id===joy) {joy=null;sx=sy=0;stick.firstElementChild.style.transform='';}
     if(id===look) look=null;
   }

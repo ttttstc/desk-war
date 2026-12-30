@@ -2,7 +2,7 @@
 // hit targets, including when a pinch or a turn changes the viewing angle.
 
 
-import {radarRange, lockRange} from './airspace.js';
+import {radarRange, lockRange, visible, lastSeen} from './airspace.js';
 
 export function overviewHud({current,full,active}) {
   const layer=document.getElementById('tactics'), button=document.getElementById('overview');
@@ -84,8 +84,9 @@ export function overviewHud({current,full,active}) {
         if(z.progress){c.fillStyle=(z.progress>0)===(G.me===0)?'#75d6ff':'#ff8f72';c.fillRect(p[0]-10,p[1]+10,20*Math.abs(z.progress),2);}
       });
       if(op.mark?.alive){
-        const p=G.screen(op.mark,W,H);
-        if(p)label([p[0],p[1]-26],op.mark.team?'拦截':'保护','#ffe376');
+        const m=op.mark, live=m.team===G.me || visible(m,G.me);
+        const at=live?m:lastSeen(G.battle,m), p=at && G.screen({...m,x:at.x,z:at.z},W,H);
+        if(p)label([p[0],p[1]-26],m.team!==G.me?live?'拦截':'最后发现':'保护','#ffe376');
       }
       c.restore();
     }
@@ -136,6 +137,11 @@ export function overviewHud({current,full,active}) {
       }
       const size=G.tank*H/(ar.orb.d*.81);
       const color=target?'#d8ff3a':selected?'#ffffff':u.team===G.me?'#4cc3ff':'#ff6048';
+      if(u.spotted>G.battle.t && u.team!==G.me){
+        c.save();c.strokeStyle='#ffd25a';c.lineWidth=2;c.beginPath();
+        for(const s of [-1,1]){c.moveTo(x+s*8,y-19);c.lineTo(x,y-11);}
+        c.stroke();c.restore();
+      }
       if(wide || selected || target || u.T.radar || op?.mark===u){
         const r=Math.min(33,Math.max(small?6:9,size*(u.man?.38:.55)));
         c.lineWidth=selected||target?2.3:1.45;c.strokeStyle=color;

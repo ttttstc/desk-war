@@ -171,7 +171,7 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
     if (!getGame().sel.size) return;
     if (k !== 'hold' && k !== 'free') return arm(k === action ? '' : k);
     if (!getGame().command([k === 'hold' ? 'h' : 'f', ids(chosen())])) return;
-    arm(''); message(k === 'hold' ? '原地坚守，只还击' : '自行选择目标作战');
+    arm(''); message(k === 'hold' ? airMap ? '守住这片空域，来敌进入射程就打' : '原地坚守，只还击' : '自行选择目标作战');
   }
   for (const b of bar.querySelectorAll('[data-order]')) b.onclick = () => order(b.dataset.order);
   const KEYS = { m:'move', g:'advance', f:'focus', h:'hold', r:'free' };

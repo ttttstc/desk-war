@@ -6,6 +6,7 @@ import {together,TYPES} from '../mirror/9/js/battle.js';
 import {EQUIPMENT} from '../mirror/9/js/arsenal.js';
 import {LiveCover} from '../mirror/9/js/live-cover.js';
 import {poseOf} from '../mirror/9/js/lock.js';
+import {battlefields} from './battlefields.mjs';
 
 // A fixed camera looking straight down, with the same image format as lock.js.
 function blank(){
@@ -301,3 +302,24 @@ assert(host.units.every(u=>[u.x,u.z,u.y,u.hp].every(Number.isFinite)));
 const snapshot=game=>game.units.map(u=>[u.type,u.id,u.x,u.z,u.hp,u.alive]);
 assert.deepEqual(snapshot(host),snapshot(peer));
 console.log(keys.length+' 款专属装备双方同场，含实物增减的 1800 步双端模拟状态一致');
+// Touch controls: one tap is one shot, also in the last second of loading.
+{
+  const { take } = await import('../mirror/9/js/control.js');
+  const [{ s, scale }] = battlefields(['parcels']);
+  for (const type of ['heavy', 'soldier']) {
+    const B = new SquadBattle(new Field(s, scale), { seed: 3, army: [type === 'heavy' ? ['heavy'] : [], ['heavy']], men: [type === 'heavy' ? 0 : 5, 0], human: 2, strikes: 0 });
+    const u = B.units.find(q => q.team === 0);
+    assert(take(B, u, 0));
+    B.veh.find(q => q.team === 1).hp = 1e6;
+    u.cool = .6;
+    let shots = 0; const shoot = B.shoot.bind(B), fire = B.fire.bind(B);
+    B.shoot = (q, ...a) => { if (q === u) shots++; return shoot(q, ...a); };
+    B.fire = (q, ...a) => { const c = q.cool; fire(q, ...a); if (q === u && q.cool > c) shots++; };
+    u.hand.fire = true; B.step(1 / 60); u.hand.fire = false;
+    for (let i = 0; i < 60 * 6; i++) B.step(1 / 60);
+    assert.equal(shots, 1, type + ' tap');
+    u.hand.fire = true; for (let i = 0; i < 60 * 9; i++) B.step(1 / 60);
+    assert(shots > 2, type + ' hold');
+  }
+  console.log('点按一次一发、按住连续射击通过');
+}
