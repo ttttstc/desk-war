@@ -11,17 +11,37 @@ const HEAD = `attribute vec4 bone; attribute vec4 man; attribute vec4 tone; unif
     // Keep the grip fixed. The muzzle, optic and helmet profiles also apply in the depth pass.
     if (man.w > .5) {
       if (bone.w == 1.) {
-        float barrel = man.w == 1. ? 1.03 : man.w == 2. ? .83 : man.w == 3. ? 1.16 : man.w == 4. ? .70 : man.w == 5. ? .91 : 1.09;
+        float barrel = man.w == 1. ? 1.03 : man.w == 2. ? .83 : man.w == 3. ? 1.16 : man.w == 4. ? .70 : man.w == 5. ? .91 : man.w == 6. ? 1.09 : .865;
         p.x += max(p.x - .12, 0.) * (barrel - 1.);
-        if (man.w == 4. && p.x > .015 && p.x < .085 && p.y < 0.) p.x -= .125;
+        if (p.x > .021 && p.x < .085 && p.y < .024) {
+          if (man.w == 4.) p.x -= .125;
+          if (man.w == 3.) p.x += max(-p.y,0.)*.32;
+        }
         if (p.y > .055) p.y += man.w == 4. || man.w == 6. ? .012 : .004;
+      } else if(bone.w==0. && p.y>.615 && p.y<.79 && p.x<-.09) {
+        p.x += (p.x+.09)*(man.w==3.?.23:man.w==7.?-.18:man.w==6.?.12:0.);
       } else if (bone.w == 0. && p.y > .925) {
         float brim = smoothstep(.925, .946, p.y);
-        p.z *= 1. + brim * (man.w == 3. ? .115 : man.w == 2. ? -.05 : .035);
+        p.z *= 1. + brim * (man.w == 3. ? .115 : man.w == 2. ? -.05 : man.w==7. ? .075 : man.w==4. ? -.025 : .035);
         p.x += max(p.x, 0.) * brim * (man.w == 1. || man.w == 5. ? .1 : .02);
       }
     }
-    float show = bone.w < .5 || abs(bone.w - 1. - man.y) < .5 ? 1. : 0.; vec4 q = vec4(p * show, 1.); gP = vec3(dot(a[0], q), dot(a[1], q), dot(a[2], q)); gM = mat3(a[0].x, a[1].x, a[2].x, a[0].y, a[1].y, a[2].y, a[0].z, a[1].z, a[2].z); }`;
+    float show = bone.w < .5 || abs(bone.w - 1. - man.y) < .5 ? 1. : 0.;
+    if(bone.w>4.5){
+      float k=man.w;
+      bool on=bone.w==5. ? (k==2.||k==4.||k==5.||k==7.) :
+        bone.w==6. ? (k==1.||k==3.||k==6.||k==7.) :
+        bone.w==7. ? (k==3.||k==6.) :
+        bone.w==8. ? (k==1.||k==2.||k==4.||k==5.) :
+        bone.w==9. ? (k==1.||k==2.||k==5.) :
+        bone.w==10. ? k==6. : bone.w==11. ? (k==4.||k==5.) :
+        bone.w==12. ? (k==1.||k==2.||k==7.) : bone.w==13. ? k==3. : bone.w==14. ? k==4. :
+        bone.w==15. ? (k==3.||k==1.) : bone.w==16. ? (k==4.||k==7.) :
+        bone.w==17. ? (k==2.||k==5.) : bone.w==18. ? (k==3.||k==6.||k==7.) :
+        bone.w==19. ? (k==3.||k==4.) : (k==1.||k==2.||k==5.);
+      show=(on && (bone.w<10. || bone.w>14. || man.y==0.))?1.:0.;
+    }
+    vec4 q = vec4(p * show, 1.); gP = vec3(dot(a[0], q), dot(a[1], q), dot(a[2], q)); gM = mat3(a[0].x, a[1].x, a[2].x, a[0].y, a[1].y, a[2].y, a[0].z, a[1].z, a[2].z); }`;
 
 const bytes = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
 /** the generated soldier (models/soldier.json: make/rig.py) with the weapons of the plain one: bodies for Crowd, joints for Rig and his picture */
@@ -56,9 +76,25 @@ export class Crowd {
             vec3 cloth = vKit < 1.5 ? vec3(.63,.92,.77) : vKit < 2.5 ? vec3(1.08,1.03,.90) :
                          vKit < 3.5 ? vec3(.49,.69,.43) : vKit < 4.5 ? vec3(1.22,1.14,.93) :
                          vKit < 5.5 ? vec3(.76,.84,.58) : vKit < 6.5 ? vec3(.62,.56,.45) : vec3(.53,.72,.49);
-            float fleck = vKit > 5.5 ? n2 : mix(n1,n2,.42);
-            c *= mix(vec3(1.), cloth * (.76 + .46 * smoothstep(.38,.62,fleck)), vPaint.a);
-            vec2 uv = (vRest.xy - vec2(-.05,.683)) / vec2(.075,.046);
+            // Digital blocks on the field uniforms, flecks on the darker
+            // woodland kits and larger patches on temperate cloth.
+            vec2 uvCloth=vRest.zy+vRest.x*vec2(.81,.49);
+            float fleck=mix(n1,n2,.32);
+            if(vKit==1. || vKit==3.) {
+              vec2 cell=floor(uvCloth*(vKit==1.?76.:105.));
+              fleck=texture2D(uNoise,cell*.029).r;
+            } else if(vKit==6. || vKit==7.) fleck=mix(n1,n2,.73);
+            else if(vKit==5.) fleck=n1;
+            vec3 dye=fleck<.414?vec3(.45,.46,.39):fleck<.52?vec3(.82,.99,.76):
+              fleck<.61?vec3(1.08,.88,.75):vec3(1.27,1.23,1.09);
+            if(vKit==3.) dye*=vec3(.83,1.09,.76);
+            if(vKit==4.) dye*=fleck<.48?vec3(.52,.83,.63):vec3(.97,1.,.92);
+            if(vKit==6.) dye=fleck<.37?vec3(.21,.23,.24):fleck<.47?vec3(1.28,.56,.32):vec3(.55,1.06,.62);
+            if(vKit==7.) dye=fleck<.43?vec3(.28,.34,.29):fleck<.54?vec3(1.23,.89,.65):vec3(.73,1.25,.66);
+            float field=smoothstep(.12,.64,vPaint.a);
+            vec3 kitColor=mix(vec3(.76,.79,.71),cloth*dye,field);
+            c *= mix(vec3(1.),kitColor,smoothstep(.04,.37,vPaint.a));
+            vec2 uv = (vRest.xy - vec2(-.038,.692)) / vec2(.049,.031);
             if (abs(vRest.z) > .119 && min(uv.x,uv.y) > 0. && max(uv.x,uv.y) < 1.) {
               vec3 red = vec3(.56,.035,.02), blue = vec3(.025,.065,.175), white = vec3(.72);
               float x = uv.x, y = uv.y;
@@ -72,8 +108,11 @@ export class Crowd {
               c *= .78;
             }
           }
-          float band = smoothstep(.930, .934, vRest.y) * (1. - smoothstep(.950, .954, vRest.y)) * step(vRest.x, .052); c = mix(c, (vSide < .5 ? uBandA : uBandB) * .8, band); }
+          float band = smoothstep(.934, .937, vRest.y) * (1. - smoothstep(.945, .948, vRest.y)) * step(vRest.x, .052); c = mix(c, (vSide < .5 ? uBandA : uBandB) * .8, band); }
           #endif
+          if(vUv0.x<-.5 && vKit>.5 && vRest.y>.48) {
+            c *= vKit==2.||vKit==4.?vec3(1.48,1.26,.98):vKit==3.||vKit==6.?vec3(.51,.66,.48):vec3(.77,.88,.69);
+          }
           c *= .76 + .48 * n1; c *= .85 + .30 * n2; c = mix(c, vec3(.30, .245, .18), .28 * smoothstep(.42, .0, vRest.y) * n2); diffuseColor.rgb = c;`)
         .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nfloat occ = mix(.55, 1., smoothstep(.02, .55, vRest.y)); reflectedLight.indirectDiffuse *= occ; reflectedLight.indirectSpecular *= occ;');
     }; m.customProgramCacheKey = () => 'crowd';

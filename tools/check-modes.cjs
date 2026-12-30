@@ -298,9 +298,14 @@ async function check() {
     await click('a[href="army.html"]');
     await page.waitForFunction(() => window.twReady);
     await click('#virtual');
-    assert.equal(await page.locator('#shop .unit:not([data-country])').count(), 15);
-    assert.equal(await page.locator('#shop .unit[data-country]').count(), 58);
-    for(const id of ['segol','centauro','biker'])assert.equal(await page.locator('#shop [data-k="'+id+'"]').count(),0);
+    assert.equal(await page.locator('#shop .unit:not([data-country])').count(), 4);
+    assert.equal(await page.locator('#shop .unit[data-country]').count(), 89);
+    assert.equal(await page.locator('[data-c="common"],[data-group="common"]').count(),0);
+    for(const nation of ['cn','us','ru','gb','fr','de','jp']){
+      const squad=nation==='cn'?'squad':'squad_'+nation;
+      assert.equal(await page.locator('#shop [data-group="'+nation+'"] [data-k="'+squad+'"]').count(),1);
+    }
+    for(const id of ['segol','centauro','biker','jammer','mlrs','pickup','flak','sau','rocket'])assert.equal(await page.locator('#shop [data-k="'+id+'"]').count(),0);
     const intel = await page.evaluate(async () => {
       const {intel} = await import(new URL('js/muster.js',document.baseURI));
       const all = [...document.querySelectorAll('#shop .unit')];
@@ -324,23 +329,23 @@ async function check() {
     const visible = () => page.locator('#shop .cards [data-k]:visible').evaluateAll(list => list.map(e => e.dataset.k));
     const stats = await page.locator('#shop .cards .ratings').evaluateAll(list => Object.fromEntries(
       list.map(e => [e.closest('[data-k]').dataset.k, [...e.querySelectorAll('strong')].map(v => v.textContent)])));
-    assert.equal(Object.keys(stats).length,69);
+    assert.equal(Object.keys(stats).length,89);
     assert(Object.values(stats).flat().every(v => v==='—' || Number(v)>0));
     assert.deepEqual(stats.mshorad,['53','95']);
-    assert.deepEqual(stats.mlrs,['336','—']);
+    assert.deepEqual(stats.squad_jp,stats.squad);
     assert.deepEqual(stats.sam,['9','76']);
     await click('#wipe');
     assert(await page.isDisabled('#saveBuild'));
     await role('aa');
     assert((await visible()).includes('gepard'));
     await click('#country [data-c="us"]');
-    assert.deepEqual(await visible(),['mshorad','patriot']);
+    assert.deepEqual(await visible(),['mshorad','patriot','sam_us']);
     await click('[data-k="mshorad"] .add');
     await role('jam');
     assert(await page.isVisible('#noMatches'));
     await click('#noMatches button');
     await role('jam');
-    assert.deepEqual(await visible(),['jammer','krasukha']);
+    assert.deepEqual(await visible(),['krasukha']);
     await role('cover');
     assert((await visible()).includes('heavy'));
     await role('flight');

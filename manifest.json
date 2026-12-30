@@ -142,8 +142,8 @@
   {
    "path": "9/js/army.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/army.js",
-   "bytes": 11233,
-   "sha256": "6dc7e27729dd2b4441ad4263502cef0fc24809ab3ef6d37ce1dab44552af6ff8",
+   "bytes": 11641,
+   "sha256": "36ff89ee25128478d2fa9acbe41518d344409340ff1c54dc96620722ae491295",
    "patched": true,
    "originalSha256": "41aea34ab7894d34824413a76a050f3158f13aa94db4129de3dec58b6a4dea21",
    "patchWhy": "接入六国专属装备商店"
@@ -175,8 +175,11 @@
   {
    "path": "9/js/body.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/body.js",
-   "bytes": 14295,
-   "sha256": "457a1b62a2241d0028cf16ab716fea0cea1df82ff98610399c3a00ecf795df21"
+   "bytes": 16158,
+   "sha256": "59c0b6dedc404d546a637ce9d95b04fce25e60bb2171a3ce2c362c9268cb0e36",
+   "patched": true,
+   "originalSha256": "457a1b62a2241d0028cf16ab716fea0cea1df82ff98610399c3a00ecf795df21",
+   "patchWhy": "界面重构、地形战术与桌面场景"
   },
   {
    "path": "9/js/cockpit.js",
@@ -211,8 +214,8 @@
   {
    "path": "9/js/crowd.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/crowd.js",
-   "bytes": 10894,
-   "sha256": "ba38959f38c383461df6976db7cd31289251cc8af65ad3f90f62409c465a8bfa",
+   "bytes": 13087,
+   "sha256": "5d2170343ff93a482f17235e2a1393cfe2f21120da3a11e347198ed54886f64c",
    "originalSha256": "d7a039d5c094042cd6d25e72a1636b2dbaf711b9733a0cb09046c26935c3960c",
    "patched": true,
    "patchWhy": "统一战场材质与特效"
@@ -305,6 +308,12 @@
    "sha256": "fbde8aa80b8586a2eb4c715856199b19ea7de04bb4a29c7f5732d9083ba5ae1f"
   },
   {
+   "path": "9/js/infantry.js",
+   "bytes": 1151,
+   "sha256": "10b3f3fa03f7bbb66af7e2158c0e5ddb8111446a94dfe9dcdabde713ce688531",
+   "local": true
+  },
+  {
    "path": "9/js/level.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/level.js",
    "bytes": 5417,
@@ -331,8 +340,8 @@
   {
    "path": "9/js/main.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/main.js",
-   "bytes": 65193,
-   "sha256": "01c1544a236ee2b527758b6fcbd920aac740e414c81df5485150a9a9f3fd9008",
+   "bytes": 65255,
+   "sha256": "40eb485b71a66f29f765909c7a4845f4017fa358d368fd774ddad33d92728dd8",
    "patched": true,
    "originalSha256": "044922dd711a7adcb170f81f19ffd4dbea383826730e985160c6307e05bc8617",
    "patchWhy": "简体中文词表、战斗提示与分享标题、横屏布局与共享战场、历史战役与实景动态掩体及局部指挥入口"
@@ -361,8 +370,8 @@
   {
    "path": "9/js/muster.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/muster.js",
-   "bytes": 34813,
-   "sha256": "7317d1cc4e05baa3ff2dfae348029738ca98cf11644fdf3a0d012a2a5a78cda6",
+   "bytes": 35256,
+   "sha256": "af6c3569dcf5463608f4a89744bbe1d776771c02a1725929848d109c35e1b325",
    "patched": true,
    "originalSha256": "ef6f19e177bc43c6fa433f2ee3adba68d66748df75940be1c95257de5a04cf52",
    "patchWhy": "兵种能力和技能说明、图鉴与卡片提示、六国专属装备图鉴与编队卡片"
@@ -481,8 +490,8 @@
   {
    "path": "9/js/squads.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/squads.js",
-   "bytes": 60461,
-   "sha256": "54c6a47a90f0f1808bb69dba0eb7d89b105bebc66ee221035cf6a1c1d1bd20de",
+   "bytes": 60681,
+   "sha256": "a7d58fb8acb841961d2a1f0343e466e2889824b47e48499965ce92ea70aac190",
    "patched": true,
    "originalSha256": "07020856d48b41ab5beea0f7992dfc857a443aa8c3aa8f70b6fb5767da1af579",
    "patchWhy": "界面重构、地形战术与桌面场景"
@@ -4617,6 +4626,192 @@
    "local": true
   },
   {
+   "path": "9/ui/armory/infantry-cn-mortar.webp",
+   "bytes": 6068,
+   "sha256": "d0693ab115c3dbc4a0de8e170f780892e3d5e9525ffa09987abb2f9a6a9beb9a",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-cn-operator.webp",
+   "bytes": 5486,
+   "sha256": "e3249fe133084fce7666f3d60ce9d4a6171486a5024dd00339c314545c359d3e",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-cn-sam.webp",
+   "bytes": 5226,
+   "sha256": "68e73fb3a1d75ac68c7fbb2f505a5ad89d7f0a905c0c2bfbc328a715f37c2652",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-cn-sniper.webp",
+   "bytes": 4612,
+   "sha256": "3db360fb1923facab9e71c6a8a6f288e1a63f59a281652086df9c0b3d84ca365",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-cn.webp",
+   "bytes": 5100,
+   "sha256": "5541cadd833695f1ca5a9087811b6120908b47f45fd52b1cc70e6cb011bea04f",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-de-mortar.webp",
+   "bytes": 6324,
+   "sha256": "b3c01cc4e774a75de05c49a7eec271b7da7ed871e1b98550f9a9bef60c72118b",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-de-sam.webp",
+   "bytes": 5812,
+   "sha256": "5c02836efcae8968aa509307e27b50140a7cd813b037825fcb7413f19b02034e",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-de-sniper.webp",
+   "bytes": 5000,
+   "sha256": "b699fade172149fe07ef4f8ebd84258186074567b6cba33849fcde4fba31ea6d",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-de.webp",
+   "bytes": 5668,
+   "sha256": "46c2b8710cea835b0624aa59db9a6728198fb720f59ef558276ce8e92110600f",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-fr-mortar.webp",
+   "bytes": 6154,
+   "sha256": "b4e0e590cbf4fe4dfabcf84f299727774a4603828e6e58caffe1e8d74e7121c9",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-fr-sam.webp",
+   "bytes": 5362,
+   "sha256": "93d4861a30567c8fb481ca461cc0589c3dd7db24e0769ccf4533ac798e5e9c67",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-fr-sniper.webp",
+   "bytes": 4722,
+   "sha256": "b910b15b6b5e59e230a19ae4723520873618d2be766c915d0687712c6c9385d3",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-fr.webp",
+   "bytes": 4998,
+   "sha256": "da540df84c02b82eee84db404aecb103c4a1f19f93729324b865a73268ce1c57",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-gb-mortar.webp",
+   "bytes": 6772,
+   "sha256": "33cb8051bb4f962ccb488e06886a4881b698494a46a5dec1247270ef2a7fabd8",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-gb-sam.webp",
+   "bytes": 6144,
+   "sha256": "26e00b3025b5f24d675356b2112ee995a440054f024d52b717adec5be9b4d115",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-gb-sniper.webp",
+   "bytes": 5362,
+   "sha256": "604bf4e3098bce961f523c316ddfa51e4660cfd86944a48492c7b091913222d8",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-gb.webp",
+   "bytes": 5762,
+   "sha256": "5207ac78fc08216857e4bc65d9131d04e06300f0ced2b1e17274664bab141446",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-jp-mortar.webp",
+   "bytes": 6432,
+   "sha256": "282ff4e9cb6701898ba37b8151a28e5100696c5cab60f2c94cab2ba7f5a5afbd",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-jp-sam.webp",
+   "bytes": 5900,
+   "sha256": "d31be09784e30c3369be4fcaf162ad7a351b965211758d7b649ee30069c28673",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-jp-sniper.webp",
+   "bytes": 5020,
+   "sha256": "4d4d6dce01f2de20fff89cff6fdbb471617bbdfbf4afd587b2dd1c653f2c91fc",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-jp.webp",
+   "bytes": 5558,
+   "sha256": "909c1ec5c578779c15774d9ca52f44f8602f291d4e5630ef62a37ebe8c5761ba",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-ru-mortar.webp",
+   "bytes": 6270,
+   "sha256": "4b27df18bd1dfc62407670c10f736ef198df0902c64c7da59f2e33d52e130ae6",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-ru-operator.webp",
+   "bytes": 5730,
+   "sha256": "f7651581dffac4c6f12ef05c774fdbf2424763dd99c7dffc28b38ec1e9247ab3",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-ru-sam.webp",
+   "bytes": 5380,
+   "sha256": "59d40234c25fb9a94ee8005d68a8ee75f85b84c708b580b4d82d927babab1f49",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-ru-sniper.webp",
+   "bytes": 4724,
+   "sha256": "b2c947806a06cfde56d487a569fce484a79d0fd6d5bdc246afb53cc56620db6e",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-ru.webp",
+   "bytes": 5394,
+   "sha256": "de5875827674d3c6cb8e025460069e71ea7438f0e04753e577bbbe5f452f2c60",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-us-mortar.webp",
+   "bytes": 6394,
+   "sha256": "36b718b9346b2830973c22cb7137d417bc42c5fcda01d10bf855a09db868fe7c",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-us-operator.webp",
+   "bytes": 6028,
+   "sha256": "e61abf03bafa862505e0605164c7a10554bbc19627cfc02ca098963e88838542",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-us-sam.webp",
+   "bytes": 5800,
+   "sha256": "573d0a346278317be0e888e5d052b617ec721c5926bfd16cf1822e27cd9c4315",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-us-sniper.webp",
+   "bytes": 5066,
+   "sha256": "3f4427a2854344d0f5a323d51368faf5bd9b0de930c775617cf2d095456bb835",
+   "local": true
+  },
+  {
+   "path": "9/ui/armory/infantry-us.webp",
+   "bytes": 5522,
+   "sha256": "acd03af2f733aaf9bf9f3cc2778520c64b9a4a566445d07970f5a67f52b7b3be",
+   "local": true
+  },
+  {
    "path": "9/ui/armory/j10.webp",
    "bytes": 11542,
    "sha256": "ef60b6844afaf75efdb3b2ce0c9681d936bab0cacd08a6adf95ffffd5865859e",
@@ -5218,26 +5413,26 @@
   },
   {
    "path": "fonts/desk-number.woff2",
-   "bytes": 7944,
-   "sha256": "24e2a421967badb5ab76890223bffe94c73d5f94eee8f2f1c58a1f243439ef90",
+   "bytes": 8000,
+   "sha256": "6d6e4e3c6634333ae2e358fb76ce85b180ab150a3fe339e857617177132a98f0",
    "local": true
   },
   {
    "path": "fonts/desk-sans-500.woff2",
-   "bytes": 144760,
-   "sha256": "d1b265c50ee2e5d0e98c4ab9f5e95319dafce30098e3a40d8ee82622abb760ac",
+   "bytes": 144828,
+   "sha256": "f9af7787b41ac0743eede08a6bd25579c51362ce3f648fb6b554ad8e55f2d246",
    "local": true
   },
   {
    "path": "fonts/desk-sans-800.woff2",
-   "bytes": 146440,
-   "sha256": "81d1e9fac3d0194df4d9b8a817da8f90864be6f6c06bd28b269d70ab18b70d5b",
+   "bytes": 146536,
+   "sha256": "c1a4b0d2d5e6fcd59527338553e37e9a780c14d3525db90b11e7cc60187c0177",
    "local": true
   },
   {
    "path": "fonts/desk-title.woff2",
-   "bytes": 136532,
-   "sha256": "c209617e831f2b1b0fbad4aeaed017abf6ab1d7d930ffe95df3764b2f6fb3976",
+   "bytes": 136672,
+   "sha256": "2c9fea9367629bf824400f941bdc7bb614900d1a5149a7eb246491c3a95cbad9",
    "local": true
   },
   {
@@ -5286,7 +5481,7 @@
  ],
  "absent": [],
  "totals": {
-  "files": 867,
-  "bytes": 153523840
+  "files": 899,
+  "bytes": 153704330
  }
 }

@@ -1,3 +1,4 @@
+import { infantry, roleOf } from './infantry.js';
 // The army a player buys for points: what is on offer, how many of each, the strikes, the veterans, and the army the computer picks by itself ("Auto take").
 // An army is { type: how many }. `squad` is five soldiers, `operator` is a soldier with one drone, `mortar` a soldier with a mortar, `sam` one with an anti-aircraft missile; strikes are bought like units.
 // A veteran is a unit that came home from a fight: { id, k: type, xp: what the enemies it has destroyed were worth, n: how many, f: how many fights, name }; in an army he may stand with a lower rank r than he has by now.
@@ -15,18 +16,18 @@ export const SHOP = {
   strike: { cost: 4, max: 2, as: 'p' }, orbital: { cost: 4, max: 2, as: 'p' }, barrage: { cost: 4, max: 2, as: 'p' }, shield: { cost: 4, max: 2, as: 'p' },
 };
 for (const [id, { base, cost }] of Object.entries(EQUIPMENT)) SHOP[id] = { ...SHOP[base], cost, as: TYPES[id].aa ? 'g' : SHOP[base].as };
+for(const [id,{role}] of Object.entries(infantry)) SHOP[id]=SHOP[role];
 export const ALL = Object.keys(SHOP), KINDS = ALL.filter(k => !PERKS.includes(k));
 for (const k of KINDS) if (TYPES[k]) TYPES[k].cost = SHOP[k].cost;   // the tactics weigh a target by the same number
 
 // Keep sprite indices and base vehicle definitions stable for saved matches.
-const retired = new Set(['biker','centauro','segol']);
+const retired = new Set(['biker','centauro','segol','pickup','flak','rocket','mlrs','sau','jammer']);
 const legacy = { warthog:'us', tos:'ru', mech:'us', heli:'us', heavy:'cn', rail:'cn', manta:'cn', hornet:'us', laser:'us', plasma:'us' };
 const shared = { mech:'cn', heli:'gb', f35:'jp' };
-const personnel = new Set(['squad','operator','mortar','sam','sniper']);
 export const branch = k => EQUIPMENT[k]?.domain || 'land';
-export const origin = k => EQUIPMENT[k]?.country || legacy[k];
+export const origin = k => EQUIPMENT[k]?.country || infantry[k]?.country || legacy[k];
 export const eligible = (k, domain = 'land', nation = '') => ALL.includes(k) && !retired.has(k) && branch(k) === domain &&
-  (!nation || (Object.hasOwn(NATIONS, nation) && (origin(k) === nation || shared[k] === nation || personnel.has(k))));
+  (!nation || (Object.hasOwn(NATIONS, nation) && (origin(k) === nation || shared[k] === nation)));
 export const rivals = (nation, rand) => {
   if (!nation) return '';
   const options = Object.keys(NATIONS).filter(id => id !== nation);
@@ -45,7 +46,14 @@ export const worth = (A, V = []) => ALL.reduce((s, k) => s + (A[k] || 0) * SHOP[
 export const many = (A, k, V = []) => (A[k] || 0) + V.reduce((n, v) => n + (v.k === k), 0), units = (A, V = []) => KINDS.reduce((s, k) => s + (A[k] || 0), 0) + V.length;
 export const fits = (A, k, budget, V = []) => worth(A, V) + SHOP[k].cost <= budget, mixes = (A, k, budget, V) => fits(A, k, budget, V) && many(A, k, V) < limit(k, budget);
 /** the same army as the battle wants it */
-export const forces = (A, V = [], nation = '') => ({ nation, army: KINDS.filter(k => TYPES[k] && k !== 'squad').flatMap(k => Array(many(A, k, V)).fill(k)), men: many(A, 'squad', V) * 5, pilots: many(A, 'operator', V), mortars: many(A, 'mortar', V), sams: many(A, 'sam', V), snipers: many(A, 'sniper', V), perks: Object.fromEntries(PERKS.map(k => [k, A[k] || 0])), vets: V.map(v => ({ id: v.id, k: v.k, r: rank(v) })) });
+export const forces = (A, V = [], nation = '') => {
+  const crews={squad:[],operator:[],mortar:[],sam:[],sniper:[]};
+  for(const [key,{role}] of Object.entries(infantry)){
+    const count=many(A,key,V);
+    if(count) crews[role].push(...Array(count).fill(key));
+  }
+  return { nation, crews, army: KINDS.filter(k => TYPES[k] && k !== 'squad').flatMap(k => Array(many(A, k, V)).fill(k)), men: crews.squad.length * 5, pilots: crews.operator.length, mortars: crews.mortar.length, sams: crews.sam.length, snipers: crews.sniper.length, perks: Object.fromEntries(PERKS.map(k => [k, A[k] || 0])), vets: V.map(v => ({ id: v.id, k: v.k, r: rank(v) })) };
+};
 
 /** an army that came from another phone, { a: army, v: [[type, rank, id]] }: known kinds, whole numbers, no dearer than the points allow. Not so: null */
 export function checked(q, budget) {
@@ -89,6 +97,7 @@ export function autoTake(rand, budget, base = {}, strikes = true, domain = 'land
   }
 
   let best = start, left = Infinity;
+  const job=role=>keys.filter(k=>roleOf(k)===role);
   const armour = keys.filter(k => ['segol','heavy'].includes(EQUIPMENT[k]?.base || k));
   const arty = keys.filter(k => ['lob','rocket','salvo'].includes(TYPES[k]?.gun.kind));
   const airDefence = keys.filter(k => TYPES[k]?.up);
@@ -107,11 +116,11 @@ export function autoTake(rand, budget, base = {}, strikes = true, domain = 'land
     };
     const groups = Math.max(1, Math.floor(budget/50));
     for (let i = 0; i < groups; i++) {
-      if (!base.squad || i) add(['squad']);
+      if (!job('squad').some(k=>base[k]) || i) add(job('squad'));
       add(armour);
       if (points >= 25 && airDefence.length) add(airDefence);
-      else add(['sam']);
-      if (!add(arty)) add(['mortar']);
+      else add(job('sam'));
+      if (!add(arty)) add(job('mortar'));
       if (points - 50*(groups-i-1) >= 8) add(support);
     }
     if (strikes && !nation && points >= 4 && rand() < .72) add(PERKS);

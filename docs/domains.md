@@ -12,7 +12,11 @@
 
 ### 七国装备
 
-中国、美国、俄罗斯、英国、法国、德国和日本共用五种步兵岗位。国战使用对应军服与臂章。美国与英国共用阿帕奇，美国与日本共用 F-35A。通用主战坦克、轮式坦克和自爆摩托退出选购，旧模型仍保留作基础类型。武装皮卡、履带防空车、通用火箭炮、自行火炮和干扰车留在混编。
+选兵架按七国分组，自由混编可以同时购买不同国家的同类人员。步兵班、迫击炮手、防空兵和狙击手分国别保存。游戏里的无人机手专门操控一次性攻击无人机，本版只在中、美、俄编队中提供这一岗位。岗位取舍仅反映游戏名册。
+
+军服在共用骨骼和基础网格上更换迷彩图案、头盔附件、护领、胸挂、背负装具和步枪轮廓。各国用一套代表性外观，不区分服役年代和具体部队。照片未随游戏分发。运行本地服务器后执行 `node tools/armory/infantry.cjs`，从战斗模型重新生成各岗位的卡图。
+
+美国与英国共用阿帕奇，美国与日本共用 F-35A。通用主战坦克、轮式坦克、自爆摩托、武装皮卡、履带防空车、两款通用火箭车、自行火炮和干扰车退出选购。旧模型保留作基础类型。载入旧编队时，已下架的单位会被过滤。旧国战人员沿用原国家，未标明来源的混编人员沿用原编号，显示为中国人员。
 
 中国试验装备为刑天、玄武、惊雷、飞廉。美国有泰坦、激光坦克、等离子坦克和黄蜂。两国步行机甲复用原模型。歼-36 为暂称，外形和能力为游戏推演。
 
@@ -80,6 +84,7 @@
 - `sink` · [Washbasin with soap dish.JPG](https://commons.wikimedia.org/wiki/File:Washbasin_with_soap_dish.JPG)
 - `living` · [Coffee table corner in a London apartment (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Coffee_table_corner_in_a_London_apartment_%28Unsplash%29.jpg)
 - `balcony` · [Plants on balcony D220715.jpg](https://commons.wikimedia.org/wiki/File:Plants_on_balcony_D220715.jpg)
+- 人员造型补充参考 [中国](https://commons.wikimedia.org/wiki/File:PLASHOOTER2021%CC%A0closeup01.jpg)、[美国](https://commons.wikimedia.org/wiki/File:461st_Human_Resources_Company_rifle_qualification_181101-A-VX503-452.jpg)、[英国](https://commons.wikimedia.org/wiki/File:40_Commando_irrigation_ditch.jpg)、[法国](https://commons.wikimedia.org/wiki/File:Legionnaires.jpg)、[德国](https://commons.wikimedia.org/wiki/File:German_soldiers_target_practice_at_TSC-Wiesbaden_Wackernheim_Range_121203-A-CR252-111.jpg)、[日本](https://commons.wikimedia.org/wiki/File:Amphibious_operations_during_the_SDF_Joint_Exercise_2023%EF%BC%88FTX%EF%BC%89-_03.jpg) 和[多国演习](https://commons.wikimedia.org/wiki/File:PeaceMission2018-02.jpg)。枪型按游戏设定简化，未从人物缩略图确认具体型号。
 - `pla` · [PLA Soldiers Shenyang.jpg](https://commons.wikimedia.org/wiki/File:PLA_Soldiers_Shenyang.jpg)
 - `usmc` · [ArmyacuOCP.jpg](https://commons.wikimedia.org/wiki/File:ArmyacuOCP.jpg)
 - `vks` · [Russian 6B47 Helmet with EMR Cover Front Left.jpg](https://commons.wikimedia.org/wiki/File:Russian_6B47_Helmet_with_EMR_Cover_Front_Left.jpg)

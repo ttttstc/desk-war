@@ -1,3 +1,4 @@
+import { infantry, crewRole } from './infantry.js';
 // Soldiers in squads of five. The squad decides together: whom to fight, where to go, who runs while the others cover. Every man then acts for himself: his own place,
 // his own target, his own rhythm of aiming, firing, ducking and reloading. When men fall the rest carry on, pick up the rocket tube, or join another squad.
 import { targetInSight } from './control.js';
@@ -27,11 +28,17 @@ export class SquadBattle extends Battle {
       for (let i = 0; i < pl[team]; i++) { const g = i / per[team] | 0, m = i % per[team], s0 = sp[(sp.length - 1 - g % sp.length + sp.length) % sp.length], w = (g / sp.length | 0) * .3, x0 = s0[0] + (m & 1) * .3 + w, z0 = s0[1] + (m >> 1) * .3 - w, s = !m && !w || field.open(x0, z0, .05) ? [x0, z0] : field.nearestOpen(x0, z0, .05, 2) || s0, q = { id: ++this.qid, team, men: [], x: s[0], z: s[1], st: 'wait', until: 0, think: .1 + this.rand() * .5, tgt: null, goal: null, path: null, phase: 0, swap: 0, hot: -9, order: null, late: this.rand() * .8, solo: true }; this.squads.push(q); const u = this.add('soldier', team, s[0], s[1], a); this.enlist(u, q, 0); u.gren = 0; if (i < (po[team] || 0)) { u.pilot = true; u.drone = 2; u.gren = MAN.gren.n; } else if (i >= pl[team] - (o.snipers?.[team] || 0)) { u.snipe = true; u.load = 1 + this.rand() * 2; u.slook = this.rand() * .5; u.prey = null; } else if (i >= (po[team] || 0) + (o.mortars?.[team] || 0)) { u.sam = true; u.load = .8 + this.rand() * 2; } else Object.assign(u, { mort: true, mm: 'mortar', set: 0, mload: 1.2 + this.rand() * 1.6, mlook: this.rand() * .4, mt: null }); }
     });
     const A = mid(spots[0]), B = mid(spots[1]), l = SM.hypot(B[0] - A[0], B[1] - A[1]) || 1; this.half = { x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, dx: (B[0] - A[0]) / l, dz: (B[1] - A[1]) / l };      // the middle of the table and the way to the enemy
+    const assigned=[{},{}];
+    for(const q of this.squads){
+      const role=crewRole(q.men[0]), n=assigned[q.team][role] || 0;
+      assigned[q.team][role]=n+1;
+      q.slot=o.crews?.[q.team]?.[role]?.[n];
+    }
     this.hash(); this.enroll(0, o.vets || []); this.enroll(1, o.foeVets || []);
     this.nations = o.nations || ['', ''];
     for (const u of this.units) {
-      u.nation = this.nations[u.team] || '';
-      const gain = nationalGain(u.nation, field.surface.domain);
+      u.nation = this.nations[u.team] || infantry[u.q?.slot]?.country || '';
+      const gain = nationalGain(this.nations[u.team], field.surface.domain);
       if (gain === 1) continue;
       u.pow = (u.pow || 1) * gain;
       u.hp *= gain;
@@ -40,7 +47,7 @@ export class SquadBattle extends Battle {
     this.homes = [0, 1].map(t => this.pieces(t).map(u => u.man ? [u.q.x, u.q.z] : [u.x, u.z]));
   }
   /** the units of a side as the army screen counts them: a squad and an operator are one unit each */
-  roster(team) { return [...this.veh.filter(u => u.team === team && u.type !== 'fpv').map(u => ({ k: u.type, L: [u] })), ...this.squads.filter(q => q.team === team && q.crew).map(q => ({ k: q.crew[0].pilot ? 'operator' : q.crew[0].mort ? 'mortar' : q.crew[0].sam ? 'sam' : q.crew[0].snipe ? 'sniper' : 'squad', L: q.crew }))]; }
+  roster(team) { return [...this.veh.filter(u => u.team === team && u.type !== 'fpv').map(u => ({ k: u.type, L: [u] })), ...this.squads.filter(q => q.team === team && q.crew).map(q => ({ k: q.slot || crewRole(q.crew[0]), L: q.crew }))]; }
   /** veterans { id, k, r } take the places of ordinary units of their kind: a little more armour, a little more harm */
   enroll(team, V) {
     for (const q of this.squads) q.crew ||= [...q.men]; const R = V.length ? this.roster(team) : [];

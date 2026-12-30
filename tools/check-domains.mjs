@@ -1,5 +1,6 @@
 // Node 22+. Use live shop prices, real nav grids and the ordinary hit solver.
 import assert from 'node:assert/strict';
+import {infantry,roleOf} from '../mirror/9/js/infantry.js';
 import {Field} from '../mirror/9/js/field.js';
 import {arenaSurface,ARENAS} from '../mirror/9/js/arena.js';
 import {SquadBattle} from '../mirror/9/js/squads.js';
@@ -11,7 +12,7 @@ import {TYPES} from '../mirror/9/js/battle.js';
 
 const nations=Object.keys(NATIONS);
 assert.equal(nations.length,7);
-for(const retired of ['segol','biker','centauro']){
+for(const retired of ['segol','biker','centauro','jammer','mlrs','sau','pickup','rocket','flak']){
   assert(!eligible(retired));
   assert(!checked({a:{[retired]:1},v:[]},50));
 }
@@ -35,9 +36,9 @@ for(const domain of ['land','sea','air'])for(const nation of ['',...nations])for
     assert(worth(bag)>=budget-1 && worth(bag)<=budget,tag);
     const roles=keys.map(k=>EQUIPMENT[k]?.role);
     if(domain==='land') {
-      assert(keys.some(k=>TYPES[k]?.up||k==='sam'),tag+' AA');
+      assert(keys.some(k=>TYPES[k]?.up||roleOf(k)==='sam'),tag+' AA');
       assert(keys.some(k=>['heavy','segol'].includes(EQUIPMENT[k]?.base||k)),tag+' armor');
-      assert(bag.squad,tag+' infantry');
+      assert(keys.some(k=>roleOf(k)==='squad'),tag+' infantry');
     }else if(domain==='air')assert(roles.includes('intercept')&&roles.includes('escort')&&roles.filter(r=>r==='awacs').length===1,tag);
     else assert(roles.includes('line')&&roles.includes('screen')&&(nation==='de'||roles.includes('carrier')),tag);
   }
@@ -47,6 +48,24 @@ console.log('国别、费用、自动配兵、联机输入校验通过');
 const fields=Object.fromEntries(Object.keys(ARENAS).map(id=>{const s=arenaSurface(id);return [id,new Field(s,s.tank)];}));
 function duel(id,a,b,extra={}) {
   return new SquadBattle(fields[id],{seed:345,army:[[a],[b]],men:[0,0],human:2,strikes:0,...extra});
+}
+// Mixed crews retain their own national kit without gaining the national bonus.
+{
+  const keys=Object.keys(infantry);
+  const A=Object.fromEntries(keys.map(k=>[k,1]));
+  const f=forces(A,[{k:'squad_jp',n:4,id:13}]);
+  const options=Object.fromEntries(['men','pilots','sams','mortars','snipers','crews'].map(k=>[k,[f[k],undefined]]));
+  const B=duel('living','ztz99a','abrams',{...options,vets:f.vets});
+  const mixed=B.roster(0).filter(p=>infantry[p.k]);
+  assert.equal(mixed.length,keys.length+1);
+  for(const k of keys){
+    const crew=mixed.find(p=>p.k===k);
+    assert(crew?.L.every(u=>u.nation===infantry[k].country),k);
+    assert.equal(crew.L.length,roleOf(k)==='squad'?5:1);
+    assert.deepEqual(nations.filter(n=>eligible(k,'land',n)),[infantry[k].country]);
+  }
+  assert.equal(B.report(0).find(p=>p.id===13)?.k,'squad_jp');
+  assert.equal(mixed.find(p=>p.k==='squad').L[0].hp,mixed.find(p=>p.k==='squad_fr').L[0].hp);
 }
 for (const id of Object.keys(ARENAS)) {
   const domain=fields[id].surface.domain;
