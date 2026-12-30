@@ -313,12 +313,12 @@ export function tactic(B,team,id) {
   const o=B.ops;
   if(!o || B.over || o.ready[team]>B.t || !['scan','silent','decoy'].includes(id))return false;
   if(id==='decoy'){
-    const targets=new Set(B.shots.filter(s=>s.kind==='missile' && !s.fooled && s.tgt?.alive &&
-      s.team!==team && s.tgt.team===team && !s.tgt.flare && SM.hypot(s.x-s.tgt.x,s.y-s.tgt.y,s.z-s.tgt.z)<4).map(s=>s.tgt));
+    const targets=new Set(B.shots.filter(s=>s.kind==='missile' && !s.sam && !s.fooled && s.tgt?.alive &&
+      s.team!==team && s.tgt.team===team && !s.tgt.flare && SM.hypot(s.x-s.tgt.x,s.y-s.tgt.y,s.z-s.tgt.z)<(s.asm?16:4)).map(s=>s.tgt));
     if(!targets.size)return false;
     for(const u of targets){
       const n=u.flares,used=u.flareT;
-      B.decoy(u); u.flares=n; u.flareT=used;
+      B.decoy(u,true); u.flares=n; u.flareT=used;
     }
   }
   o.ready[team]=B.t+45;

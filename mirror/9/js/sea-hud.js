@@ -25,7 +25,7 @@ export function seaHud(canvas) {
     c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);
     const unit=airScale(G.surface.table,G.tank).unit, lock=u.hand.lock, range=u.T.carrier?u.T.range[1]:seaRange(u);
     // Bearing tape: which way the hull points, against the direction of view.
-    const yaw=u.hand.yaw,mid=W/2,y0=H-22,span=Math.min(170,W*.2);
+    const yaw=u.hand.yaw,mid=W/2,y0=H-22,span=Math.min(120,W*.15);
     c.strokeStyle=CY;c.lineWidth=1.3;c.globalAlpha=.75;c.beginPath();
     for(let k=-7;k<=7;k++) {
       const step=Math.PI/18,first=Math.ceil(yaw/step)*step+k*step,x=mid+(first-yaw)/(Math.PI/2.6)*span;

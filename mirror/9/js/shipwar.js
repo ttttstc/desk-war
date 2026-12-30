@@ -124,7 +124,7 @@ export function strike(B,u,t,dt) {
     fire(B,u,t,g);
     return;
   }
-  if(u.order?.kind==='move' && !u.order.adv && !S)return;
+  if(u.order?.kind==='move' && !u.order.adv && !(S && B.t<S.end))return;
   const join=S && B.t<S.end && S.tgt.alive && plotted(S.tgt)?S.tgt:null;
   const goal=join||t;
   if(!goal?.alive || !goal.T.ship || !plotted(goal))return;
@@ -176,11 +176,12 @@ export function steerAsm(B,s,dt) {
   // The salvo spreads and closes from several sides.
   const bow=s.fan*.34*Math.min(1,Math.max(0,(d-6)/s.far));
   const c=SM.cos(bow),n=SM.sin(bow);[ux,uz]=[ux*c-uz*n,ux*n+uz*c];
-  const dive=s.family==='hyper'?d<15:d<3.4;
+  // Bath toys stand higher than any mast: climb over in time, then fall steeply.
+  let floor=0;
+  if(s.family!=='hyper')for(const q of [0,.6,1.5,2.7,4.2,6,8,10])if(q<d-.8)floor=Math.max(floor,B.f.solid(s.x+ux*q,s.z+uz*q));
+  const dive=s.family==='hyper'?d<15:floor<=.1 && d<Math.max(3.4,(s.y-s.ty)*1.2);
   if(dive)wy=(s.ty-s.y)/d*v*1.02;
   else {
-    let floor=0;
-    if(s.family!=='hyper')for(const q of [.6,1.5,2.7,4.2])floor=Math.max(floor,B.f.solid(s.x+ux*q,s.z+uz*q));
     wy=cap((Math.max(0,floor)+(floor>.1?.45:0)+s.cruise-s.y)*(floor>.1?4.4:2.4),v*.8);
   }
   const flat=Math.sqrt(Math.max(.05,v*v-wy*wy)),k=Math.min(1,dt*(s.family==='hyper'?2.6:3.6)*(d<5?2.2:1));
@@ -190,7 +191,7 @@ export function steerAsm(B,s,dt) {
 export function steerSam(B,s,dt) {
   s.age+=dt;
   const t=s.tgt;
-  if(!t || t.down || t.life<=0 || t.alive===false) {
+  if(!t || t.down || t.alive===false || t.asm && !B.shots.includes(t)) {
     // Its job is done by another: it burns out on its way.
     if(!s.idle){s.idle=1;s.life=Math.min(s.life,.5);release(s);}
     s.x+=s.vx*dt;s.y+=s.vy*dt;s.z+=s.vz*dt;
@@ -265,9 +266,10 @@ function posture(B,u,raid) {
   return B.t>5 && u===picket || blind && B.t>30;
 }
 /** clouds of foil and heat beside the ship */
-export function chaff(B,u) {
-  if(!(u.flares>0))return false;
-  u.flares--;u.flareT=B.t;
+export function chaff(B,u,free=false) {
+  if(!free && !(u.flares>0))return false;
+  if(!free)u.flares--;
+  u.flareT=B.t;
   const L=[];
   for(let i=0;i<6;i++) {
     const o=i%2?1:-1,a=u.a+o*(1.1+.5*(i>>1)),v=1.5+B.rand()*.7;
@@ -277,7 +279,7 @@ export function chaff(B,u) {
   for(const s of B.shots)if(s.asm && s.tgt===u && !s.down && SM.hypot(s.x-u.x,s.z-u.z)<15 && B.rand()<s.seduce) {
     s.tgt=L[B.rand()*L.length|0];s.fooled=1;s.life=Math.min(s.life,4);
   }
-  B.queue.push({t:32,f:()=>{if(u.alive)u.flares=Math.min(u.T.flares,u.flares+1);}});
+  if(!free)B.queue.push({t:32,f:()=>{if(u.alive)u.flares=Math.min(u.T.flares,u.flares+1);}});
   B.emit('flares',{u,L});
   return true;
 }
@@ -301,10 +303,14 @@ export function command(B,u) {
   const o=u.order;
   if(o?.kind==='hold'){u.path=u.goal=null;return;}
   if(o?.kind==='move') {
-    if(o.adv && u.tgt && dist(u,u.tgt)<reachable*.8){u.path=u.goal=null;o.t=B.t;return;}
-    if(!u.path && !u.goal)B.go(u,o.x,o.z);
-    if(SM.hypot(o.x-u.x,o.z-u.z)<1.6 || !u.path && u.goal || B.late(u,60)){u.hold=B.t+7;u.order=u.path=u.goal=null;}
-    return;
+    // Advancing, a ship fights under way. The order waits until the water is clear;
+    // one that the computer gave itself is dropped.
+    const busy=o.adv && u.tgt && dist(u,u.tgt)<reachable*.8;
+    if(busy){if(B.hands[u.team]){o.t=B.t;o.weave=1;}else u.order=null;}
+    else if(o.weave){o.weave=0;u.path=u.goal=null;}
+    if(!busy && !u.path && !u.goal)B.go(u,o.x,o.z);
+    if(!busy && (SM.hypot(o.x-u.x,o.z-u.z)<1.6 || !u.path && u.goal || B.late(u,60))){u.hold=B.t+7;u.order=u.path=u.goal=null;}
+    if(!busy)return;
   }
   if(B.t<u.hold || u.path && B.t<(u.busy||0))return;
   u.lane??=u.z;

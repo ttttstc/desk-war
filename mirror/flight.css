@@ -109,7 +109,7 @@
 }
 
 /* A ship: five keys on top, the plot a little larger, guns where the target key of a jet is. */
-#cockpit.navy #instruments {left:calc(var(--l) + 262px);width:150px}
+#cockpit.navy #instruments {left:calc(var(--l) + 262px);width:118px}
 #cockpit.navy #pilotMotion {display:block;position:absolute;left:9px;bottom:3px;font:500 11px/1 "Desk Sans",sans-serif;color:#bfeef8}
 #cockpit.navy .hpTrack {margin-top:3px}
 #cockpit.navy #radar {width:104px;height:104px}
@@ -120,5 +120,5 @@
 #cockpit.navy #scope:before {width:20px;height:20px;background:none;mask:none;-webkit-mask:none}
 #cockpit.navy #arsenal {width:246px}
 #cockpit.navy #arsenal span {min-width:138px}
-[data-driving=sea][data-operation] #hud > #operation:not([hidden]) {left:calc(var(--l) + 420px)}
+[data-driving=sea][data-operation] #hud > #operation:not([hidden]) {left:calc(var(--l) + 388px);flex-wrap:wrap;gap:0 7px;align-content:center;padding:0 5px;font-size:11px;line-height:1.35}
 @media(max-width:760px) {[data-driving=sea][data-operation] #hud > #operation:not([hidden]) {left:calc(var(--l) + 262px)}}

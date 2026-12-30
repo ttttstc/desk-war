@@ -615,7 +615,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     radar(u,T.plane?u.a:h.yaw);
     waypoints(u);
     if(T.fighter||T.mast&&!T.carrier)label(primary,armOf(u).name,u.cool2,u.racks);
-    else label(primary,flight||weapons[0],flight?0:u.cool);
+    else label(primary,flight||weapons[0],u.cool);
     if(weapons[1]){
       const ammo=u.pilot?u.drone:weapons[1]==='手榴弹'?u.gren:T.racks?u.racks:null;
       const cd=u.man?u.pilot ? Math.max(0,-(u.up_||0)) : u.mort?u.mload : u.tube||u.sam||u.snipe?u.load:u.gload :

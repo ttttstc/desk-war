@@ -5,6 +5,37 @@ import { AGX } from './curve.js';
 import * as THREE from 'three';
 
 const V3 = THREE.Vector3, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+// The photographs hold about a quarter of a millimetre. From the seat of a
+// tank that is coarse, so fibres and pores too fine for them are laid over
+// the first hand's breadth in front of the eye.
+const CLOSE=`
+{ float reach=1.-smoothstep(.07,.42,length(vViewPosition));
+  if(reach>.01) {
+    vec3 face=abs(normalize(cross(dFdx(vAt),dFdy(vAt))));
+    vec2 at=face.y>.6?vAt.xz:face.x>face.z?vAt.zy:vAt.xy;
+    float fibre=.7*texture2D(uFleck,at.yx*vec2(61.,53.)).g-.35;
+    // Fibres run along a flat top. A toy or a cup only has its pores.
+    float top=smoothstep(.9,.985,face.y);
+    fibre=fibre*(.22+.78*top)+top*(texture2D(uFleck,at*vec2(9.,47.)).r-.5);
+    totalEmissiveRadiance*=1.+reach*.62*fibre;
+  } }`;
+let flecks;
+function fleck() {
+  if(flecks)return flecks;
+  const N=256,D=new Uint8Array(N*N*4),F=[0,1].map(()=>new Float32Array(N*N));
+  let seed=40503;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  for(const f of F)for(const [cells,k] of [[8,.5],[32,.7],[64,.8],[128,.75]]) {
+    const G=Float32Array.from({length:cells*cells},rand),at=(x,y)=>G[(y%cells)*cells+x%cells];
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++) {
+      const x=i*cells/N,y=j*cells/N,a=x|0,b=y|0,u=x-a,v=y-b;
+      f[j*N+i]+=k*((at(a,b)*(1-u)+at(a+1,b)*u)*(1-v)+(at(a,b+1)*(1-u)+at(a+1,b+1)*u)*v-.5);
+    }
+  }
+  for(let i=0;i<N*N;i++){for(const c of [0,1])D[4*i+c]=Math.max(0,Math.min(255,127.5+150*F[c][i]));D[4*i+3]=255;}
+  flecks=new THREE.DataTexture(D,N,N);flecks.wrapS=flecks.wrapT=THREE.RepeatWrapping;
+  flecks.magFilter=THREE.LinearFilter;flecks.minFilter=THREE.LinearMipmapLinearFilter;flecks.generateMipmaps=true;flecks.anisotropy=4;flecks.needsUpdate=true;
+  return flecks;
+}
 export async function createDemo({ renderer, base, table = 'table', onStatus = () => { } }) {
   const r = renderer, dir = `${base}tables/${table}/`, L = new THREE.TextureLoader(), small = Math.min(screen.width, screen.height) < 600, any = Math.min(8, r.capabilities.getMaxAnisotropy()), ok = (q) => { if (!q.ok) throw new Error('table ' + q.status); return q; };
   const load = async (f, colour, from = dir) => { const t = await L.loadAsync(from + f + '.webp'); t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; };
@@ -41,7 +72,7 @@ export async function createDemo({ renderer, base, table = 'table', onStatus = (
   // a fight on the floor of the room: towards the edge of the sharp part everything goes over into the room out of focus
   const size = new THREE.Vector2(4, 4), E = J.edge, over = E ? `\nfloat gone = 1. - smoothstep(0., ${E[2].toFixed(2)}, min(${E[0].toFixed(2)} - abs(vAt.x), ${E[1].toFixed(2)} - vAt.z)) * smoothstep(${E[3].toFixed(2)}, ${(E[3] - .25).toFixed(2)}, vAt.y); if (gone > 0.) outgoingLight = mix(outgoingLight, agx(texture2D(uBack, gl_FragCoord.xy / uSize).rgb), gone);` : '';
   const near2 = J.grain && grain ? `${J.relief ? '' : 'if (abs(vAt.y) < .006) '}totalEmissiveRadiance *= 1. + (texture2D(uGrain, vAt.xz * ${(.5 / J.grain[3]).toFixed(3)}).r - .5) * ${(J.grain[4] * 2).toFixed(2)};` : ''; const near0 = near, gloss0 = gloss, metal0 = metal, G = solid('near'), T = J.near, shade = (o, leaf, [near, gloss, metal] = [near0, gloss0, metal0]) => { const m = new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff', map: metal, emissiveMap: near, roughnessMap: gloss, metalnessMap: gloss, roughness: 1, metalness: 1, side: THREE.DoubleSide, ...o }); m.onBeforeCompile = s => { const put = (a, b) => { if (!s.fragmentShader.includes(`#include <${a}>`)) console.error('place shader: ' + a); s.fragmentShader = s.fragmentShader.replace(`#include <${a}>`, b); };
-    put('common', '#include <common>\nvarying vec3 vAt; uniform sampler2D uGrain, uBack; uniform vec2 uSize;\n' + AGX); s.uniforms.uGrain = { value: grain }; s.uniforms.uBack = { value: dim[1].texture }; s.uniforms.uSize = { value: size }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.)).xyz;'); put('emissivemap_fragment', `#include <emissivemap_fragment>\n${leaf ? '' : near2}`); put('roughnessmap_fragment', `vec3 gl3 = texture2D(roughnessMap, vRoughnessMapUv).rgb; ${leaf ? 'if (gl3.b < .1) discard;' : ''} float roughnessFactor = clamp(gl3.g, .06, 1.);`); // the mirror picture was taken from over the field; what looks down from a cup or a kettle sees the field right beside it, not the floor behind the table
+    put('common', '#include <common>\nvarying vec3 vAt; uniform sampler2D uGrain, uBack, uFleck; uniform vec2 uSize;\n' + AGX); s.uniforms.uGrain = { value: grain }; s.uniforms.uBack = { value: dim[1].texture }; s.uniforms.uSize = { value: size }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.)).xyz;'); put('emissivemap_fragment', `#include <emissivemap_fragment>\n${leaf ? '' : near2 + CLOSE}`); s.uniforms.uFleck = { value: fleck() }; put('roughnessmap_fragment', `vec3 gl3 = texture2D(roughnessMap, vRoughnessMapUv).rgb; ${leaf ? 'if (gl3.b < .1) discard;' : ''} float roughnessFactor = clamp(gl3.g, .06, 1.);`); // the mirror picture was taken from over the field; what looks down from a cup or a kettle sees the field right beside it, not the floor behind the table
     const ibl = THREE.ShaderChunk.envmap_physical_pars_fragment, turn = 'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );'; if (!ibl.includes(turn)) console.error('place shader: mirror'); put('envmap_physical_pars_fragment', ibl.replace(turn, turn + `\nif (reflectVec.y < -.01) { vec3 q = vAt - reflectVec * (vAt.y / reflectVec.y); float w = smoothstep(${(TW * .5 + .12).toFixed(2)}, ${(TW * .5).toFixed(2)}, abs(q.x)) * smoothstep(${(TD * .5 + .1).toFixed(2)}, ${(TD * .5).toFixed(2)}, abs(q.z)); reflectVec = normalize(mix(reflectVec, normalize(q - vec3(0., .7, 0.)), w)); }`));
     put('metalnessmap_fragment', 'float metalnessFactor = clamp((gl3.b - .2) * 1.25, 0., 1.);');
     put('opaque_fragment', `outgoingLight = agx(${leaf ? '1.45 * ' : 'gl_FrontFacing ? '}totalEmissiveRadiance * ${H} + totalSpecular * gl3.r * mix(gl3.r, 1., metalnessFactor)${leaf ? '' : ` : totalEmissiveRadiance * ${H} * .3`});${over}\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'place' + !!leaf + [J.hold, J.relief, J.grain, E]; return m; };

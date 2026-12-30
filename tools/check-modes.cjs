@@ -124,6 +124,8 @@ async function domains(browser) {
       assert.equal(await p.getAttribute('#orbit','aria-pressed'),'false');
       await p.tap('#squads [data-kind="j20"], #squads [data-kind="j10"], #squads [data-kind="j35a"], #squads [data-kind="j36"], #squads [data-kind="j11b"], #squads [data-kind="j16"]');
     }
+    // The armies roll in first; a software renderer takes its time over it.
+    await p.waitForSelector('#takeControl',{timeout:80000});
     await p.tap('#takeControl');
     await p.waitForFunction(()=>!!tw.game.battle.driver && !!tw.ar.firstPerson);
     const get = ()=>p.evaluate(()=>{

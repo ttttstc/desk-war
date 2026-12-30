@@ -172,8 +172,8 @@
   {
    "path": "9/js/battle.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/battle.js",
-   "bytes": 118885,
-   "sha256": "0242e55c970d111a9b0bee47f047c3f931ce4b27ba4b4d4ab436d79c864872ad",
+   "bytes": 119041,
+   "sha256": "f52c259bf0d4dd1d9d75eeb5caf6e0a38b623a80a4636a89f65a17919fcf5a33",
    "patched": true,
    "originalSha256": "9c113e949822eecf6230fdc6b1ab48bc8ac228b3c66193db8675c305e9791831",
    "patchWhy": "接入六国装备、局部指挥与实景动态掩体更新"
@@ -201,8 +201,8 @@
   },
   {
    "path": "9/js/cockpit.js",
-   "bytes": 40599,
-   "sha256": "1d3c5f77bd330ca9a8d4408804de7fc4b35a1bc039f138b905995af00b567d50",
+   "bytes": 40590,
+   "sha256": "f894abe5dfd5a2856967b223b20a9c7a928c66019509febfabe4be52be07643e",
    "local": true
   },
   {
@@ -253,8 +253,8 @@
   {
    "path": "9/js/demo.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/demo.js",
-   "bytes": 25871,
-   "sha256": "d88a3cbc7bdb302f555dbca3a516b2820dac76fceaa59758c0ef349c1f31a574",
+   "bytes": 27635,
+   "sha256": "cefaca18cac492785fb327a95aef333aba1eeb7b0d03eb46068906f54af85c22",
    "originalSha256": "7c220e78f4ce030b3619e0f166642e686c84aa83297442c5269ee6d7a13ec8c7",
    "patched": true,
    "patchWhy": "横屏布局与共享战场、适配历史战役与专属装备演示"
@@ -423,8 +423,8 @@
   },
   {
    "path": "9/js/operations.js",
-   "bytes": 14303,
-   "sha256": "fefd28439d3a0296a9e93e8e84f0ec9e0e38e90934b195d49143f64a8ef3111e",
+   "bytes": 14329,
+   "sha256": "f9279e9579dabc40a3447d0be3a5494afda46ea5703dd44d51b09da7847466b2",
    "local": true
   },
   {
@@ -513,8 +513,8 @@
   },
   {
    "path": "9/js/sea-hud.js",
-   "bytes": 5083,
-   "sha256": "38dd1242a6fe17603dabee4464ef5c06c900752321493bee686bd7b2be036a1b",
+   "bytes": 5084,
+   "sha256": "04221e534e6127e6d70b971cafe16fd1e8114561ef78f1eedeed5716d8a4f2bc",
    "local": true
   },
   {
@@ -531,8 +531,8 @@
   },
   {
    "path": "9/js/shipwar.js",
-   "bytes": 16602,
-   "sha256": "a0e7bfc77cf0494b9e199b8906afa6c9786f9adba7ee27e79548289ac0a23fde",
+   "bytes": 17076,
+   "sha256": "135e537e37ba0154d2e7e0e675cbe4278f7107c3d0f034f646a11b7e80def8ad",
    "local": true
   },
   {
@@ -555,8 +555,8 @@
   },
   {
    "path": "9/js/trails.js",
-   "bytes": 4131,
-   "sha256": "ff4932ff245a6902953df8dab5e55b66991822c58182788ba20bc10918bea686",
+   "bytes": 4310,
+   "sha256": "67aad4aef2e49495390c9dd23bf11f998908f8c731298ae5a347a7da6f1fb459",
    "local": true
   },
   {
@@ -4130,14 +4130,20 @@
   {
    "path": "9/tables/kids/shape.bin",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kids/shape.bin",
-   "bytes": 2110712,
-   "sha256": "c31f4b9d6bbe5baebd4b27bbde129800f0f650790bd241edea26c4e448cdbd0c"
+   "bytes": 1002519,
+   "sha256": "68c95561975505c5a65058144229ea7acf244e58294a66aec61017b91fec9536",
+   "patched": true,
+   "originalSha256": "c31f4b9d6bbe5baebd4b27bbde129800f0f650790bd241edea26c4e448cdbd0c",
+   "patchWhy": "界面重构、地形战术与桌面场景"
   },
   {
    "path": "9/tables/kids/table.json",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kids/table.json",
-   "bytes": 747,
-   "sha256": "d7f5969b89db3b6cf216fd481ef76d1266a04eeaa258cbc9593586e8a7b77b23"
+   "bytes": 770,
+   "sha256": "ec0c46b6e3f814e7e8b385c6294d29fd2f4998ab8ef320c2167d59960bbee745",
+   "patched": true,
+   "originalSha256": "d7f5969b89db3b6cf216fd481ef76d1266a04eeaa258cbc9593586e8a7b77b23",
+   "patchWhy": "界面重构、地形战术与桌面场景"
   },
   {
    "path": "9/tables/kitchen/env.webp",
@@ -4184,14 +4190,20 @@
   {
    "path": "9/tables/kitchen/shape.bin",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kitchen/shape.bin",
-   "bytes": 3080360,
-   "sha256": "5029133bc631c0cbea03aee825f40ed78e241ead5348e760a6633949b98b97d1"
+   "bytes": 1513428,
+   "sha256": "94a90da3252d9c73937517aeaaee1882d74ce367fb1a33e7134adf311ea2d172",
+   "patched": true,
+   "originalSha256": "5029133bc631c0cbea03aee825f40ed78e241ead5348e760a6633949b98b97d1",
+   "patchWhy": "界面重构、地形战术与桌面场景"
   },
   {
    "path": "9/tables/kitchen/table.json",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/kitchen/table.json",
-   "bytes": 753,
-   "sha256": "3551e88a22f1210c08ad9dbdc7d83fdcb02a5822f2b1b155cae1529aa6b90e9d"
+   "bytes": 776,
+   "sha256": "9db2ba8ef20f0aa1e381c5a98185aff99dc981fa8974ded59679109eb22a07e1",
+   "patched": true,
+   "originalSha256": "3551e88a22f1210c08ad9dbdc7d83fdcb02a5822f2b1b155cae1529aa6b90e9d",
+   "patchWhy": "界面重构、地形战术与桌面场景"
   },
   {
    "path": "9/tables/office/gloss.webp",
@@ -4346,14 +4358,20 @@
   {
    "path": "9/tables/shelves/shape.bin",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/shelves/shape.bin",
-   "bytes": 2972028,
-   "sha256": "d337b5a698ac5db68262aa62399878ceb93008b4a4ff9b111bf454bb2f499817"
+   "bytes": 1421929,
+   "sha256": "a65b83727ce20975cc70c9ff57dff34136675c2af783be776075e630b6ed76b4",
+   "patched": true,
+   "originalSha256": "d337b5a698ac5db68262aa62399878ceb93008b4a4ff9b111bf454bb2f499817",
+   "patchWhy": "界面重构、地形战术与桌面场景"
   },
   {
    "path": "9/tables/shelves/table.json",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/shelves/table.json",
-   "bytes": 746,
-   "sha256": "d80d0eb831f36046eeae1c6d4fcd3963b4124d8a05653061058c011355210df6"
+   "bytes": 769,
+   "sha256": "ff2dab83df5d6e410ef789de97f927695eaa4262f313be8709bd88159b99576f",
+   "patched": true,
+   "originalSha256": "d80d0eb831f36046eeae1c6d4fcd3963b4124d8a05653061058c011355210df6",
+   "patchWhy": "界面重构、地形战术与桌面场景"
   },
   {
    "path": "9/tables/store/env.webp",
@@ -4400,14 +4418,20 @@
   {
    "path": "9/tables/store/shape.bin",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/store/shape.bin",
-   "bytes": 3364488,
-   "sha256": "a692ce11efd7a323c6cd47d900c83bd75d2080d7c3a7dfad405757df90cc4b10"
+   "bytes": 1557610,
+   "sha256": "586bb5b8e561e8bad2e31a54fed990e005a7380385198d1c4e3f171c8d9189c3",
+   "patched": true,
+   "originalSha256": "a692ce11efd7a323c6cd47d900c83bd75d2080d7c3a7dfad405757df90cc4b10",
+   "patchWhy": "界面重构、地形战术与桌面场景"
   },
   {
    "path": "9/tables/store/table.json",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/store/table.json",
-   "bytes": 821,
-   "sha256": "deab31f5c1e29bf7caa77d99ae1f0982f7dead046460f54a2aecf0abacf41ccf"
+   "bytes": 844,
+   "sha256": "a0216bd4d24948b7d6d0eb451e2b826890f562301bb958628682449927d285ab",
+   "patched": true,
+   "originalSha256": "deab31f5c1e29bf7caa77d99ae1f0982f7dead046460f54a2aecf0abacf41ccf",
+   "patchWhy": "界面重构、地形战术与桌面场景"
   },
   {
    "path": "9/tables/table/env.webp",
@@ -4454,14 +4478,20 @@
   {
    "path": "9/tables/table/shape.bin",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/table/shape.bin",
-   "bytes": 4370276,
-   "sha256": "69c2796973e94d99f83d2aa98066f7de477aa9b9f2e9a7cdd3b3cf3d009c0a91"
+   "bytes": 2147895,
+   "sha256": "8741e525f1cb9a1453eeb2b6e4bfc27800ebc806683d75bd4efefa9953bf7240",
+   "patched": true,
+   "originalSha256": "69c2796973e94d99f83d2aa98066f7de477aa9b9f2e9a7cdd3b3cf3d009c0a91",
+   "patchWhy": "界面重构、地形战术与桌面场景"
   },
   {
    "path": "9/tables/table/table.json",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/table/table.json",
-   "bytes": 759,
-   "sha256": "38559a07005c2ff35306c936d103963b4292d0d5335d34a176a668c26ac6dfd7"
+   "bytes": 782,
+   "sha256": "7653cb826f736ba38c89d51860375e50f953da39bcbc767b84d9a5c40395cc02",
+   "patched": true,
+   "originalSha256": "38559a07005c2ff35306c936d103963b4292d0d5335d34a176a668c26ac6dfd7",
+   "patchWhy": "界面重构、地形战术与桌面场景"
   },
   {
    "path": "9/tables/workshop/env.webp",
@@ -4508,14 +4538,20 @@
   {
    "path": "9/tables/workshop/shape.bin",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/workshop/shape.bin",
-   "bytes": 1949940,
-   "sha256": "e8fb1e83a5377d2280a0487082c3f2ce7317470eb21ce8930c22907ebc82b0af"
+   "bytes": 915811,
+   "sha256": "e0c809ed1b6e36e434a5a0ac21eb09d5a485469f3f0232ec3250b3cb8e2b4f0e",
+   "patched": true,
+   "originalSha256": "e8fb1e83a5377d2280a0487082c3f2ce7317470eb21ce8930c22907ebc82b0af",
+   "patchWhy": "界面重构、地形战术与桌面场景"
   },
   {
    "path": "9/tables/workshop/table.json",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/tables/workshop/table.json",
-   "bytes": 742,
-   "sha256": "96cba770ed3f3d608b889ecc6d2a6c980e99b4a8b0c2d02112cdf62892f165ad"
+   "bytes": 765,
+   "sha256": "823bb0b5e6d26f8e8b884154717758e2e0d4398e48ba092915e6e2c7482f578c",
+   "patched": true,
+   "originalSha256": "96cba770ed3f3d608b889ecc6d2a6c980e99b4a8b0c2d02112cdf62892f165ad",
+   "patchWhy": "界面重构、地形战术与桌面场景"
   },
   {
    "path": "9/ui/armory/a50.webp",
@@ -5563,8 +5599,8 @@
   },
   {
    "path": "flight.css",
-   "bytes": 9963,
-   "sha256": "e1e6558ed1b3373e3c599cdae8b63e1fd612722f93b37cf7b1510be27313b282",
+   "bytes": 10055,
+   "sha256": "a0457953fc7818b70816caf0b6a36fe4f0ccbb1a5699963d69678af8afa642ff",
    "local": true
   },
   {
@@ -5644,6 +5680,6 @@
  "absent": [],
  "totals": {
   "files": 926,
-  "bytes": 154842338
+  "bytes": 145556547
  }
 }

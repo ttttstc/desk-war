@@ -1,3 +1,4 @@
+import { tactic, SCALES } from '../mirror/9/js/operations.js';
 // Node 22+. Use live shop prices, real nav grids and the ordinary hit solver.
 import { seaSweep, launchAsm } from '../mirror/9/js/shipwar.js';
 import assert from 'node:assert/strict';
@@ -284,5 +285,31 @@ for(const id of ['tub','sink']) {
   assert(pair<.4,'pair '+pair);
   assert(wave>pair+.12 && wave<.85,'saturation '+pair+' '+wave);
   console.log('海上探测、静默、分层防空：双发突防 '+Math.round(100*pair)+'%，十二发齐射 '+Math.round(100*wave)+'%');
+}
+// Floats stand higher than a mast. A sea skimmer climbs over the duck.
+{
+  const s=arenaSurface('tub'),f=new Field(s,s.tank*SCALES.sea[1]),b=f.bounds;
+  const B=new SquadBattle(f,{seed:4,army:[['nanchang'],['burke']],men:[0,0]}),[u,t]=B.veh;
+  let top=[0,0,0];
+  for(let x=b.minx;x<b.maxx;x+=.7)for(let z=b.minz;z<b.maxz;z+=.7)if(f.solid(x,z)>top[0])top=[f.solid(x,z),x,z];
+  assert(top[0]>5,'a tall float');
+  const side=top[1]>0?-1:1;
+  Object.assign(u,{x:top[1]-side*30,z:top[2],cool2:999});
+  Object.assign(t,{x:top[1]+side*14,z:top[2],a:0,cool2:999,samLoad:0,aps:0,flares:0,hp:9000,max:9000});
+  for(const q of [u,t]){q.think=999;q.stores.forEach(s=>s.cool=999);}
+  const hp=t.hp;
+  launchAsm(B,u,t,{...u.T.arms[0],n:1},0);
+  for(let i=0;i<60*20&&B.shots.some(s=>s.asm);i++){t.v=0;B.step(1/60);}
+  assert(t.hp<hp,'missile stopped by a float');
+}
+// The shared decoy order with an interceptor beside a deck jet.
+{
+  const B=duel('pool','fujian','burke',{operations:true}),[u,e]=B.veh;
+  const jet={id:9001,alive:true,team:0,carrier:u,x:0,y:2,z:0,hp:84};
+  B.shots.push({kind:'missile',sam:1,team:1,by:e,tgt:jet,x:1,y:2,z:0});
+  assert.equal(tactic(B,0,'decoy'),false);
+  B.shots.length=0;u.flares=0;
+  launchAsm(B,e,u,e.T.arms[0],0);Object.assign(B.shots[0],{x:u.x+9,z:u.z});
+  assert(tactic(B,0,'decoy') && u.flares===0 && B.flares.length>0,'free decoys');
 }
 console.log('远距交战、舰炮装填期间垂直发射、直航鱼雷通过');

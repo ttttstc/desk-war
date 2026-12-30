@@ -2,7 +2,7 @@
 // ribbon each, turned to the camera, all in a single buffer and draw call.
 import * as T from 'three';
 
-const LINES=40, POINTS=72;
+const LINES=64, POINTS=72;
 export class Trails {
   constructor(scene) {
     const verts=LINES*POINTS*2;
@@ -48,7 +48,11 @@ export class Trails {
     if(!l) {
       if(k<=.01)return;
       if(this.lines.size>=LINES) {
-        const old=this.lines.keys().next().value;this.lines.delete(old);
+        // Room is made by a line whose head is gone, never by a live missile.
+        let old=null;
+        for(const [id,q] of this.lines)if(!q.head||this.time-q.head.t>.2){old=id;break;}
+        if(old===null)return;
+        this.lines.delete(old);
       }
       this.lines.set(key,l={o,L:[],run:0});
     }

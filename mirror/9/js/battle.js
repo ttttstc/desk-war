@@ -296,7 +296,11 @@ export class Battle {
   /** 0 to 1: how far one stands above the other. A gun on a hill reaches farther and hits harder */
   crest(u, e) { return !this.f.terrain || u.air || e.air ? 0 : clamp((u.y - e.y - .3) / 1.3, 0, 1); }
   /** a long road over a large board takes its time; whoever advances and stops to fight does not lose it */
-  late(u, most) { return this.t - u.order.t > (this.f.surface.domain ? this.f.nx * this.f.cell * 2.2 : most); }
+  late(u, most) {
+    if (this.f.surface.domain) return this.t - u.order.t > this.f.nx * this.f.cell * 2.2;
+    const o = u.order; o.far ??= SM.hypot(o.x - u.x, o.z - u.z);
+    return this.t - o.t > Math.max(most, 2 * o.far / (u.T.speed || 1));
+  }
 
   // ---- main step ----
   step(dt) {
@@ -848,8 +852,8 @@ export class Battle {
     this.shots.push({ id: ++this.uid, kind: 'missile', x, y, z, vx: SM.cos(a) * g.v * cv, vy: u.air ? -.2 : u.T.ship ? 5.1 : u.T.aa ? 1.2 : 2.2, vls:!!u.T.ship, vz: SM.sin(a) * g.v * cv, g: 0, v: g.v, air: g.air || 1, tgt: t, tx: t.x, tz: t.z, dmg: g.dmg, splash: g.splash, team: u.team, by: u, life: g.life || 4.5, age: 0, agile: g.agile || 1, hard: g.hard || 1, loose: g.grip || 1, grip: 1 }); this.emit('launch', { u, x, y, z, missile: 1, k, side });
   }
   /** the plane throws burning flares behind it, the walking robot all round from its shoulders: most of the missiles that come for it go after them */
-  decoy(u) {
-    if (u.T.mast) { chaff(this,u); return; }
+  decoy(u, free = false) {
+    if (u.T.mast) { chaff(this,u,free); return; }
     u.flares--; u.flareT = this.t; const c = SM.cos(u.a), s = SM.sin(u.a), L = [], W = u.T.walk; if (W) for (let i = 0; i < FLARE.n; i++) { const a = u.a + (i % 2 ? 1 : -1) * (.45 + (i >> 1) * .62), v = 2 + this.rand() * .5, f = { id: ++this.uid, flare: 1, u, alive: true, air: 1, T: {}, team: u.team, vx: SM.cos(a) * v, vy: 1.35 + this.rand() * .5, vz: SM.sin(a) * v, g: 3.4, t: FLARE.life * (.8 + this.rand() * .4), wait: (i >> 1) * .05 }; this.port(f); L.push(f); }
     else for (let i = 0; i < FLARE.n; i++) { const o = i % 2 ? 1 : -1, w = (.7 + i * .16) * o; L.push({ id: ++this.uid, flare: 1, u, alive: true, air: 1, T: {}, team: u.team, x: u.x - c * .35, y: u.y - .06, z: u.z - s * .35, vx: u.vx * .45 - s * w, vy: u.vy * .3 - .25 - .1 * (i >> 1), vz: u.vz * .45 + c * w, t: FLARE.life * (.8 + this.rand() * .4), wait: (i >> 1) * .09 }); }
     this.flares.push(...L); for (const m of this.shots) if (m.kind === 'missile' && m.tgt === u && SM.hypot(m.x - u.x, m.y - u.y, m.z - u.z) < FLARE.all && this.rand() < FLARE.fool * (m.hard || 1)) { m.tgt = W ? L.reduce((a, b) => (b.vx - a.vx) * (m.x - u.x) + (b.vz - a.vz) * (m.z - u.z) + (this.rand() - .5) * 2 > 0 ? b : a) : L[this.rand() * 4 | 0]; m.fooled = 1; if (u.T.fighter) u.evadedUntil=this.t+1.35; m.life = Math.min(m.life, 1.6); } this.emit('flares', { u, L });
