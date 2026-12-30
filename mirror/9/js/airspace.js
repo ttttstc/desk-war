@@ -1,13 +1,16 @@
 // Miniature interception game. Distances and times are tuned for the table.
 // Both the pilot and the squadron use these tracks, launch gates and reloads.
 import * as SM from './same.js';
+import { armOf, choose, rearm, left, spent } from './arms.js';
 
 const dist = (a,b) => SM.hypot(a.x-b.x,a.z-b.z);
 const wrap = a => SM.atan2(SM.sin(a),SM.cos(a));
 const cap = (v,m) => Math.min(m,Math.max(-m,v));
 export const radarRange = (u,time) => u.T.radar * (u.scanUntil>time ? 1.35 : 1);
 export const acquireTime = t => t?.linked ? .45 : .92;
-export const lockRange = (u,t) => u.T.lock * (t?.linked ? 1.2 : 1);
+export const lockRange = (u,t,arm=armOf(u)) => u.T.lock * (arm?.reach||1) * (t?.linked ? 1.2 : 1);
+/** seconds of steady aim this missile needs */
+export const seekTime = (u,t) => acquireTime(t) * (armOf(u)?.seek||1);
 export const visible = (u,team) => u.team===team || !u.screened && (!u.T.radar || !!u.tracked);
 
 export function sweep(B) {
@@ -33,7 +36,7 @@ export function sweep(B) {
 }
 
 /** near the aircraft one's own side has to protect */
-const threat=(B,u,t)=>{const m=B.ops?.mark;return !u.team && m?.alive && m.team===0 && t.T.fighter && dist(t,m)<62;};
+const threat=(B,u,t)=>{const m=B.ops?.mark;return !u.team && m?.alive && m.team===0 && t.T.fighter && dist(t,m)<95;};
 export function vector(B,u) {
   const ordered=B.marked(u);
   if (u.T.awacs) { u.tgt=null; return; }
@@ -54,11 +57,11 @@ export function vector(B,u) {
 
 /** Where to look for a contact that dropped off the plot: along its last
  * course, then outwards round that place. Only observed data goes in. */
-const MEMORY=80;
+const MEMORY=120;
 export function lastSeen(B,t) {
   const s=t?.alive && !t.tracked && t.seen;
   if (!s || B.t-s.t>MEMORY) return null;
-  const run=Math.min(10,B.t-s.t), r=s.n ? 15+11*s.n : 0, b=B.f.bounds;
+  const run=Math.min(10,B.t-s.t), r=s.n ? 24+18*s.n : 0, b=B.f.bounds;
   return {x:cap(s.x+s.vx*run+r*SM.cos(s.n*2.4),b.maxx-9),
     z:cap(s.z+s.vz*run+r*SM.sin(s.n*2.4),b.maxz-9)};
 }
@@ -72,7 +75,7 @@ function trail(B,u) {
     const q=dist(u,p)+.5*(B.t-t.seen.t)-(t===ordered?500:0);
     if (q<score) { best=t; spot=p; score=q; }
   }
-  if (best && dist(u,spot)<11 && B.t>(best.seen.next||0)) {
+  if (best && dist(u,spot)<18 && B.t>(best.seen.next||0)) {
     best.seen.n++; best.seen.next=B.t+1;
     spot=lastSeen(B,best);
   }
@@ -109,15 +112,15 @@ export function patrol(B,u) {
   } else if (T.awacs || post && !reach) {
     leg='patrol';
     const station=!T.awacs && post || u.station || {x:-sign*b.maxx*.62,z:0};
-    const dz=Math.min(16,b.maxz*.55);
+    const dz=Math.min(30,b.maxz*.55);
     if (!u.orbit) u.orbit=u.side;
     const z=cap(station.z+u.orbit*dz,b.maxz-4);
     if (Math.abs(u.z-z)<3) u.orbit*=-1;
     a=SM.atan2(z-u.z,station.x-u.x);
   } else if (t) {
     const d=dist(u,t), bearing=SM.atan2(t.z-u.z,t.x-u.x);
-    if (d<13 && !(u.extend>B.t)) u.extend=B.t+5.5;
-    if (u.extend>B.t || !u.racks) {
+    if (d<15 && !(u.extend>B.t)) u.extend=B.t+7;
+    if (u.extend>B.t || spent(u)) {
       leg='extend';
       a=bearing+u.side*2.48;
     } else {
@@ -135,7 +138,7 @@ export function patrol(B,u) {
     const x=sign*b.maxx*.77;
     // On reaching the edge search across the previous leg. Staying on the
     // original lane indefinitely left isolated aircraft outside radar range.
-    if (Math.abs(u.x-(u.reverse?-x:x))<6){
+    if (Math.abs(u.x-(u.reverse?-x:x))<11){
       u.reverse=!u.reverse;
       u.searchLeg=(u.searchLeg||0)+1;
     }
@@ -154,13 +157,30 @@ export function scan(B,u) {
 
 export function intercept(B,u,t,dt) {
   const T=u.T, h=u.hand;
-  if (!u.racks && u.cool2<=0) u.racks=T.racks;
+  rearm(u,dt);
+  if (h?.swap) {
+    const n=T.arms.length;
+    choose(u,(u.pick+h.swap+n)%n);h.swap=0;
+  } else if (!h && t?.alive && t.tracked && B.t>=(u.sort||0)) {
+    // The shortest missile that still reaches; an empty rail is passed over.
+    u.sort=B.t+.8;
+    let best=-1, score=1e9;
+    T.arms.forEach((a,i)=>{
+      const ready=left(u,i) && (i===u.pick?u.cool2:u.stores[i].cool)<=.8;
+      const far=dist(u,t)>lockRange(u,t,a)*.96;
+      const q=(ready?0:40)+(far?20-a.reach:a.reach*4);
+      if(q<score){score=q;best=i;}
+    });
+    if(best>=0)choose(u,best);
+  }
   const d=t?.alive && t.tracked ? dist(u,t) : Infinity;
-  const bearing=d<Infinity && Math.abs(wrap(SM.atan2(t.z-u.z,t.x-u.x)-u.a))<.41;
+  const bearing=d<Infinity && Math.abs(wrap(SM.atan2(t.z-u.z,t.x-u.x)-u.a))<armOf(u).cone;
   const canLock=bearing && d<=lockRange(u,t);
-  u.acquired=canLock ? (u.tracking===t ? u.acquired+dt : dt) : 0;
+  const delay=seekTime(u,t);
+  // Thrust shakes off the radar as well: the lock slips while the target burns.
+  const slip=canLock && t.boosting && d>4;
+  u.acquired=canLock ? Math.max(0,Math.min(delay+.4,(u.tracking===t ? u.acquired : 0)+(slip ? -(.7+Math.abs(t.roll)) : 1)*dt)) : 0;
   u.tracking=canLock ? t : null;
-  const delay=acquireTime(t);
   if (h) {
     if (!t) h.reason='搜索航迹';
     else if (!canLock) h.reason='超出锁定范围';
@@ -169,10 +189,10 @@ export function intercept(B,u,t,dt) {
   }
   if (!canLock || u.acquired<delay || B.over || u.cool2>0 || !u.racks ||
       (h ? !h.alt : u.leg!=='intercept' && u.leg!=='vector' || u.inward)) return;
-  const g=T.alt, n=Math.min(u.racks,g.n);
+  const g=armOf(u), n=Math.min(u.racks,g.n);
   u.racks-=n;
-  u.cool2=u.racks ? g.reload*(.92+B.rand()*.16) : 19;
-  u.extend=B.t+5.4+B.rand()*1.6;
+  u.cool2=u.racks ? g.reload*(.92+B.rand()*.16) : g.rearm;
+  u.extend=B.t+6.6+B.rand()*2;
   u.loud=B.t+2;
   for (let k=0;k<n;k++) B.queue.push({t:k*g.gap,f:()=>{
     if (u.alive && t.alive && !B.over) B.missile(u,g,t,k%2?.22:-.22,k);

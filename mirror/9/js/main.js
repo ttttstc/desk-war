@@ -70,7 +70,7 @@ function tick(f) {
   if (grid > 0) { gridT += dt * 13; if (gridT > 34) grid = Math.max(0, grid - dt * 1.6); w.u.uGrid.value = grid; w.u.uGridT.value = gridT; } else w.u.uGrid.value = 0;
   if (Desk.mobile && H > W && state === 'fight' && !paused && !duo()) $('#pause').click();
   pilot.input();
-  if (!paused) G.update(dt); else { G.fx?.beginFrame(); } w.render(dt < .024 && !TEST?.stepped); frameN++;
+  if (!paused) G.update(dt); else { G.fx?.beginFrame(); } w.render(dt < .024 && !TEST?.stepped); if (pilot.active) pilot.film(renderer, G, ratio); frameN++;
   if (state === 'fight') { if (f.tracking !== 'normal' && f.tracking !== undefined) lostT += dt; else lostT = 0; toast(lostT > 1.2 ? T.lost : null, 'lost'); pilot.sync(); operationHud(G); if(!pilot.active){pips(); perkBar(); orders.sync(); overview.draw(W,H);} } if (duel) line(dt);
   if (state === 'fight' && !paused && !TEST?.stepped) pace(now);
 }
@@ -119,7 +119,7 @@ const VROOM = 150;      // how much army the drawn table takes before the units 
 function frameArmies(now, bearing=Math.PI/2) {
   const B = game?.battle; if (!ar?.frameAll || !B || demoMode || !surface) return; const M = new THREE.Matrix4(); if (surface.toWorld) M.fromArray(surface.toWorld); const U = B.units.filter(u => u.alive && (!u.air || surface.domain === 'air') && (!game.hold || u.team === game.me)); if (game.hold) { frameHalf(M, now); return; } const pts = U.map(u => new THREE.Vector3(u.x, u.y, u.z).multiplyScalar(game.tank).applyMatrix4(M)); if (pts.length < 2) return;
   if (surface.domain) {
-    const y = surface.domain === 'air' ? game.tank*2.7 : 0;
+    const y = surface.domain === 'air' ? game.tank*8 : 0;
     const corners = [-1,1].flatMap(s => [-1,1].map(t => new THREE.Vector3(s*surface.width*.48,y,t*surface.depth*.48)));
     ar.frameAll(corners, [.03, Math.min(52/H,.14), .03, Math.min(42/H,.12)], [bearing], now);
     return;

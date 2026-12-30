@@ -117,7 +117,7 @@ export function lightRoom(scene,surface,id,buckets,root,walls,contact) {
   shutter.position.y=4;
   let cold=true;
   return {
-    dir,
+    dir, warm:new T.Color(d.warm),
     prepare(r){
       if(!cold) return;
       cold=false;

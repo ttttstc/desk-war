@@ -69,7 +69,7 @@ export function fly(B, u, dt) {
       u.a=wrap(u.a+(h.yawTrim||0)*dt*.46);
     }
     g=piloted?h.pitch:clamp(h.pitch+h.climb*.46,-.59,.59);
-    const ceiling=T.fighter?28:T.radar?12:5.9;
+    const ceiling=T.fighter?56:T.radar?24:5.9;
     if (piloted) {
       const room=Math.max(1.3,u.v*.72);
       g=clamp(g,(1-u.y)/room,(ceiling-u.y)/room);

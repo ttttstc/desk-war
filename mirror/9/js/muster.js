@@ -178,7 +178,7 @@ function capability(k) {
       aa:k === 'sam', guns:k === 'mortar'};
   }
   const ground = g.dps ? g.dps * g.time : g.dmg * (g.n || 1);
-  if (t.fighter) return {ground:0, air:ground*g.air, missile:t.alt.dmg*t.alt.n};
+  if (t.fighter) return {ground:0, air:t.alt.dmg*t.alt.n, arms:t.arms};
   if (t.ship) return {ground, air:MGS[t.roof].jetDmg*MGS[t.roof].n};
   const mainAA = ['round','beam','missile'].includes(g.kind);
   const mg = !t.noAA && (!t.air || t.copter) && MGS[t.roof || 'light'];
@@ -201,8 +201,9 @@ function defence(k,gain=1,full=false) {
   if(full && t) {
     if(t.arm)values.push('正面／侧面／背面承伤 '+t.arm.map(v=>Math.round(v*100)+'%').join(' / '));
     if(t.aps)values.push(t.ship?'拦截恢复 '+(t.screen?25:36)+' 秒':'主动防护 ×'+t.aps);
-    if(t.gun.reload)values.push('装填 '+Number((t.gun.reload*(stage>1?LAND_RELOAD:1)).toFixed(2))+' 秒');
-    if(t.racks)values.push('导弹 ×'+t.racks);
+    if(t.gun.reload && !t.arms)values.push('装填 '+Number((t.gun.reload*(stage>1?LAND_RELOAD:1)).toFixed(2))+' 秒');
+    if(t.arms)for(const a of t.arms)values.push(a.name+' '+a.tag+' ×'+a.count);
+    else if(t.racks)values.push('导弹 ×'+t.racks);
   }
   const row=el('div','protection');
   for(const value of values)row.append(el('small','',value));
@@ -219,7 +220,7 @@ function ratings(k,gain=1) {
     row.append(el('div','interference','电子干扰'), el('strong','',TYPES[k].jam));
     return row;
   }
-  const values = TYPES[k]?.fighter ? [['机炮',p.air],['空导',p.missile]] :
+  const values = TYPES[k]?.fighter ? p.arms.map(a=>[a.name,a.dmg*a.n]) :
     [[TYPES[k]?.ship ? '对舰' : '对地',p.ground],['对空',p.air]];
   for (const [label,v] of values) {
     const item = el('div','',label+' ');
@@ -247,7 +248,7 @@ const ratingHelp = '正防为正面直击减伤。溅射、燃烧等伤害另算
 
 function buildGuide() {
   const dialog = $('#guide'), list = $('#guideList');
-  const note = muster.domain === 'air' ? '空导和机炮为一轮基础伤害。战机远射后脱离，导弹耗尽后整备 19 秒。预警机共享航迹，锁定距离增加 20%。'
+  const note = muster.domain === 'air' ? '每型导弹标出一轮基础伤害。战机只带导弹和诱饵弹，各型导弹分别装填，打空后自动补满。预警机共享航迹，锁定距离增加 20%。'
     : muster.domain === 'sea' ? '对舰为一轮舰炮或舰载机攻击的基础伤害，对空为近防炮一轮全命中舰载机的伤害。护航舰可拦截导弹，鱼雷可转向躲避。'
     : ratingHelp;
   const bonus = Math.round((nationalGain('cn',muster.domain)-1)*100);

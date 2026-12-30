@@ -119,7 +119,7 @@ export function apartment({outside,floor,width,depth,back,wall,at,mesh,box,ball,
     if(outside){
       box(0,1,1,78,30,.51,0x312d27);
       for(let i=-3;i<=3;i++){
-        box(i*10.303,1,.351,10.14,28,.29,0x638089,0,'glass');
+        box(i*10.303,1,.351,10.14,28,.29,0xb9cfd2,0,'glass');
         box(i*10.303+5.027,1,0,.357,28.61,.483,0x303637,.037,'metal');
         box(i*10.303+4.72,-2.7,-.346,.2,2.94,.337,0x413932,.062,'metal');
       }

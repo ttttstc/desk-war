@@ -81,12 +81,24 @@ export async function createCustomDemo({ renderer: r, base, record, table }) {
     ? await (await import('./photo-field.js')).photoScene(record)
     : await (await import('./rooms.js')).roomScene(table);
   const sky = await light(base + 'tables/table/env.webp');
-  const pm = new THREE.PMREMGenerator(r), envT = pm.fromEquirectangular(sky);
-  pm.dispose(); sky.dispose();
-  if (surface.domain) { scene.environment = envT.texture; }
+  const pm = new THREE.PMREMGenerator(r); let envT = pm.fromEquirectangular(sky);
+  sky.dispose();
+  let studio = null;
+  if (surface.domain) {
+    // The room is lit by the desk's panorama. Whatever drives, sails or flies
+    // in it mirrors the room itself: its window, walls and furniture.
+    scene.environment = envT.texture; studio = envT;
+    const wet = surface.domain === 'sea', tone = r.toneMapping;
+    r.toneMapping = THREE.NoToneMapping;
+    scene.userData.prepare(r);
+    envT = pm.fromScene(scene, 0, .003, 40, { size: 128, position: new THREE.Vector3(0, surface.roomUnit * (wet ? 4 : 1), 0) });
+    r.toneMapping = tone;
+    scene.userData.mirrors(envT.texture);
+  }
+  pm.dispose();
   const cam = new THREE.PerspectiveCamera(44, 1, .003, 40);
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
-  return drive({ r, J: { light: [.52, 1.08, 1, .92] }, cam, scene, surface, rt, envT, table, dispose });
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+  return drive({ r, J: { light: [.52, 1.08, 1, .92] }, cam, scene, surface, rt, envT, table, dispose() { dispose(); studio?.dispose(); } });
 }
 
 function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, onStatus = () => {}, blur }) {
@@ -144,8 +156,8 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
 
       const sm = r.shadowMap.autoUpdate, tm = r.toneMapping, ac = r.autoClear;
       r.toneMapping = THREE.NoToneMapping; r.shadowMap.autoUpdate = false; r.autoClear = true;
-      scene.userData.animate?.(dt,cam,r);
-      if(scene.userData.drawRoom) scene.userData.drawRoom(r,cam,rt);
+      scene.userData.animate?.(dt,cam,r,!!driving);
+      if(scene.userData.drawRoom) scene.userData.drawRoom(r,cam,rt,driving?0:orb.d);
       else { blur?.(orb,eye,W,HH); r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(null); }
       r.autoClear = ac; r.shadowMap.autoUpdate = sm; r.toneMapping = tm;
       valid = still;

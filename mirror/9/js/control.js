@@ -110,7 +110,6 @@ export function manualGunner(B,u,dt,gravity) {
   if(T.fighter) {
     u.tur=0; u.gp=u.g||0; u.mark=t;
     intercept(B,u,t,dt);
-    if (h.fire && u.cool<=0 && !B.over) B.shoot(u,g,t);
     return;
   }
   if(T.carrier) {

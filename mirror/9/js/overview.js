@@ -70,7 +70,7 @@ export function overviewHud({current,full,active}) {
         if(op.mission && op.goal!==z)return;
         const objective=z===op.goal;
         const col=objective?'#ffe376':z.owner<0?'#f6f0d3':z.owner===G.me?'#75d6ff':'#ff8f72';
-        const height=G.field.surface.domain==='air'?3:Math.max(0,G.field.ground(z.x,z.z))+.05;
+        const height=G.field.surface.domain==='air'?7:Math.max(0,G.field.ground(z.x,z.z))+.05;
         const p=project(z.x,z.z,height);
         if(!p)return;
         c.beginPath();

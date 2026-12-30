@@ -20,19 +20,12 @@
   .cards .unit i {max-height:65px}
 }
 #cockpit #ordnance.arming {color:#afffde;border-color:#afffde;box-shadow:inset 0 -2px #afffde}
-#cockpit.fighter #cycleTrack:after {content:"换目标"}
-#cockpit.fighter #nextUnit {width:auto;font-size:12px;padding:0 8px;gap:5px}
-#cockpit.fighter #giveBack {width:auto;font-size:12px;padding:0 8px;gap:5px}
-#cockpit.fighter #pilotTop button:before {width:16px;height:16px}
 @media(pointer:fine){
   #takeControl:after,#giveBack:after {content:"  V"}
   #nextUnit:after {content:"  Tab"}
   #cockpit:not(.fighter) #trigger:after {content:"  空格"}
   #cockpit:not(.fighter) #ordnance:after {content:"  Q"}
   #cockpit:not(.fighter) #counter:after {content:"  F"}
-  #cockpit.fighter #pilotWeapons #counter:after {content:"诱饵  F"}
-  #cockpit.fighter #pilotWeapons #trigger:after {content:"机炮  空格"}
-  #cockpit.fighter #pilotWeapons #ordnance:after {content:"导弹  Q"}
   #cockpit #pilotHelp {display:block;bottom:8px;font-size:12px}
 }
 
@@ -102,17 +95,10 @@
 #stratagem button:disabled {pointer-events:none}
 [data-driving] #hud #operation:not([hidden]) {z-index:2}
 [data-driving][data-mission] #pilotHelp {display:none!important}
-#cockpit.fighter #pilotTop #giveBack,#cockpit.fighter #pilotTop #nextUnit {width:auto;font-size:12px;padding:0 6px;gap:4px}
-[data-driving=sea] #cockpit:before,[data-driving=air] #cockpit.fighter:before {
+[data-driving=sea] #cockpit:before {
  content:"";position:absolute;inset:0;pointer-events:none;
  background:linear-gradient(111deg,#d3feff17 11%,#adebe607 24%,transparent 37%),radial-gradient(ellipse at 52% 44%,transparent 61%,#03171940);
  box-shadow:inset 0 5px 0 #19262a,inset 0 7px 0 #50707766,inset 0 -12px 0 #19262ac9
-}
-[data-driving=sea] #cockpit:after {
- content:"";position:absolute;inset:0;pointer-events:none;
- background:linear-gradient(82deg,transparent 0 11%,#192428 11.2%,#39464a 12%,#0b1114 12.5%,transparent 12.7%),
-            linear-gradient(-82deg,transparent 0 11%,#192428 11.2%,#39464a 12%,#0b1114 12.5%,transparent 12.7%);
- mask-image:linear-gradient(#000,transparent 86%)
 }
 
 [data-state=fight][data-operation]:not([data-mission]) #toast {top:max(94px,calc(env(safe-area-inset-top) + 88px))}
@@ -164,8 +150,6 @@
 #cockpit.handover #sight:before {content:"";position:absolute;inset:0;background:#050807;opacity:0;animation:handover .75s ease-out}
 @keyframes handover {from {opacity:1} 30% {opacity:.92} to {opacity:0}}
 @media(max-height:410px){#cockpit:not(.fighter) #pilotWeapons {bottom:max(15px,env(safe-area-inset-bottom))}}
-#cockpit.fighter #pilotStatus {font-size:13px}
-#cockpit.fighter #flightPower button {font-size:12px}
 @media(pointer:coarse){
  #viewTools #takeControl {min-height:44px;padding:0 13px;font-weight:700}
  #cockpit #pilotTop button {min-height:44px}

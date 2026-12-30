@@ -32,7 +32,7 @@ export class Field {
     this.surface = surface;
     this.tank = tank;
     const k = 1 / tank;
-    const cell = surface.domain === 'air' ? .6 : .2;   // empty airspace needs no finer ground grid
+    const cell = surface.domain === 'air' ? 1.15 : .2;   // empty airspace needs no finer ground grid
     const x0 = (surface.origin[0] - surface.cell / 2) * k, z0 = (surface.origin[1] - surface.cell / 2) * k;
     const w = surface.nx * surface.cell * k, d = surface.nz * surface.cell * k;
     this.cell = cell; this.x0 = x0; this.z0 = z0;
@@ -345,7 +345,7 @@ export class Field {
       // from the rim, with enough space for a finger to pick adjacent vehicles.
       const S = P.map(p => {
         const s = sign * ((this.cx(p) - mx) * ax + (this.cz(p) - mz) * az);
-        const score = authored ? -Math.abs(this.cx(p) - sign * this.bounds.maxx * (this.surface.domain === 'air' ? .6 : .86)) - .28 * Math.abs(this.cz(p)) : s;
+        const score = authored ? -Math.abs(this.cx(p) - sign * this.bounds.maxx * (this.surface.domain === 'air' ? .43 : .86)) - .28 * Math.abs(this.cz(p)) : s;
         return {p,s,score};
       }).sort((u,v) => v.score - u.score), out = [];
       for (const { p, s } of S) {

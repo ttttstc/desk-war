@@ -1,9 +1,12 @@
 // Local view and controls. No battle decisions are made from a render timer.
-import { Vector3, Matrix4 } from 'three';
+import { Vector3, Matrix4, PerspectiveCamera, Color } from 'three';
 import { controllable, take, release } from './control.js';
-import { visible, radarRange, acquireTime, lastSeen } from './airspace.js';
+import { visible, radarRange, seekTime, lockRange, lastSeen } from './airspace.js';
 import { MAN } from './squads.js';
-import { flightHud, rangeText } from './flight-hud.js';
+import { airScale } from './arena.js';
+import { flightHud, lengthText } from './flight-hud.js';
+import { armOf, left } from './arms.js';
+import { gyro, supported } from './gyro.js';
 import { called } from './muster.js';
 import { EQUIPMENT, NATIONS } from './arsenal.js';
 
@@ -18,7 +21,8 @@ function loadout(u) {
   if (u.man) return ['步枪',u.pilot?'放飞无人机':u.sam?'防空导弹':u.mort?'迫击炮':u.snipe?'狙击':u.tube?'反坦克弹':'手榴弹'];
   const t=u.T;
   if (t.awacs) return ['主动扫描',''];
-  return [guns[t.gun.kind],t.alt ? t.fighter?'空空导弹':t.ship?'反舰导弹':t.alt.shared?'炮射导弹':'制导弹' : ''];
+  if (t.fighter) return ['发射导弹',''];
+  return [guns[t.gun.kind],t.alt ? t.ship?'反舰导弹':t.alt.shared?'炮射导弹':'制导弹' : ''];
 }
 
 export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
@@ -26,19 +30,18 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   const primary=$('#trigger'), secondary=$('#ordnance'), flare=$('#counter');
   const hp=$('#pilotHP'), life=$('.hpTrack i'), motion=$('#pilotMotion'), status=$('#pilotStatus');
   const marker=$('#contact'), targetName=marker.firstElementChild;
-  const hud=$('#flightHud'), power=$('#flightPower'), boost=$('#afterburner'), brake=$('#airBrake');
-  const tracker=$('#cycleTrack'), lift=$('#liftPower'), scope=$('#scope'), visor=$('#visor');
+  const hud=$('#flightHud'), power=$('#flightPower'), lever=$('#throttle'), rails=$('#arsenal');
+  const viewMode=$('#viewMode'), tracker=$('#cycleTrack'), lift=$('#liftPower'), scope=$('#scope'), visor=$('#visor');
   const ways=[...$('#waypoints').children];
-  let drawFlight,warningAt=0, padTrack=false;
+  let drawFlight,warningAt=0, padTrack=false, padSwap=false;
   // Inline pictograms use the same strokes as the flight display.
   const icons={
     ordnance:'M12 2Q9 5 9 11L4 17V19L10 17L12 22L14 17L20 19V17L15 11Q15 5 12 2ZM12 6V10',
     counter:'M12 3V8M5 5L8 10M19 5L16 10M3 11L6 14M21 11L18 14M9 14L12 11L15 14M12 12V21',
-    trigger:'M6 7L9 3L12 7V18H6ZM6 15H12M14 10L17 6L20 10V21H14ZM14 18H20',
-    airBrake:'M4 6L12 12L20 6M4 13L12 19L20 13',
-    afterburner:'M4 11L12 5L20 11M4 18L12 12L20 18',
+    trigger:'M12 2Q9 5 9 11L4 17V19L10 17L12 22L14 17L20 19V17L15 11Q15 5 12 2ZM12 6V10',
+    gyro:'M7 6H17V18H7ZM3 9Q1 12 3 15M21 9Q23 12 21 15M11 15.5H13',
     cycleTrack:'M3 9V4H9M15 4H21V9M21 15V20H15M9 20H3V15M8 12L12 8L16 12L12 16Z',
-    giveBack:'M4 12H20M10 6L4 12L10 18',nextUnit:'M4 9H20L15 4M20 15H4L9 20'
+    viewMode:'M3 7H15V17H3ZM15 11L21 8V16L15 13',giveBack:'M4 12H20M10 6L4 12L10 18',nextUnit:'M4 9H20L15 4M20 15H4L9 20'
   };
   for (const [id,d] of Object.entries(icons)) {
     const b=$('#'+id);
@@ -47,8 +50,13 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   const ctx=$('#radar').getContext('2d'), keys=new Set(), presses=new Map();
   const world=new Matrix4(), eye=new Vector3(), aim=new Vector3(), v=new Vector3();
   let active=null, B=null, unit=null, weapons, joy=null, look=null, zoom=false, radarAt=0;
-  let kills=0, hitAt=-9, hint='', hintUntil=0, lastPad=0, levelUntil=0;
+  let watched=false, kills=0, hitAt=-9, hint='', hintUntil=0, lastPad=0, levelUntil=0;
   const aimers=new Map();
+  // A pilot normally sees his aircraft from behind. The nose view is one tap away.
+  let nose=false, trail=null;
+  try{nose=localStorage.getItem('tw-nose')==='1';}catch{}
+  const portrait=$('#targetCam'), lens=new PerspectiveCamera(26,1.4,.1,60), clearOld=new Color(), filmed=new WeakSet();
+  let filmTarget=null;
   let sx=0,sy=0, moveX=0,moveY=0, dragX=0, dragY=0, lastHP=1;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const occupants=()=>game().battle.units.filter(u=>controllable(u,game().me));
@@ -56,14 +64,34 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   const taps=new Set();
   // Latch a short tap only to the track under the reticle, never to the next contact.
   let pending=null;
-  const clearLaunch=()=>{pending=null;secondary.classList.remove('arming');};
+  const clearLaunch=()=>{pending=null;primary.classList.remove('arming');};
+  // The thrust lever stays where it is put, so the thumb is free for the
+  // weapons. Only the brake springs back.
+  let thrust=0, leverId=null, swap=0, flick=null, burned=false, idle=0;
+  const tilt=gyro(), tiltKey=$('#gyro');
+  let tiltAt=0;
+  function push(e) {
+    const r=lever.getBoundingClientRect(), x=cap(1-2*(e.clientY-r.top-13)/(r.height-26),-1,1);
+    thrust=Math.abs(x)<.16?0:x;
+  }
+  async function tilting(want,quiet=false) {
+    if(want) {
+      const ok=await tilt.start();
+      tiltAt=ok?performance.now():0;
+      if(!ok && !quiet && active){hint='未获得体感权限';hintUntil=B.t+2.4;}
+    } else {tilt.stop();tiltAt=0;}
+    tiltKey.classList.toggle('pressed',tilt.on);
+    tiltKey.setAttribute('aria-pressed',tilt.on);
+    if(!quiet)try{localStorage.setItem('tw-gyro',tilt.on?'1':'0');}catch{}
+    if(tilt.on && !quiet && active){hint=unit.T.plane?'体感已开 · 左右倾斜转弯，向身前扳起爬升':'体感已开 · 转动手机瞄准';hintUntil=B.t+3;}
+  }
   const keyboard=matchMedia('(pointer:fine)');
   const held=k=>[...presses.values()].includes(k);
   /** keep: the thumbs stay where they are while the seat changes */
   function clear(event,keep=false) {
     clearLaunch(); presses.clear(); taps.clear(); aimers.clear(); moveX=moveY=0;
     if(!keep){keys.clear(); joy=look=null; sx=sy=dragX=dragY=0;}
-    padTrack=false;
+    padTrack=false;leverId=flick=null;swap=0;thrust=0;
     if(!keep) stick.firstElementChild.style.transform='';
     if (unit?.hand) Object.assign(unit.hand,{gas:0,turn:0,climb:0,steer:0,yawTrim:0,level:false,cycle:false,fire:false,alt:false,flare:false,boost:false});
   }
@@ -71,11 +99,13 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     if (!active) return;
     clear();
     if(document.pointerLockElement===sight) document.exitPointerLock();
+    tilt.stop();tiltKey.classList.remove('pressed');
+    trail=filmTarget=null;portrait.hidden=true;game().chase=false;
     active.firstPerson=null; release(B); active=unit=B=null;
     document.body.removeAttribute('data-driving');
     shell.hidden=true;
     shell.classList.remove('fighter','boosting');
-    hud.hidden=power.hidden=tracker.hidden=lift.hidden=scope.hidden=true;
+    hud.hidden=power.hidden=tracker.hidden=viewMode.hidden=lift.hidden=scope.hidden=rails.hidden=tiltKey.hidden=true;
     if(restore) onExit();
   }
   // One seat for each vehicle and for each squad. Inside a squad the next man
@@ -112,7 +142,9 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     const G=game(), list=seats(), i=unit?list.findIndex(q=>crew(q)===crew(unit)):-1;
     const u=to || (next?list[(i+1)%list.length] : occupants().find(q=>G.sel.has(q.id)) || pickSeat(list));
     if (!u) return;
-    clear(null,!!active);
+    clear(null,!!active);trail=null;tilt.centre();
+    let wants=false;try{wants=localStorage.getItem('tw-gyro')==='1';}catch{}
+    if(!active && wants && supported() && !tilt.on)tilting(true,true);
     if(!take(G.battle,u,G.me)) return;
     B=G.battle; unit=u; active=view(); zoom=false; radarAt=0; lastHP=u.hp; kills=u.kills; hitAt=-9; hint=''; scope.classList.remove('pressed');
     G.sel.clear(); G.sel.add(u.id); onEnter();
@@ -124,7 +156,10 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     put($('#nextUnit'),u.T.fighter?'换机':'换单位');
     shell.classList.toggle('fighter',!!u.T.fighter);
     shell.classList.remove('boosting');
-    hud.hidden=power.hidden=tracker.hidden=!u.T.fighter;
+    hud.hidden=power.hidden=tracker.hidden=viewMode.hidden=rails.hidden=!u.T.fighter;
+    rails.classList.toggle('single',(u.T.arms?.length||0)<2);
+    tiltKey.hidden=!supported();
+    G.chase=!!u.T.fighter && !nose;
     lift.hidden=!u.air || !!u.T.plane;
     scope.hidden=!!u.T.plane || u.man && !u.snipe;
     for (const b of [primary,secondary,flare]) {
@@ -134,17 +169,23 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     warningAt=0;
     document.body.dataset.driving=plane?'air':u.T.ship?'sea':u.man?'foot':'land';
     shell.hidden=false;
-    put($('#pilotName'),(u.nation?NATIONS[u.nation]+' · ':'')+name(u));
+    put($('#pilotName'),(u.nation && !u.T.fighter?NATIONS[u.nation]+' · ':'')+name(u));
     put($('#pilotHelp'),keyboard.matches?'WASD 移动 · 鼠标瞄准':'');
     shell.classList.remove('hurt','locked'); marker.hidden=true;
     flare.classList.remove('urgent');
     secondary.hidden=!weapons[1]; flare.hidden=!(u.T.flares || u.T.torpedo || u.T.wingOptions);
     $('#nextUnit').hidden=list.length<2;
+    try{
+      if(plane && supported() && !tilt.on && !localStorage.getItem('tw-tilt-tip')) {
+        localStorage.setItem('tw-tilt-tip','1');hint='点左上角体感键，可倾斜手机操控';hintUntil=B.t+4.5;
+      }
+    }catch{}
     sync();
   }
   function perspective(cam,aspect) {
     if(!active || !unit?.hand || !unit.alive || B.over) return false;
     const u=unit,h=u.hand,T=u.T,G=game();
+    if(T.fighter && !nose)return follow(cam,aspect,G);
     const a=T.plane?u.a:h.yaw, p=T.plane?u.g||0:h.pitch;
     const front=T.plane ? .28*T.size : T.carrier ? -.11*T.size : T.ship ? .14*T.size : 0;
     eye.set(u.x+front*Math.cos(u.a),B.eye(u)+(T.carrier ? .31 : T.ship ? .266 : u.air ? .074 : u.man ? 0 : .037),u.z+front*Math.sin(u.a));
@@ -162,6 +203,56 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     cam.fov=zoom?(u.snipe?23:36):T.plane?speedFov:T.ship?56:62;
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     return true;
+  }
+  /** Behind the tail. The camera turns a little later than the aircraft, so a
+   *  bank and a pull are seen as movement of the airframe in the picture. */
+  function follow(cam,aspect,G) {
+    const u=unit, S=u.T.size, now=B.t, roll=(u.roll||0);
+    if(!trail)trail={a:u.a,g:u.g||0,r:roll,v:u.v,t:now};
+    const dt=Math.max(0,Math.min(.1,now-trail.t));trail.t=now;
+    const ease=k=>1-Math.exp(-dt*k), turn=Math.atan2(Math.sin(u.a-trail.a),Math.cos(u.a-trail.a));
+    trail.a+=turn*ease(4.6);trail.g+=((u.g||0)-trail.g)*ease(4.2);
+    trail.r+=(roll-trail.r)*ease(4);trail.v+=(u.v-trail.v)*ease(2.4);
+    const fast=trail.v/u.T.speed-1, back=S*(1.24+cap(fast*.17,-.1,.19)), c=Math.cos(trail.g);
+    const x=u.x-Math.cos(trail.a)*c*back, z=u.z-Math.sin(trail.a)*c*back;
+    let y=u.y+.1-Math.sin(trail.g)*back+S*.315;
+    y=Math.max(y,B.f.solid(x,z)+.22);
+    eye.set(x,y,z);
+    aim.set(u.x+Math.cos(trail.a)*c*7,u.y+.1+S*.62+Math.sin(trail.g)*7,u.z+Math.sin(trail.a)*c*7);
+    cam.position.copy(eye).multiplyScalar(G.tank).applyMatrix4(world);
+    cam.lookAt(aim.multiplyScalar(G.tank).applyMatrix4(world));
+    cam.rotateZ(-trail.r*.42);
+    if(!reduced.matches) {
+      // Full thrust and near blasts reach the camera.
+      trail.burn=(trail.burn||0)+((u.boosting?1:0)-(trail.burn||0))*ease(6);
+      const jolt=.0022*trail.burn+.012*Math.min(1,G.fx.shake||0), s=now*6.283;
+      cam.rotateX(jolt*Math.sin(s*17));cam.rotateY(jolt*.8*Math.sin(s*23+1));
+    }
+    cam.near=Math.max(.00036,G.tank*.05);cam.aspect=aspect;
+    cam.fov=zoom?34:reduced.matches?56:56+cap(fast*9,-3,10);
+    cam.updateProjectionMatrix();cam.updateMatrixWorld();
+    return true;
+  }
+  /** a second, tiny picture of the contact, drawn straight into its frame */
+  function film(r,G,ratio) {
+    const t=filmTarget;
+    if(!active || portrait.hidden || !t?.alive)return;
+    const v=G.vis.get(t.id);if(!v)return;
+    const q=portrait.firstElementChild.getBoundingClientRect(), root=v.root, shown=root.visible;
+    if(!filmed.has(v)){filmed.add(v);root.traverse(o=>o.layers.enable(5));}
+    if(!filmed.has(G.scene)){filmed.add(G.scene);G.scene.traverse(o=>{if(o.isLight)o.layers.enable(5);});lens.layers.set(5);}
+    root.visible=true;
+    root.position.set(t.x,t.y+.1,t.z);root.rotation.set(t.roll||0,-t.a,t.g||0);
+    const a=t.a+2.45+.22*Math.sin(B.t*.35),d=t.T.size*2.55;
+    lens.position.set(t.x+Math.cos(a)*d,t.y+.1+d*.34,t.z+Math.sin(a)*d);
+    lens.lookAt(t.x,t.y+.1,t.z);lens.aspect=q.width/q.height;lens.updateProjectionMatrix();
+    const x=q.left*ratio,y=(innerHeight-q.bottom)*ratio,w=q.width*ratio,h=q.height*ratio,alpha=r.getClearAlpha(),auto=r.shadowMap.autoUpdate;
+    r.getClearColor(clearOld);
+    r.setScissorTest(true);r.setScissor(x,y,w,h);r.setViewport(x,y,w,h);
+    r.setClearColor(0x25404b,1);r.clear();r.shadowMap.autoUpdate=false;
+    r.render(G.scene,lens);
+    r.setScissorTest(false);r.setViewport(0,0,innerWidth*ratio,innerHeight*ratio);
+    r.setClearColor(clearOld,alpha);r.shadowMap.autoUpdate=auto;root.visible=shown;
   }
   function input() {
     if(!active) return;
@@ -181,35 +272,54 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       h.pitch=cap(h.pitch-moveY*scale,-1.03,.91);
     }
     moveX=moveY=0;
+    if(flick && performance.now()-flick.t>110){presses.set(flick.id,'fire');taps.add('fire');flick=null;}
+    const [ty,tp]=tilt.turn(), [bank,climb]=plane?tilt.yoke():[0,0];
+    if(!plane && tilt.on) {
+      const gain=zoom?.9:1.5;
+      h.yaw+=ty*gain;h.pitch=cap(h.pitch+tp*gain,-1.03,.91);
+    }
+    if(tiltAt && performance.now()-tiltAt>1600) {
+      tiltAt=0;
+      if(!tilt.alive){tilting(false);hint='此设备没有提供陀螺仪数据';hintUntil=B.t+2.6;}
+    }
     const shift=keys.has('ShiftLeft')||keys.has('ShiftRight');
-    const braking=unit.T.fighter && (held('brake')||keys.has('KeyS'));
-    h.gas=braking?-1:cap(sy+pressed('KeyW')-pressed('KeyS'),-1,1);
-    h.boost=!!unit.T.fighter && !braking && (shift||held('boost'));
-    h.turn=cap(sx+pressed('KeyD')-pressed('KeyA')+pressed('ArrowRight')-pressed('ArrowLeft'),-1,1);
-    h.climb=pressed('ArrowUp')-pressed('ArrowDown')+Number(held('up'))-Number(held('down'));
+    const braking=unit.T.fighter && !shift && (thrust<-.16||keys.has('KeyS'));
+    h.gas=braking?Math.min(-.5,thrust<0&&!keys.has('KeyS')?thrust:-1):cap(sy+pressed('KeyW')-pressed('KeyS'),-1,1);
+    h.boost=!!unit.T.fighter && !braking && (shift||thrust>.5);
+    h.turn=cap(sx+bank+pressed('KeyD')-pressed('KeyA')+pressed('ArrowRight')-pressed('ArrowLeft'),-1,1);
+    h.climb=(plane&&!unit.T.fighter?climb:0)+pressed('ArrowUp')-pressed('ArrowDown')+Number(held('up'))-Number(held('down'));
     h.fire=taps.has('fire')||held('fire')||keys.has('Space');
     h.alt=taps.has('alt')||held('alt')||keys.has('KeyQ');
     h.flare=taps.has('flare')||held('flare')||keys.has('KeyF');
     if (unit.T.fighter) {
+      if (taps.has('prev')||taps.has('next')||keys.has('KeyQ')&&!swap||keys.has('KeyE')&&!swap) {
+        clearLaunch();h.swap=taps.has('prev')||keys.has('KeyQ')?-1:1;
+      }
+      swap=Number(keys.has('KeyQ')||keys.has('KeyE'));
+      h.fire=h.alt=h.fire||held('alt')||taps.has('alt');
       if (taps.has('track')) clearLaunch();
       const lock=h.lock;
-      if (taps.has('alt') && lock?.alive && unit.cool2<=0 && unit.racks>0 && !unit.inward) {
+      if ((taps.has('fire')||taps.has('alt')) && lock?.alive && unit.cool2<=0 && unit.racks>0 && !unit.inward) {
         pending={target:lock,until:B.t+1.25,ammo:unit.racks};
       }
       if (pending && (B.t>pending.until || lock!==pending.target || !lock?.alive ||
           unit.inward || unit.racks!==pending.ammo || unit.cool2>0)) clearLaunch();
-      if (pending) {h.alt=true; secondary.classList.add('arming');}
+      if (pending) {h.alt=true; primary.classList.add('arming');}
       const pad=navigator.getGamepads?.()?.[0];
       const axis=i=>{const x=pad?.axes[i]||0;return Math.sign(x)*Math.pow(Math.max(0,Math.abs(x)-.11)/.89,1.4);};
       const down=i=>!!pad?.buttons[i]?.pressed;
       const fine=x=>Math.sign(x)*x*x;
-      h.gas=braking?-1:cap(pressed('KeyW')-(pad?.buttons[6]?.value||0),-1,1);
-      h.turn=cap(fine(sx)+pressed('KeyD')-pressed('KeyA')+axis(0),-1,1);
-      h.climb=cap(h.climb+fine(sy)+axis(1),-1,1);
+      h.gas=braking?h.gas:cap(pressed('KeyW')+Math.max(0,thrust)-(pad?.buttons[6]?.value||0),-1,1);
+      h.turn=cap(fine(sx)+bank+pressed('KeyD')-pressed('KeyA')+axis(0),-1,1);
+      h.climb=cap(h.climb+fine(sy)+climb+axis(1),-1,1);
+      // Hands off for a moment: a phone pilot is brought back to level flight.
+      if(h.climb || !touch){idle=B.t;} else if(B.t-idle>.9)h.pitch-=cap(h.pitch,-.006,.006);
       h.yawTrim=pressed('ArrowRight')-pressed('ArrowLeft')+Number(down(5))-Number(down(4));
       h.level=keys.has('KeyR')||down(11)||performance.now()<levelUntil;
       h.boost=(h.boost||down(7)) && h.gas>=0;
-      h.fire||=down(1);h.alt||=down(0);h.flare||=down(10);
+      h.alt||=down(0);h.flare||=down(1)||down(10);
+      if((down(14)||down(15))&&!padSwap)h.swap=down(14)?-1:1;
+      padSwap=down(14)||down(15);
       if(taps.has('track')||down(3)&&!padTrack)h.cycle=true;
       padTrack=down(3);
     }
@@ -240,9 +350,10 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     const L=goals(), W=innerWidth, H=innerHeight, cam=game().cam;
     ways.forEach((e,i)=>{
       const w=L[i];
-      e.hidden=!w;
-      if(!w)return;
-      const d=Math.hypot(w.x-u.x,w.z-u.z);
+      const d=w && Math.hypot(w.x-u.x,w.z-u.z);
+      // In the air the sky over a zone is wide. Inside it, or with a lock, the mark only clutters.
+      e.hidden=!w || u.T.fighter && !!w.r && (d<w.r || !!u.hand.lock);
+      if(e.hidden)return;
       v.set(w.x,w.y??(u.T.plane?u.T.alt0:Math.max(0,B.f.ground(w.x,w.z))+.55),w.z).project(cam);
       const behind=v.z>1;
       let x=v.x*(behind?-1:1), y=v.y*(behind?-1:1);
@@ -257,16 +368,23 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       e.classList.toggle('out',out);
       e.style.opacity=!out && Math.abs(x)*W<90 && Math.abs(y)*H<60 ? .45 : 1;
       e.firstElementChild.style.transform=out?'rotate('+Math.atan2(x*W,y*H).toFixed(2)+'rad)':'';
-      put(e.lastElementChild,w.label+(w.r && d<w.r?' · 已进入':'  '+(u.T.fighter?rangeText(d):d.toFixed(0))));
+      put(e.lastElementChild,w.label+(w.r && d<w.r?' · 已进入':'  '+(u.T.fighter?lengthText(d*airScale(game().surface.table,game().tank).unit):d.toFixed(0))));
     });
   }
   function radar(u,yaw) {
     if(B.t<radarAt) return;
     radarAt=B.t+.075;
-    ctx.clearRect(0,0,180,180);ctx.save();ctx.translate(90,90);
+    const jet=u.T.fighter;
+    ctx.clearRect(0,0,180,180);ctx.save();ctx.translate(90,jet?104:90);
     ctx.lineWidth=1.3;ctx.strokeStyle='#fbf1cb52';
+    if(jet) {
+      // A square plate with the field of view, the aircraft low in the middle.
+      ctx.strokeStyle='#d8f6ffa0';ctx.setLineDash([4,5]);ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.moveTo(-92,-92);ctx.lineTo(0,0);ctx.lineTo(92,-92);ctx.stroke();ctx.setLineDash([]);
+    } else {
     for (const r of [41,83]) {ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();}
     ctx.fillStyle='#fed66322';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,83,-2.39,-.75);ctx.fill();
+    }
     const s=Math.sin(yaw),c=Math.cos(yaw),scale=u.T.radar ? 79/radarRange(u,B.t) : u.air?3.65:u.T.ship?2.32:6;
     // Where the hull points, against the direction of the sight.
     if(!u.man && !u.air) {
@@ -302,10 +420,12 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     if(unit.T.fighter) {
       const cooling=cd>.05;
       const count=ammo==null?'':String(ammo).padStart(2,'0');
-      const display=button===primary?'':cooling ? Math.ceil(cd*10)/10+'s' : count;
+      const display=count;
       put(button,display);
+      if(!cooling) button.span=0; else if(!(button.span>=cd)) button.span=cd;
+      button.style.setProperty('--load',cooling?(1-cd/button.span).toFixed(3):'1');
       button.setAttribute('aria-label',caption+' '+display);
-      button.title=caption+({trigger:'（空格）',ordnance:'（Q）',counter:'（F）'}[button.id]||'');
+      button.title=caption+({trigger:'（空格）',counter:'（F）'}[button.id]||'');
       button.classList.toggle('waiting',cooling||ammo===0);
       return;
     }
@@ -356,15 +476,33 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     const flight=wing && ({launch:'正在起飞',attack:'攻击中',return:'返航中',land:'正在降落'})[wing.phase];
     let message=flight || h.reason || (t?.alive?'锁定 · '+name(t):'');
     if (T.fighter) {
-      contact=drawFlight(game(),u,threat,heading) || t;
+      contact=drawFlight(game(),u,threat) || t;
+      filmTarget=contact?.alive && contact.air && visible(contact,u.team)?contact:null;
+      portrait.hidden=!filmTarget;
+      if(filmTarget)put(portrait.lastElementChild,name(filmTarget)+'  '+Math.ceil(100*filmTarget.hp/filmTarget.max)+'%');
       shell.classList.toggle('boosting',u.boosting);
-      shell.classList.toggle('locked',!!t && u.tracking===t && u.acquired>=acquireTime(t));
-      brake.classList.toggle('pressed',h.gas<-.42);
-      boost.classList.toggle('pressed',u.boosting);
-      boost.classList.toggle('waiting',!!u.cooling);
-      boost.lastElementChild.style.transform='scaleX('+u.reserve+')';
-      put(boost.firstElementChild,u.cooling?(u.reserve>=.25?'松开':'冷却'):u.boosting?'加力中':'加力');
-      message=u.evadedUntil>B.t?'已摆脱':h.alt && !u.tracking?h.reason:pending && u.cool2<=0?'锁定中 · 自动发射':'';
+      if(u.boosting && !burned)game().audio?.play('jet',null,null,{v:.4,rate:1.25});
+      burned=u.boosting;
+      shell.classList.toggle('locked',!!t && u.tracking===t && u.acquired>=seekTime(u,t));
+      // An empty tank puts the lever back to cruise.
+      if(u.cooling && thrust>.5 && leverId==null)thrust=0;
+      const at=h.boost?Math.max(.62,thrust):h.gas<-.42?Math.min(-.62,thrust):thrust;
+      lever.style.setProperty('--at',at.toFixed(3));
+      lever.style.setProperty('--fuel',u.reserve.toFixed(3));
+      lever.classList.toggle('waiting',!!u.cooling);
+      lever.classList.toggle('burning',!!u.boosting);
+      lever.classList.toggle('braking',h.gas<-.42);
+      lever.setAttribute('aria-valuenow',Math.round(at*100));
+      const arm=armOf(u);
+      put(rails.children[1].firstElementChild,arm.name);
+      put(rails.children[1].lastElementChild,arm.tag+' '+T.arms.map((a,i)=>i===u.pick?'●':left(u,i)?'○':'·').join(''));
+      // A radar that has a hold on this aircraft, before anything is in the air.
+      const hunter=B.veh.find(e=>e.alive && e.team!==u.team && e.T.fighter && e.tracking===u && e.acquired>=seekTime(e,u)*.6);
+      shell.classList.toggle('painted',!!hunter||inbound);
+      if(watched && !hunter && !inbound && u.boosting){hint='已摆脱锁定';hintUntil=B.t+1.4;}
+      watched=!!hunter;
+      message=u.evadedUntil>B.t?'已摆脱导弹':h.alt && !u.tracking?h.reason:pending && u.cool2<=0?'锁定中 · 自动发射':
+        hunter?'被雷达锁定 · '+(u.cooling?'转向规避':'加推力摆脱'):'';
     }
     if (T.awacs) message=(u.scanUntil>B.t?'增强扫描':'共享航迹')+' · '+B.veh.filter(v=>v.team!==u.team && v.alive && v.linked).length;
     if (!message && h.noticeUntil>B.t) message=h.notice;
@@ -375,7 +513,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       if (T.fighter) {
         const a=Math.atan2(threat.z-u.z,threat.x-u.x)-u.a;
         const clock=(Math.round(a*6/Math.PI)+12)%12||12;
-        message+=' · '+clock+' 点钟'+(nearest<=5 && u.flares?' · 释放诱饵':'');
+        message+=' · '+clock+' 点钟'+(nearest<=5 && u.flares?' · 释放诱饵':u.boosting?' · 摆脱中 '+Math.round(100*(1-Math.max(0,threat.grip)))+'%':u.cooling?'':' · 加推力并急转');
         if(ready() && B.t>=warningAt) {
           game().audio?.alarm(nearest<9);
           warningAt=B.t+(nearest<9?.23:.62);
@@ -384,18 +522,18 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     }
     put(status,message);
     status.classList.toggle('danger',inbound);
-    marker.hidden=!contact?.alive || T.fighter && !contact.tracked;
+    marker.hidden=!contact?.alive || T.fighter;
     if(!marker.hidden) {
       const t=contact;
       v.set(t.x,B.mid(t),t.z).project(game().cam);
       marker.hidden=v.z>1 || v.z< -1 || Math.abs(v.x)>1 || Math.abs(v.y)>1;
       marker.style.left=(50+50*v.x)+'%'; marker.style.top=(50-50*v.y)+'%';
-      marker.classList.toggle('flip',!!T.fighter && (v.x>.58 || v.x<0 && v.x>-.48));
-      put(targetName,T.fighter?rangeText(Math.hypot(t.x-u.x,t.y-u.y,t.z-u.z))+'\n'+name(t):(t.spotted>B.t?'已标定 · ':'')+name(t)+' '+Math.ceil(100*t.hp/t.max)+'%\n'+Math.hypot(t.x-u.x,t.z-u.z).toFixed(1)+' / '+reach(u,t));
+      put(targetName,(t.spotted>B.t?'已标定 · ':'')+name(t)+' '+Math.ceil(100*t.hp/t.max)+'%\n'+Math.hypot(t.x-u.x,t.z-u.z).toFixed(1)+' / '+reach(u,t));
     }
     radar(u,T.plane?u.a:h.yaw);
     waypoints(u);
-    label(primary,flight||weapons[0],flight?0:u.cool);
+    if(T.fighter)label(primary,armOf(u).name,u.cool2,u.racks);
+    else label(primary,flight||weapons[0],flight?0:u.cool);
     if(weapons[1]){
       const ammo=u.pilot?u.drone:weapons[1]==='手榴弹'?u.gren:T.racks?u.racks:null;
       const cd=u.man?u.pilot ? Math.max(0,-(u.up_||0)) : u.mort?u.mload : u.tube||u.sam||u.snipe?u.load:u.gload :
@@ -420,6 +558,12 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     if(!active || !ready())return;
     if(e.pointerType==='mouse' && e.button===1)return;
     if(b===scope) {scope.classList.toggle('pressed');e.preventDefault();return;}
+    if(e.target.closest('#throttle')) {leverId=id;push(e);e.preventDefault();e.target.setPointerCapture?.(id);return;}
+    if(b===primary && unit.T.fighter) {
+      // A tap or a hold fires. A sideways flick brings the next missile up.
+      flick={id,x:e.clientX,t:performance.now()};
+      e.preventDefault();e.target.setPointerCapture?.(id);return;
+    }
     if(b) {
       presses.set(id,b.dataset.trigger);
       // The thumb on the trigger also aims: slide it to turn the view.
@@ -427,7 +571,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     }
     else if(e.target.closest('#stick')) {
       // A double tap on the stick levels an aircraft.
-      if(e.timeStamp-lastPad<320)levelUntil=performance.now()+420;
+      if(e.timeStamp-lastPad<320){levelUntil=performance.now()+420;tilt.centre();}
       lastPad=e.timeStamp;joy=id;pad(e);
     }
     else if(e.target===sight || e.target.id==='flightHud') {
@@ -447,6 +591,12 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       return;
     }
     if(e.pointerId===joy) {pad(e);return;}
+    if(e.pointerId===leverId) {push(e);return;}
+    if(e.pointerId===flick?.id) {
+      const dx=e.clientX-flick.x;
+      if(Math.abs(dx)>28){taps.add(dx>0?'next':'prev');flick=null;}
+      return;
+    }
     const hold=aimers.get(e.pointerId);
     if(hold) {
       const dx=e.clientX-hold[0],dy=e.clientY-hold[1];
@@ -461,7 +611,10 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   });
   function up(e) {
     if(!active)return;
-    const id=e.pointerId; presses.delete(id); aimers.delete(id);
+    const id=e.pointerId;
+    if(flick?.id===id){if(e.type==='pointerup')taps.add('fire');flick=null;}
+    presses.delete(id); aimers.delete(id);
+    if(id===leverId) {leverId=null;if(thrust<0)thrust=0;}
     if(id===joy) {joy=null;sx=sy=0;stick.firstElementChild.style.transform='';}
     if(id===look) look=null;
   }
@@ -472,7 +625,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   window.addEventListener('keydown',e=>{
     if(!enabled() || !ready() || e.altKey || e.ctrlKey || e.metaKey)return;
     if(!active && e.code!=='KeyV')return;
-    if (!['KeyV','Escape','Tab','Space','KeyQ','KeyF','KeyW','KeyA','KeyS','KeyD',
+    if (!['KeyV','Escape','Tab','Space','KeyQ','KeyF','KeyE','KeyW','KeyA','KeyS','KeyD',
       'ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyR','KeyT','KeyZ'].includes(e.code)) return;
     e.stopImmediatePropagation();e.preventDefault();
     if(e.repeat)return;
@@ -486,7 +639,13 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   },true);
   window.addEventListener('keyup',e=>keys.delete(e.code),true);
   entry.onclick=()=>begin();
+  viewMode.onclick=()=>{
+    nose=!nose;trail=null;
+    try{localStorage.setItem('tw-nose',nose?'1':'0');}catch{}
+    if(unit?.T.fighter)game().chase=!nose;
+  };
+  tiltKey.onclick=()=>tilting(!tilt.on);
   $('#giveBack').onclick=()=>leave();
   $('#nextUnit').onclick=()=>begin(true);
-  return {sync,input,leave,get active(){return !!active;}};
+  return {sync,input,leave,film,get active(){return !!active;}};
 }

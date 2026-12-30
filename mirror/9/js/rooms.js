@@ -528,12 +528,15 @@ export async function roomScene(id, baking=false) {
   } else console.warn('room light geometry mismatch',id);
   const light=lightRoom(scene,surface,id,buckets,root,walls,contact);
   surface.light.dir=light.dir.toArray();
+  surface.light.sun=light.warm.toArray().map(v=>.42+1.3*v);
   scene.userData.detail=finishes.asphalt?.map||tex.plaster;
   const wave=wet ? (await import('./water.js')).makeWater(scene,root,surface,A,light.dir) : null;
   const picture=roomView(id,scene,root,moving,wave,A.tank,light.dir);
   scene.userData.drawRoom=picture.draw;
   const time={value:0};
-  scene.userData.animate=(dt,cam,r)=>{
+  scene.userData.prepare=r=>light.prepare(r);
+  scene.userData.mirrors=t=>{for(const k of ['metal','brass','glass','mirror','ice'])if(buckets.has(k))buckets.get(k).envMap=t;};
+  scene.userData.animate=(dt,cam,r,driving)=>{
     light.prepare(r);
     time.value+=dt;
     for(let i=0;i<moving.length;i++){
@@ -542,7 +545,7 @@ export async function roomScene(id, baking=false) {
       o.rotation.z=Math.sin(t*.84)*.019;
       o.rotation.x=Math.cos(t)*.017;
     }
-    for(const [x,z,edge,o] of walls) o.visible=(x||z?cam.position.x*x+cam.position.z*z:cam.position.y)<(edge-.32)*A.tank;
+    for(const [x,z,edge,o] of walls) o.visible=(x||z?cam.position.x*x+cam.position.z*z:cam.position.y)<(edge-(driving?.32:5.6))*A.tank;
     wave?.update(r,cam,dt);
   };
   return {scene,surface,dispose(){

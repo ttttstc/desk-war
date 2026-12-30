@@ -119,7 +119,7 @@ for(const [k,item] of Object.entries(EQUIPMENT)) {
     const [u,friend,e]=B.veh;
     Object.assign(u,{x:-34,z:0});
     Object.assign(friend,{x:-14,z:0});
-    Object.assign(e,{x:24,z:0});
+    Object.assign(e,{x:62,z:0});
     sweep(B);
     assert(e.linked && e.tracked && lockRange(friend,e)>friend.T.lock,k+' relay');
     assert(take(B,u,0));
@@ -201,6 +201,19 @@ for(const [boost,turn] of [[false,false],[false,true],[true,false],[true,true]])
   const balance=u.reserve;
   run(18);
   assert(u.reserve>balance && !u.boosting);
+}
+// Thrust also shakes off the radar before anything is launched.
+{
+  const hold=boost=>{
+    const B=duel('living','j20','f22',{seed:87}),[u,e]=B.veh;
+    Object.assign(u,{x:0,z:0,a:Math.PI/2,cool:999,cool2:999});
+    Object.assign(e,{x:-34,z:0,a:0,cool:999,cool2:999,racks:8});
+    assert(take(B,u,0));u.hand.boost=boost;
+    let most=0;
+    for(let i=0;i<150;i++){e.a=Math.atan2(u.z-e.z,u.x-e.x);e.mark=e.tgt=u;e.cool2=999;B.step(1/60);if(i>60)most=Math.max(most,e.acquired);}
+    return most;
+  };
+  assert(hold(false)>.9 && hold(true)<.2,'radar hold '+hold(false)+' '+hold(true));
 }
 console.log('加力、减速、交还、储量恢复及相同来袭角度下的机动摆脱通过');
 
