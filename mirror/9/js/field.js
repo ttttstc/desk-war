@@ -345,7 +345,7 @@ export class Field {
       // from the rim, with enough space for a finger to pick adjacent vehicles.
       const S = P.map(p => {
         const s = sign * ((this.cx(p) - mx) * ax + (this.cz(p) - mz) * az);
-        const score = authored ? -Math.abs(this.cx(p) - sign * this.bounds.maxx * .86) - .28 * Math.abs(this.cz(p)) : s;
+        const score = authored ? -Math.abs(this.cx(p) - sign * this.bounds.maxx * (this.surface.domain === 'air' ? .6 : .86)) - .28 * Math.abs(this.cz(p)) : s;
         return {p,s,score};
       }).sort((u,v) => v.score - u.score), out = [];
       for (const { p, s } of S) {

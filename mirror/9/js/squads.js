@@ -111,7 +111,7 @@ export class SquadBattle extends Battle {
 
   // ---- the squad ----
   lead(q) {
-    const L = q.men = q.men.filter(u => u.alive); if (!L.length) { q.gone = true; return; } let x = 0, z = 0; for (const u of L) { x += u.x; z += u.z; } q.x = x / L.length; q.z = z / L.length; const push = this.push = Math.max(this.dull, clamp((this.t - 45) / 60, 0, 1));
+    const L = q.men = q.men.filter(u => u.alive); if (!L.length) { q.gone = true; return; } let x = 0, z = 0; for (const u of L) { x += u.x; z += u.z; } q.x = x / L.length; q.z = z / L.length; const push = this.push = Math.max(this.dull, clamp((this.t - this.fresh) / 100, 0, 1));
     if (this.t < q.late) return;
     // two left: they run over to the nearest squad with room
     if (q.solo && !L[0].mort && !L[0].drone && !L[0].flying?.alive && !(L[0].sam && this.planes(q.team)) && !(L[0].snipe && (this.hunted(q.team) || this.last(q.team)))) { q.solo = false; L[0].snipe = L[0].prey = null; } if (L.length <= 2 && !q.order && !q.solo) { let b = null, bd = 9; for (const s of this.squads) if (s !== q && !s.gone && !s.solo && s.team === q.team && s.men.length && s.men.filter(u => u.alive).length + L.length <= MAN.squad) { const d = SM.hypot(s.x - q.x, s.z - q.z); if (d < bd) { bd = d; b = s; } } if (b) { for (const u of L) { u.q = b; b.men.push(u); u.slot = null; u.hide = null; u.own = null; u.pi = 0; u.tube &&= !b.men.some(m => m !== u && m.alive && m.tube); } this.places(b); q.men = []; q.gone = true; return; } }

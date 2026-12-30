@@ -1,5 +1,5 @@
 import {CHAPTERS,missionFor} from './campaign.js';
-import {LIMIT,RESERVES} from './operations.js';
+import {nextReserve} from './operations.js';
 
 const $=s=>document.querySelector(s);
 const key=m=>'tw-chapter-1-'+m.id;
@@ -87,12 +87,12 @@ export function operationHud(G) {
   const status=fx.until>B.t?({scan:'侦察',silent:'静默',decoy:'诱饵'})[fx.id]+' '+Math.ceil(fx.until-B.t):wait>0?'计谋 '+wait:'计谋';
   if(key.textContent!==status){key.textContent=status;key.disabled=wait>0;}
   const m=o.mission,p=m?.phases[o.stage];
-  const reinforcement=o.waves?'增援 '+Math.max(0,Math.ceil(RESERVES[RESERVES.length-o.waves]-B.t))+'秒':'';
+  const reinforcement=o.waves?'增援 '+Math.max(0,Math.ceil(nextReserve(o)-B.t))+'秒':'';
   if(m && stage!==o.stage && o.stage>0)save(m,o.stage);
   stage=o.stage;
-  const values=[clock(Math.max(0,Math.ceil(LIMIT-B.t))),
+  const values=[clock(Math.max(0,Math.ceil(o.limit-B.t))),
     p?(stage+1)+'/'+m.phases.length+'  '+p.text+sector(p):o.zones.map((z,i)=>'ABC'[i]+(z.owner<0?'·':z.owner===G.me?'我':'敌')).join('  '),
-    p?(p.seconds||p.count?Math.floor(o.objectiveTime)+' / '+(p.seconds||p.count)+(p.seconds?' 秒':''):p.kind==='escort'?'护送':'追击'):
+    p?(p.seconds||p.count?Math.floor(o.objectiveTime)+' / '+(p.seconds||p.count)+(p.seconds?' 秒':''):p.kind==='escort'?(o.waiting?'等待掩护':'护送'):'追击'):
       B.t-o.arrived<2?'增援抵达':reinforcement];
   values.forEach((v,i)=>{const e=bar.children[i];if(e.textContent!==v)e.textContent=v;});
 }

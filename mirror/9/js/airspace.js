@@ -26,46 +26,89 @@ export function sweep(B) {
       t.tracked=true;
       if (u.T.awacs) { t.linked=true; break; }
     }
+    // The side's plot keeps the last observed place and course, never the
+    // live position. Search patterns start there.
+    if(t.tracked)t.seen={x:t.x,z:t.z,vx:t.vx,vz:t.vz,t:B.t,n:0};
   }
 }
 
+/** near the aircraft one's own side has to protect */
+const threat=(B,u,t)=>{const m=B.ops?.mark;return !u.team && m?.alive && m.team===0 && t.T.fighter && dist(t,m)<62;};
 export function vector(B,u) {
   const ordered=B.marked(u);
   if (u.T.awacs) { u.tgt=null; return; }
-  // Remember only coordinates actually observed on radar. Reacquisition
-  // still requires a fresh sweep; a stale contact cannot guide a weapon.
-  const remember=t=>{u.fix={x:t.x,z:t.z,until:B.t+24};};
-  if (ordered?.tracked) { u.tgt=ordered; remember(ordered); return; }
+  // A fresh contact starts the next search from the enemy's side again.
+  const engage=t=>{u.tgt=t;u.reverse=false;u.searchLeg=0;};
+  if (ordered?.tracked) { engage(ordered); return; }
   let best=null, score=Infinity;
   for (const t of B.veh) {
     if (!t.alive || t.team===u.team || !t.tracked) continue;
-    let q=dist(u,t)-(t===u.tgt?5:0);
+    // An attacker goes for the aircraft the mission is about.
+    let q=dist(u,t)-(t===u.tgt?5:0)-(u.team && t===B.ops?.mark ? 6 : 0)-(threat(B,u,t) ? 14 : 0);
     // Split a patrol across contacts unless the player orders focus fire.
     for (const p of B.veh) if (p!==u && p.alive && p.team===u.team && p.tgt===t) q+=7;
     if (q<score) { best=t; score=q; }
   }
-  u.tgt=best;
-  if(best)remember(best);
+  if(best)engage(best); else u.tgt=null;
+}
+
+/** Where to look for a contact that dropped off the plot: along its last
+ * course, then outwards round that place. Only observed data goes in. */
+const MEMORY=80;
+export function lastSeen(B,t) {
+  const s=t?.alive && !t.tracked && t.seen;
+  if (!s || B.t-s.t>MEMORY) return null;
+  const run=Math.min(10,B.t-s.t), r=s.n ? 15+11*s.n : 0, b=B.f.bounds;
+  return {x:cap(s.x+s.vx*run+r*SM.cos(s.n*2.4),b.maxx-9),
+    z:cap(s.z+s.vz*run+r*SM.sin(s.n*2.4),b.maxz-9)};
+}
+function trail(B,u) {
+  const ordered=B.marked(u);
+  let best=null, spot=null, score=Infinity;
+  for (const t of B.veh) {
+    if (t.team===u.team) continue;
+    const p=lastSeen(B,t);
+    if (!p) continue;
+    const q=dist(u,p)+.5*(B.t-t.seen.t)-(t===ordered?500:0);
+    if (q<score) { best=t; spot=p; score=q; }
+  }
+  if (best && dist(u,spot)<11 && B.t>(best.seen.next||0)) {
+    best.seen.n++; best.seen.next=B.t+1;
+    spot=lastSeen(B,best);
+  }
+  return spot;
 }
 
 export function patrol(B,u) {
   const T=u.T, b=B.f.bounds, sign=u.team ? -1 : 1;
-  const order=u.order?.kind==='move' ? u.order : null;
+  let order=u.order?.kind==='move' ? u.order : null;
   const t=u.tgt?.alive && u.tgt.tracked ? u.tgt : null;
   u.mark=t;
   // No tail chase. After launch extend on a diagonal before turning back.
   // If a pass was missed, break early enough to avoid merging nose to nose.
   let a, leg;
-  if (order) {
+  if (order && (dist(u,order)<Math.max(4,u.v*1.6) || B.late(u,40))) {
+    // Arrived. The controller keeps its new station. Fighters cover the place
+    // for a while, so an ordered escort does not wander off at once.
+    if (T.awacs) { u.station={x:order.x,z:order.z}; u.order=null; }
+    else u.order={kind:'hold',x:order.x,z:order.z,t:B.t,until:B.t+22};
+    order=null;
+  }
+  const post=u.order?.kind==='hold' ? u.order : null;
+  if (post && post.until<B.t) u.order=null;
+  // Advancing or guarding aircraft engage what comes within reach. A plain
+  // move keeps its course and only takes the shots that offer themselves.
+  const reach=t && T.fighter && dist(u,t)<lockRange(u,t)*1.3 &&
+    (!order && !post || order?.adv || post && dist(t,post)<lockRange(u,t)*1.5);
+  if (T.fighter && u.extend>B.t && t && (!order || order.adv)) {
+    leg='extend';
+    a=SM.atan2(t.z-u.z,t.x-u.x)+u.side*2.48;
+  } else if (order && !reach) {
     leg='vector';
     a=SM.atan2(order.z-u.z,order.x-u.x);
-    if (dist(u,order)<3 || B.late(u,40)) {
-      if (T.awacs) u.station={x:u.x,z:u.z};
-      u.order=null;
-    }
-  } else if (T.awacs || u.order?.kind==='hold') {
+  } else if (T.awacs || post && !reach) {
     leg='patrol';
-    const station=u.station || {x:-sign*b.maxx*.62,z:0};
+    const station=!T.awacs && post || u.station || {x:-sign*b.maxx*.62,z:0};
     const dz=Math.min(16,b.maxz*.55);
     if (!u.orbit) u.orbit=u.side;
     const z=cap(station.z+u.orbit*dz,b.maxz-4);
@@ -81,12 +124,13 @@ export function patrol(B,u) {
       leg='intercept';
       a=bearing;
     }
-  } else if (u.fix && B.t<u.fix.until && dist(u,u.fix)>9) {
-    leg='search';
-    a=SM.atan2(u.fix.z-u.z,u.fix.x-u.x);
   } else {
-    u.fix=null;
     leg='search';
+    const spot=trail(B,u);
+    if (spot) {
+      u.leg=leg;
+      return cap(wrap(SM.atan2(spot.z-u.z,spot.x-u.x)-u.a)*1.75,T.turn);
+    }
     // Sweep the empty sector. Losing a track never reveals its new position.
     const x=sign*b.maxx*.77;
     // On reaching the edge search across the previous leg. Staying on the
@@ -124,7 +168,7 @@ export function intercept(B,u,t,dt) {
     else h.reason=(t.linked?'预警引导':'雷达锁定')+' · '+Math.round(d);
   }
   if (!canLock || u.acquired<delay || B.over || u.cool2>0 || !u.racks ||
-      (h ? !h.alt : u.leg!=='intercept' || u.inward)) return;
+      (h ? !h.alt : u.leg!=='intercept' && u.leg!=='vector' || u.inward)) return;
   const g=T.alt, n=Math.min(u.racks,g.n);
   u.racks-=n;
   u.cool2=u.racks ? g.reload*(.92+B.rand()*.16) : 19;

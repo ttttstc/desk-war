@@ -2,11 +2,19 @@
 import * as SM from './same.js';
 import { nationalGain } from './arsenal.js';
 
-export const LAND_HP=1.30, LAND_RELOAD=1.22, LIMIT=300;
+export const LAND_HP=1.60, LAND_RELOAD=1.22;
+// A battle may take three to ten minutes. The limit only ends one that nobody
+// can decide; QUIET is how long a side may search before it counts as a stall.
+export const LIMITS={land:480,sea:480,air:540};
+const QUIET={land:75,sea:90,air:150};
 export const SCALES={land:[.66,.80,.98],sea:[.70,.84,1.02],air:[.72,.86,1.03]};
 const dist=(a,b)=>SM.hypot(a.x-b.x,a.z-b.z);
 const fighting=u=>u.alive && !u.T.awacs && !u.T.jam && u.type!=='fpv';
-export const RESERVES=[70,140];
+// Seconds at which lost crews come back. One second flight in the air, none at
+// sea: a sunken ship stays sunk. Early warning aircraft are never replaced.
+export const RESERVES={land:[95,190],sea:[],air:[105]};
+export const nextReserve=o=>o.schedule[o.schedule.length-o.waves];
+const domainOf=B=>B.f.surface.domain||'land';
 
 function tune(u) {
   u.max=u.hp*=LAND_HP;
@@ -22,25 +30,27 @@ function slots(B){
   return groups.map(crew=>{
     const u=crew[0];
     return {crew,team:u.team,key:u.q?.slot,solo:!!u.q?.solo,
-      type:u.type,nation:u.nation,x:u.x,z:u.z,a:u.a,air:u.air,
+      type:u.type,nation:u.nation,x:u.x,z:u.z,a:u.a,air:u.air,awacs:!!u.T.awacs,
       role:u.pilot?'pilot':u.sam?'sam':u.mort?'mort':u.snipe?'snipe':'',
       value:u.man ? crew.length===5?5:u.mort||u.sam?3:2:u.T.cost||1};
   });
 }
 
 function reinforce(B,s) {
-  const {team,a,role}=s;
+  const {team,a,role}=s, land=B.ops.land;
   const man=s.type==='soldier', radius=man?.14:B.girth(s.crew[0].r);
   let x=s.x,z=s.z;
   if(!s.air) {
     const open=(i,j)=>B.inside(i,j,team)>.25 && !B.veh.some(v=>v.alive&&!v.air&&SM.hypot(v.x-i,v.z-j)<radius+v.r);
-    if(!B.f.berth(x,z,radius)||!open(x,z)){
-      const p=B.f.nearBerth(x,z,radius,open);
-      if(!p)return;
+    // Not on top of the enemy, as long as there is a safer place.
+    const safe=(i,j)=>open(i,j) && !B.units.some(v=>v.alive&&v.team!==team&&!v.air&&SM.hypot(v.x-i,v.z-j)<(land?4.5:9));
+    if(!B.f.berth(x,z,radius)||!safe(x,z)){
+      const p=B.f.nearBerth(x,z,radius,safe)||B.f.nearBerth(x,z,radius,open);
+      if(!p)return false;
       [x,z]=p;
     }
   }
-  const crew=[],gain=nationalGain(B.nations[team],'land');
+  const crew=[],gain=nationalGain(B.nations[team],domainOf(B));
   const q=man && {id:++B.qid,team,men:[],crew,x,z,st:'wait',until:0,think:.2,tgt:null,goal:null,path:null,
     phase:0,swap:0,hot:-9,order:null,late:B.t+.25,solo:s.solo,slot:s.key};
   if(q)B.squads.push(q);
@@ -56,10 +66,13 @@ function reinforce(B,s) {
       if(s.solo && role!=='pilot')u.gren=0;
     }
     u.nation=s.nation; u.hp*=gain; u.pow=gain;
-    tune(u); crew.push(u);
+    if(land)tune(u); else u.max=u.hp;
+    if(domainOf(B)==='air')u.lane=u.z;
+    crew.push(u);
     B.emit('reinforcement',{u});
   }
-  s.crew=crew;
+  s.crew=crew;s.down=false;
+  return true;
 }
 
 function objective(B,offset,forward=0){
@@ -73,8 +86,10 @@ export function startOperation(B,mission=null) {
   const land=!B.f.surface.domain;
   if(land)B.units.forEach(tune);
   const roster=slots(B);
-  const zones=[-.29,0,.29].map(v=>objective(B,v));
-  B.ops={land,ready:[0,0],effects:[{},{}],roster,waves:land?RESERVES.length:0,arrived:-10,mission,zones,score:[0,0],sample:0,
+  // A mission may put its places towards the enemy or back at the own side.
+  const zones=(mission?.zones||[[-.29],[0],[.29]]).map(z=>objective(B,...z));
+  B.ops={land,ready:[0,0],effects:[{},{}],roster,schedule:RESERVES[domainOf(B)],waves:RESERVES[domainOf(B)].length,arrived:-10,mission,zones,limit:mission?.limit||LIMITS[domainOf(B)],
+    downs:[0,0],lost:[0,0],press:6,score:[0,0],sample:0,
     total:[0,1].map(t=>roster.filter(s=>s.team===t).reduce((sum,s)=>sum+s.value,0)),
     stage:0,phaseStart:0,objectiveTime:0,reason:''};
   if(mission){
@@ -91,6 +106,12 @@ export function startOperation(B,mission=null) {
       }
       B.orderHold([vip.id]);B.hash();
     }
+    // Whoever everything depends on is a hardened vehicle, not a lucky one.
+    const wards=new Set(mission.phases.filter(p=>p.kind==='protect'||p.kind==='escort').map(p=>p.unit));
+    for(const type of wards){
+      const u=B.veh.find(u=>!u.team && u.type===type);
+      if(u)u.max=u.hp*=land?2:1.5;
+    }
     startPhase(B);
   }
 }
@@ -105,12 +126,18 @@ function strength(B,team) {
 }
 function decide(B,reason) {
   const o=B.ops;
-  const points=t=>Math.round(70*strength(B,t)+30*o.score[t]/Math.max(1,o.score[0]+o.score[1]));
+  // What a side has lost counts even after a reserve took its place.
+  const force=t=>Math.max(0,strength(B,t)-.4*o.lost[t]/Math.max(1,o.total[t]));
+  const points=t=>Math.round(70*force(t)+30*o.score[t]/Math.max(1,o.score[0]+o.score[1]));
   o.points=[points(0),points(1)];o.reason=reason;
   return o.points[0]===o.points[1]?-1:o.points[0]>o.points[1]?0:1;
 }
 function sample(B,dt){
   const o=B.ops;
+  // Crews, not single soldiers: a squad is down when its last man is.
+  for(const s of o.roster)if(!s.down && s.type!=='fpv' && !s.crew.some(u=>u.alive)){
+    s.down=true;o.downs[s.team]++;o.lost[s.team]+=s.value;
+  }
   for(const t of B.veh)if(t.alive){
     t.screened=screened(B,t) && !B.units.some(u=>u.alive && u.team!==t.team && dist(u,t)<(t.air?6:u.T.scout?6.5:3));
     if(t.screened)t.tracked=t.linked=false;
@@ -133,33 +160,75 @@ function sample(B,dt){
 // forward. No idle waiting with a completely empty board.
 export function resolveOperation(B,alive) {
   const o=B.ops;
-  if(o.waves && (B.t>=RESERVES[RESERVES.length-o.waves] || !alive[0] || !alive[1])) {
+  const elapsed=B.t-o.sample, due=elapsed>=.25;
+  if(due){o.sample=B.t;sample(B,elapsed);pressure(B);}
+  if(o.waves && (B.t>=nextReserve(o) || !alive[0] || !alive[1])) {
     o.waves--;
     const before=B.units.length;
-    for(const s of o.roster)if(!s.crew.some(u=>u.alive))reinforce(B,s);
-    if(B.units.length>before)o.arrived=B.t;
+    for(const s of o.roster)if(s.down && !s.awacs && !(o.mission && s.team && (!o.land || s.type===o.killed)))reinforce(B,s);
+    if(B.units.length>before)arrive(B,-1);
     B.hash();
     alive=[0,1].map(t=>B.units.some(u=>u.team===t && fighting(u)));
   }
-  const elapsed=B.t-o.sample;
-  if(elapsed>=.25){o.sample=B.t;sample(B,elapsed);}
-  if(o.mission)return missionStep(B,alive,elapsed>=.25?elapsed:0);
+  if(o.mission)return missionStep(B,alive,due?elapsed:0);
   if(!alive[0]||!alive[1]) {
     o.reason='主力耗尽';
     return alive[0]?0:alive[1]?1:-1;
   }
-  if(B.t>=LIMIT)return decide(B,'时间到');
-  if(B.t>180 && B.t-(B.hurtT||0)>60)return decide(B,'交战停滞');
+  if(B.t>=o.limit)return decide(B,'时间到');
+  if(B.t>180 && B.t-(B.hurtT||0)>QUIET[domainOf(B)])return decide(B,'交战停滞');
+}
+
+function arrive(B,team){
+  B.ops.arrived=B.t;B.ops.arrivedFor=team;
+  B.emit('reserves',{team});
+}
+
+/** The computer plays the ground as well: it sends part of its troops to the
+ * place the mission is about, or to a sector it does not hold. The others stay
+ * free to pick their own targets. Aircraft choose by contact, see vector(). */
+const BACK=new Set(['lob','rocket','salvo','rail']);
+function pressure(B){
+  const o=B.ops;
+  if(B.t<o.press || domainOf(B)==='air')return;
+  o.press=B.t+8;
+  const p=o.mission?.phases[o.stage];
+  for(const team of [0,1]){
+    if(B.hands[team])continue;
+    const groups=[...B.veh.filter(u=>u.alive&&u.team===team&&!u.air&&!u.T.jam&&!u.T.ram&&!u.T.carrier&&!u.T.up&&!BACK.has(u.T.gun?.kind)).map(u=>[u]),
+      ...B.squads.filter(q=>!q.gone&&q.team===team&&!q.solo).map(q=>q.men.filter(u=>u.alive))].filter(g=>g.length);
+    groups.forEach((g,i)=>{
+      if(i%3===2 || (g[0].q||g[0]).order)return;
+      let to=null;
+      if(p){
+        const at=o.goal||(p.kind==='protect'?o.mark:null);
+        if(at?.alive!==false)to=at;
+      }else{
+        const z=o.zones[(i+(team?1:0))%o.zones.length];
+        if(z.owner!==team)to=z;
+      }
+      if(!to || dist(g[0],to)<2.4)return;
+      B.orderMove(g.map(u=>u.id),to.x+(B.rand()-.5)*2.6,to.z+(B.rand()-.5)*2.6,true);
+    });
+  }
 }
 
 function startPhase(B){
   const o=B.ops, phase=o.mission.phases[o.stage];
   o.phaseStart=B.t;
   o.objectiveTime=0;
+  o.engaged=o.waiting=o.escorting=false;
   o.crossed=new Set();
-  o.losses=B.units.filter(u=>!u.alive && u.team===1 && u.type!=='fpv').length;
+  o.losses=o.downs[1];
+  // A counterattack brings real troops, not just a new line of text.
+  if(phase.wave){
+    let n=phase.wave;
+    for(const s of o.roster)if(n && s.team===1 && s.down && !s.awacs && s.type!==o.killed && reinforce(B,s))n--;
+    if(n<phase.wave){arrive(B,1);B.hash();}
+  }
   o.goal=phase.zone==null ? null : o.zones[phase.zone];
   o.mark=phase.unit ? B.veh.find(u=>u.alive && u.type===phase.unit && u.team===(phase.kind==='hunt'?1:0)) : null;
+  if(phase.kind==='hunt')o.killed=phase.unit;
   if(o.mark && o.mark===o.convoy && phase.kind==='protect' && !o.mark.air)B.orderHold([o.mark.id]);
   o.nextMove=0;
 }
@@ -168,7 +237,7 @@ function missionStep(B,alive,dt){
   const o=B.ops, p=o.mission.phases[o.stage], goal=o.goal, mark=o.mark;
   function lose(reason){o.reason=reason;return 1;}
   if(!alive[0] && !o.waves)return lose('我方主力耗尽');
-  if(B.t>=LIMIT)return lose('未能按时完成目标');
+  if(B.t>=o.limit)return lose('未能按时完成目标');
   if(o.convoy && !o.convoy.alive || (p.kind==='protect' || p.kind==='escort') && !mark?.alive)return lose('保护目标损失');
   if(!dt)return;
   const empty=!alive[1] && !o.waves;
@@ -176,24 +245,41 @@ function missionStep(B,alive,dt){
   if(o.waves && !alive[1])return;
   switch(p.kind){
     case 'secure':
+      // Held by the enemy the count runs back, slower than it was won.
       if(goal.control===0)o.objectiveTime+=dt;
+      else if(goal.control===1)o.objectiveTime=Math.max(0,o.objectiveTime-dt*.5);
       done=o.objectiveTime>=p.seconds;
       break;
     case 'hunt':
       done=!mark?.alive;
       break;
     case 'repel':
-      o.objectiveTime=B.units.reduce((n,u)=>n+Number(!u.alive && u.team===1 && u.type!=='fpv'),0)-o.losses;
+      o.objectiveTime=o.downs[1]-o.losses;
       done=empty || o.objectiveTime>=p.count;
       break;
     case 'protect':
+      // In the air the watch begins with the first shots, not with the long
+      // approach: otherwise it is over before anybody is in danger.
+      if(mark.air && !o.engaged && B.t-o.phaseStart<100){
+        if((B.hurtT||0)>o.phaseStart || B.shots.some(s=>s.kind==='missile'&&s.team===1))o.engaged=true;
+        else o.phaseStart+=dt;
+      }
       o.objectiveTime=B.t-o.phaseStart;
       done=o.objectiveTime>=p.seconds || empty;
       break;
     case 'escort':
       done=dist(mark,goal)<=goal.r;
-      if(!done && !mark.hand && (!mark.order || !o.nextMove && mark.order.kind==='hold') && B.t>=o.nextMove){
-        B.orderMove([mark.id],goal.x,goal.z);o.nextMove=B.t+3;
+      if(!done && !mark.hand){
+        // The charge does not drive on alone into the enemy. It waits until
+        // somebody of its own is close by, or until the way is clear.
+        const far=mark.air?52:6;
+        const near=(team,r)=>B.units.filter(u=>u.alive && u!==mark && u.team===team && !u.T.awacs && dist(u,mark)<r && !u.hid).length;
+        const wait=near(1,far)>0 && near(0,far*.8)<2;
+        if(wait && !o.waiting && o.escorting)B.orderHold([mark.id]);
+        else if(!wait && (o.waiting || !mark.order || !o.escorting) && B.t>=o.nextMove){
+          B.orderMove([mark.id],goal.x,goal.z);o.nextMove=B.t+3;o.escorting=true;
+        }
+        o.waiting=wait;
       }
       break;
     case 'cross':
@@ -205,7 +291,7 @@ function missionStep(B,alive,dt){
   }
   if(!done)return;
   if(o.stage+1===o.mission.phases.length){
-    o.reason='任务完成';o.stars=1+Number(B.t<=240)+Number(strength(B,0)>=.45);
+    o.reason='任务完成';o.stars=1+Number(B.t<=(o.mission.par||o.limit*.6))+Number(o.lost[0]<=.5*o.total[0]);
     return 0;
   }
   o.stage++;

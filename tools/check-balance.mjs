@@ -3,7 +3,7 @@
 // node tools/check-balance.mjs [office dorm ...]
 import assert from 'node:assert/strict';
 import {battlefields} from './battlefields.mjs';
-import {SCALES,LIMIT} from '../mirror/9/js/operations.js';
+import {SCALES,LIMITS} from '../mirror/9/js/operations.js';
 import {Field} from '../mirror/9/js/field.js';
 import {SquadBattle} from '../mirror/9/js/squads.js';
 import {forces,worth} from '../mirror/9/js/army.js';
@@ -44,7 +44,7 @@ function play(field,league,A,B){
   const [a,b]=[forces(A),forces(B)];
   const options=Object.fromEntries(Object.keys(a).map(k=>[k,[a[k],b[k]]]));
   const g=new SquadBattle(field,{...options,operations:true,seed:131,human:2,viewer:[0,9]});
-  for(let i=0;i<(LIMIT+1)*60&&!g.over;i++){
+  for(let i=0;i<(LIMITS.land+1)*60&&!g.over;i++){
     g.step(1/60);
     if(i%30)continue;
     for(const u of g.units){

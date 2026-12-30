@@ -186,10 +186,10 @@ export class Battle {
     return true;
   }
   orderAttack(ids, target) { for (const u of this.units) if (u.alive && ids.includes(u.id) && this.able(u, target)) { u.order = { kind: 'attack', target, t: this.t }; u.tgt = this.canHit(u, target) ? target : null; u.path = u.goal = null; u.think = 0; u.hold = 0; u.busy = 0; } }
-  /** stay here and fire at whatever comes into reach, until told something else. Aircraft only break off */
+  /** stay here and fire at whatever comes into reach, until told something else. Fighters patrol over the place, other aircraft only break off */
   /** back to their own judgement */
   orderFree(ids) { let n = 0; for (const u of this.units) if (u.alive && ids.includes(u.id)) { n++; u.order = null; u.path = u.goal = null; u.hold = u.think = 0; } return n > 0; }
-  orderHold(ids) { let n = 0; for (const u of this.units) if (u.alive && ids.includes(u.id)) { n++; u.order = u.air ? null : { kind: 'hold', t: this.t }; u.path = u.goal = null; u.hold = this.t + 5; u.busy = 0; u.think = 0; } return n > 0; }
+  orderHold(ids) { let n = 0; for (const u of this.units) if (u.alive && ids.includes(u.id)) { n++; u.order = u.T.radar ? { kind: 'hold', x: u.x, z: u.z, t: this.t } : u.air ? null : { kind: 'hold', t: this.t }; if (u.T.awacs) { u.station = { x: u.x, z: u.z }; u.orbit = 0; } u.path = u.goal = null; u.hold = this.t + 5; u.busy = 0; u.think = 0; } return n > 0; }
   /** can this unit do the enemy any harm: with its gun, or with the machine gun on the roof */
   able(u, e) { return this.canHit(u, e) && !(u.T.ram && e.air) || (!u.air || !!u.T.copter) && !u.T.noAA && !u.T.ram && (e.air || !!e.T.soft); }
   /** whom the player told it to attack, and nobody else until he is gone. A squad is one enemy: when its man falls, the nearest of the others */
@@ -440,6 +440,8 @@ export class Battle {
   }
   /** 0 to 1: how long nobody has hurt anybody. A fight that has gone quiet is brought to an end: everybody goes for the enemy */
   get dull() { return clamp((this.t - Math.max(24, this.hurtT || 0) - 8) / 8, 0, 1); }
+  /** until when it pays to hold back: a reserve that has just come starts the calm part anew */
+  get fresh() { return this.ops ? Math.max(60, this.ops.arrived + 40) : 45; }
   brain(u) {
     if (u.T.radar) { vector(this,u); return; }
     const f = this.f, E = [], ot = this.marked(u); for (const e of this.units) if (e.alive && !e.screened && e.team !== u.team && (!e.hid || e === ot)) E.push(e);
@@ -447,7 +449,7 @@ export class Battle {
     if (u.T.ram) { this.hunt(u, E); return; }
     if (!u.air) { const d = this.away(u); if (d) { for (let k = 0; k < 9; k++) { const a = SM.atan2(d[1][1], d[1][0]) + (k & 1 ? 1 : -1) * (k + 1 >> 1) * .35, r = d[0].r + u.r + .9, x = d[0].x + SM.cos(a) * r, z = d[0].z + SM.sin(a) * r; if (this.f.open(x, z, u.r)) { this.go(u, x, z); break; } } u.hurry = this.t + 2; return; } }
     if (u.T.jam) { this.escort(u, E); return; } if (u.charge) { u.path = null; return; } if (u.T.copter && u.leg && u.leg !== 'low' && u.tgt?.alive && !this.marked(u)) return;
-    const dull = this.dull, push = Math.max(dull, clamp((this.t - 45) / 70, 0, 1));                       // nobody sits in cover for ever
+    const dull = this.dull, push = Math.max(dull, clamp((this.t - this.fresh) / 110, 0, 1));                       // nobody sits in cover for ever
     // target
     let best = null, bs = 1e9; const aim = ot && !ot.hid && this.canHit(u, ot);
     let threats = 0; const vis = new Map();
@@ -569,7 +571,7 @@ export class Battle {
 
   // look for a good place: with a clear shot (attack) or out of sight, close to something tall (cover)
   spot(u, tgt, E, cover, reach) {
-    const f = this.f, [near, far] = u.T.range, push = clamp((this.t - 45) / 70, 0, 1), D = SM.hypot(tgt.x - u.x, tgt.z - u.z); let best = null, bs = -1e9;
+    const f = this.f, [near, far] = u.T.range, push = clamp((this.t - this.fresh) / 110, 0, 1), D = SM.hypot(tgt.x - u.x, tgt.z - u.z); let best = null, bs = -1e9;
     const R = reach || (cover ? 5 : clamp(D * .8, 3, 9)), eh = .36 * u.T.size, mh = .24 * u.T.size, foe = E.filter(e => !e.air).sort((a, b) => SM.hypot(a.x - u.x, a.z - u.z) - SM.hypot(b.x - u.x, b.z - u.z)).slice(0, 5);
     const foot = (this.men || []).filter(e => e.alive && e.team !== u.team && SM.hypot(e.x - u.x, e.z - u.z) < R + 4);
     const W = cover || u.air || !this.shields.length ? null : this.wall(u.team, u.x, this.eye(u), u.z, tgt.x, this.mid(tgt), tgt.z)?.s;      // he hides behind a wall of light: places past both its ends too
