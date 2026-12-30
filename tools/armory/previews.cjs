@@ -11,6 +11,7 @@ const folder=path.resolve(__dirname,'../../mirror/9/ui/armory');
 // Share of the lit paint that has to look like the nation's coat: [least, most].
 // A sand vehicle fails as British, a plain green one as French, a grey one as anything on the ground.
 const LIVERY={
+  air:{grey:[.60,1]}, sea:{grey:[.53,1]},
   cn:{green:[.25,.6],sand:[.13,.5]}, us:{sand:[.4,1],green:[0,.06]}, ru:{green:[.22,.6],sand:[.12,.5]},
   gb:{green:[.13,.7],sand:[0,.22]}, fr:{green:[.15,.5],brown:[.03,.4],sand:[.15,.5]}, de:{green:[.14,.5],brown:[.04,.3]},
   // painted differently from the rest of their army
@@ -35,6 +36,7 @@ async function make(){
       const T=await import('three');
       const {loadModels,buildVehicle,forget,ROOM}=await import('./js/models.js');
       const {EQUIPMENT}=await import('./js/arsenal.js');
+      const {WINGS}=await import('./js/fleet.js');
       const W=480,H=320,K=3;
       const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
       renderer.setSize(W*K,H*K,false);
@@ -58,7 +60,7 @@ async function make(){
       const large=document.createElement('canvas');large.width=W*2;large.height=H*2;
       window.preview=async(id,want)=>{
         const lib=await loadModels('./models/',renderer,[id]);
-        const v=buildVehicle(lib[id],0),air=!lib[id].parts.turret;
+        const v=buildVehicle(lib[id],0),air=!lib[id].parts.turret && EQUIPMENT[id]?.domain!=='sea';
         const scene=new T.Scene();scene.environment=environment;scene.environmentIntensity=.8;
         scene.add(v.root);
         if(air)v.root.rotation.set(.34,0,.10);
@@ -120,7 +122,7 @@ async function make(){
         for(const [k,[least,most]] of Object.entries(want))if(share[k]<least||share[k]>most)throw Error(id+' livery '+k+' '+JSON.stringify(share));
         return {url,proof,share,far};
       };
-      return Object.entries(EQUIPMENT).map(([id,e])=>[id,e.country]);
+      return Object.entries(EQUIPMENT).map(([id,e])=>[id,e.domain || e.country]).concat([...WINGS].map(id=>[id,'air']));
     });
     const selected=process.argv.slice(2);
     fs.mkdirSync(folder,{recursive:true});

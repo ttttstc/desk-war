@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-// node tools/check-modes.cjs [port] [image|video|tables]: without a part, all of them one after the other
+// node tools/check-modes.cjs [port] [image|video|tables|domains]: without a part, all of them one after the other
 const part = process.argv[3], files = { image: 'fight.webp', video: 'fight.mp4' };
 const root = 'http://127.0.0.1:' + (process.argv[2] || 8787) + '/';
 
@@ -65,17 +65,88 @@ async function cameraCheck(browser, root) {
   await page.close();
 }
 
+async function domains(browser) {
+  const p = await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true});
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('response',r=>{ if (r.status() >= 400) errors.push(r.status()+' '+r.url()); });
+  p.on('console',m=>{ if(m.type()==='error' && /shader|WebGL|TypeError|ReferenceError/.test(m.text()))errors.push(m.text().slice(0,260)); });
+  const dev = await p.context().newCDPSession(p);
+  const finger = (type,...touchPoints) => dev.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const shot = async selector=>{
+    const b=await p.locator(selector).boundingBox();
+    assert(b && b.x>=0 && b.y>=0 && b.x+b.width<=845 && b.y+b.height<=391,selector+' '+JSON.stringify(b));
+    return {x:b.x+b.width/2, y:b.y+b.height/2};
+  };
+  for (const [id,domain,nation] of [['living','air','cn'],['tub','sea','us'],['office','land','cn']]) {
+    await p.goto(root+'army.html?t='+id);
+    await p.waitForFunction(()=>window.tw?.state==='home');
+    await p.waitForTimeout(350);
+    const first=await p.evaluate(()=>performance.getEntriesByType('resource').map(e=>[e.name,e.encodedBodySize]));
+    assert(!first.some(([url])=>/\/9\/(?:models\/|fx\/|tables\/|vendor\/xr)/.test(url)),id+' loaded battle assets in the lobby');
+    if (id === 'office') {
+      // Cancel while texture requests are pending, then start again. The old
+      // room must not dispose the render target used by the second launch.
+      await p.tap('#virtual');
+      await p.tap('#leaveArmy');
+      await p.waitForFunction(()=>tw.state==='home');
+    }
+    await p.tap('#virtual'); await p.selectOption('#national',nation);
+    assert.equal(await p.evaluate(()=>tw.muster.nation),nation);
+    assert.equal(await p.evaluate(()=>tw.muster.domain),domain);
+    assert(await p.evaluate(()=>tw.muster.worth>0 && tw.muster.worth<=tw.muster.budget));
+    await p.tap('#armySide [data-side="1"]');
+    await p.selectOption('#national', nation==='us'?'cn':'us');
+    await p.tap('#armySide [data-side="0"]');
+    await p.tap('#go');
+    await p.waitForFunction(()=>window.tw?.state==='fight');
+    assert.deepEqual(await p.evaluate(()=>tw.game.battle.nations),[nation,nation==='us'?'cn':'us']);
+    await p.tap('#takeControl');
+    await p.waitForFunction(()=>!!tw.game.battle.driver && !!tw.ar.firstPerson);
+    const get = ()=>p.evaluate(()=>{
+      const u=tw.game.battle.driver;
+      return {id:u.id,type:u.type,x:u.x,z:u.z,gas:u.hand.gas,fire:u.hand.fire,nation:u.nation};
+    });
+    const u=await get();
+    assert.equal(u.nation,nation);
+    const a=await shot('#stick'), b=await shot('#trigger');
+    await finger('touchStart',{id:1,...a});
+    await finger('touchMove',{id:1,x:a.x,y:a.y-33});
+    await finger('touchStart',{id:1,x:a.x,y:a.y-33},{id:2,...b});
+    await p.waitForFunction(()=>{ const h=tw.game.battle.driver?.hand; return h?.gas>.3 && h.fire; });
+    await p.waitForFunction(([x,z])=>{const u=tw.game.battle.driver;return u&&Math.hypot(u.x-x,u.z-z)>.015;},[u.x,u.z]);
+    await finger('touchEnd');
+    await p.waitForFunction(()=>!tw.game.battle.driver?.hand.fire);
+    await p.tap('#nextUnit');
+    await p.waitForFunction(id=>tw.game.battle.driver?.id!==id,u.id);
+    await p.tap('#giveBack');
+    await p.waitForFunction(()=>!tw.game.battle.driver && !tw.ar.firstPerson);
+    await p.tap('#pause');
+    await p.waitForSelector('#sheet.on');
+    await p.tap('#leave');
+    await p.waitForFunction(()=>tw.state==='home');
+    assert.deepEqual(errors,[]);
+    console.log(id, Math.round(first.reduce((n,[,size])=>n+size,0)/1024)+' KiB',u.type,'国战、双指移动开火、切换、交还和退出通过');
+  }
+  await p.close();
+}
+
 async function check() {
-  const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch(process.env.DESK_GPU ?
+    {channel:'chromium',args:['--enable-gpu','--use-angle=d3d11','--disable-software-rasterizer','--ignore-gpu-blocklist']} :
+    {args:['--enable-unsafe-swiftshader']});
   try {
+    if (!part || part === 'domains') { await domains(browser); if (part) return; }
     const page = await browser.newPage({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true });
     const errors = [];
     page.setDefaultTimeout(30000);
     await page.addInitScript(() => { window.TW_TEST = { seed: 33 }; });
-    const flip = async () => {
+    const flip = async paused => {
       await page.evaluate(() => document.fullscreenElement && document.exitFullscreen());
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForSelector('#dwRotate');
+      // Let the orientation listener run before switching back to landscape.
+      await paused();
       await page.setViewportSize({ width: 844, height: 390 });
       await page.waitForSelector('#dwRotate', { state: 'hidden' });
     };
@@ -111,8 +182,19 @@ async function check() {
       await click('#begin');
       await page.waitForFunction(() => window.game?.state().state === 'play');
       assert.deepEqual(await page.evaluate(() => [window.Board.walls.length, window.Board.spots.length]), [scan.walls, scan.spots]);
-      await flip();
-      await page.waitForFunction(() => window.game.state().state === 'pause');
+      await flip(() => page.waitForFunction(() => window.game.state().state === 'pause'));
+      assert(!await page.isVisible('#changeMap'));
+      if (file === files.image) {
+        await click('#begin');
+        await page.waitForFunction(() => window.game.state().state === 'play');
+        await page.evaluate(() => {
+          const m = window.game.match;
+          m.wins[0] = 1;
+          m.update([m.target,0],1);
+        });
+        await click('#changeMap');
+        await page.waitForURL(/maps\.html\?target=squad/);
+      }
       await page.goto(root + 'maps.html');
       await field.click();
       await click('#enter a[href*="army.html?map="]');
@@ -161,8 +243,7 @@ async function check() {
       assert.equal(geom.name, file);
       assert.equal(geom.table, 'photo');
       assert.ok(geom.raised>0 && geom.walls>0 && geom.mismatch===0);
-      await flip();
-      await page.waitForSelector('#sheet.on');
+      await flip(() => page.waitForSelector('#sheet.on'));
       await page.goto(root);
       await page.waitForURL(root);
     }
@@ -173,7 +254,7 @@ async function check() {
     await page.waitForFunction(() => window.twReady);
     await click('#virtual');
     assert.equal(await page.locator('#shop .unit:not([data-country])').count(), 28);
-    assert.equal(await page.locator('#shop .unit[data-country]').count(), 26);
+    assert.equal(await page.locator('#shop .unit[data-country]').count(), 27);
     const intel = await page.evaluate(async () => {
       const {intel} = await import(new URL('js/muster.js',document.baseURI));
       const all = [...document.querySelectorAll('#shop .unit')];
@@ -193,10 +274,65 @@ async function check() {
     await click('a[href="army.html"]');
     await page.waitForFunction(() => window.twReady);
     await click('#virtual');
+    const role = value => page.selectOption('#roleFilter', value);
+    const visible = () => page.locator('#shop .cards [data-k]:visible').evaluateAll(list => list.map(e => e.dataset.k));
+    const stats = await page.locator('#shop .cards .ratings').evaluateAll(list => Object.fromEntries(
+      list.map(e => [e.closest('[data-k]').dataset.k, [...e.querySelectorAll('strong')].map(v => v.textContent)])));
+    assert.equal(Object.keys(stats).length,51);
+    assert(Object.values(stats).flat().every(v => v==='—' || Number(v)>0));
+    assert.deepEqual(stats.mshorad,['53','95']);
+    assert.deepEqual(stats.mlrs,['336','—']);
+    assert.deepEqual(stats.sam,['9','76']);
     await click('#wipe');
+    assert(await page.isDisabled('#saveBuild'));
+    await role('aa');
+    assert((await visible()).includes('gepard'));
+    await click('#country [data-c="us"]');
+    assert.deepEqual(await visible(),['mshorad']);
+    await click('[data-k="mshorad"] .add');
+    await role('jam');
+    assert(await page.isVisible('#noMatches'));
+    await click('#noMatches button');
+    await role('jam');
+    assert.deepEqual(await visible(),['jammer','krasukha']);
+    await role('cover');
+    assert((await visible()).includes('heavy'));
+    await role('flight');
+    assert((await visible()).includes('gj11'));
+    await role('guns');
+    assert((await visible()).includes('phl191'));
+    await role('ground');
     await click('[data-k="squad"] .add');
+    await click('#saveBuild');
+    await page.fill('#name','防空小队');
+    await click('#namer button');
+    assert.equal(await page.textContent('#builds .pick span'),'防空小队');
+    await click('#wipe');
+    await click('[data-k="heavy"] .add');
+    await page.reload();
+    await page.waitForFunction(() => window.twReady);
+    await click('#virtual');
+    await click('#builds .pick');
+    assert.deepEqual(await page.evaluate(() => tw.muster.army),{mshorad:1,squad:1});
+    await click('#armySide [data-side="1"]');
+    assert(!await page.isVisible('#saveBuild'));
+    await click('#armySide [data-side="0"]');
     await click('#go');
-    await page.waitForFunction(() => window.tw.state === 'fight');
+    await page.waitForFunction(() => tw.state==='fight');
+    // Enter the real settlement handler without waiting for combat to finish.
+    await page.evaluate(() => tw.game.onEvent('over',{winner:0}));
+    await click('#changeMap');
+    await page.waitForURL(/maps\.html\?target=army/);
+    await click('#tabs [data-tab="preset"]');
+    await click('#list [data-id="cook"]');
+    await click('#enter .go');
+    await page.waitForFunction(() => window.twReady);
+    await click('#virtual');
+    assert.deepEqual(await page.evaluate(() => tw.muster.army),{mshorad:1,squad:1});
+    await click('#go');
+    await page.waitForFunction(() => tw.state==='fight');
+    assert.equal(await page.evaluate(() => tw.surface.table),'cook');
+    console.log('对地对空战力、用途与国别筛选、刷新后载入搭配、结算换图再战通过');
     assert.deepEqual(errors, []);
     console.log('两种玩法均已开战，扫描地图恢复通过');
     await page.close();

@@ -1,0 +1,91 @@
+# 海陆空对战
+
+在军团入口选择地图，地图决定可用编队。下面的数字和强度分档都是游戏设定。
+
+| 环境 | 入口参数 | 编队原则 |
+|---|---|---|
+| 桌面或照片 | `army.html?t=office` 或从图库进入 | 步兵、装甲、防空、火力支援，剩余预算再补充机动力量 |
+| 浴缸、洗手池 | `t=tub`、`t=sink` | 主力舰 15 点，护航舰 10 点，航母 25 点。德国以第二组水面舰替代航母 |
+| 客厅上空、阳台 | `t=living`、`t=balcony` | 截击机 15 点，护航机 10 点，25 点组成一对 |
+
+国战从国家下拉框进入。中国和美国同属第一档，陆战耐久和伤害系数为 1.12，海空战为 1.06。其他国家和自由混编采用基础系数。每张兵种卡的数值为一轮射击全部命中时的估算值，实际伤害还受护甲、射角、拦截等影响。自动编队不能保证必胜。
+
+通用模型继续可在混编时使用。A-10、TOS 和虚构机甲另在美、俄、美队列可选。缺少确切型号的装备保留通用身份。步兵复用原骨骼、贴图和实例化批次，按国家调整军服、臂章、盔形与步枪外形。装备与军服按微缩游戏的可读性取舍。
+
+福建舰搭载歼-15，福特号搭载 F-35C，库兹涅佐夫号搭载苏-33，伊丽莎白女王号搭载 F-35B，戴高乐号搭载阵风 M。舰载机从母舰起飞、投射武器、返航整备。第一人称接管母舰可以指挥放飞，舰载机不单独占用购买点数。
+
+## 模型来源
+
+下表列出通过 [Objaverse](https://huggingface.co/datasets/allenai/objaverse) 获取的 Sketchfab 原作，均按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。游戏内「制作与鸣谢」也列有署名。离线制作时修补或简化网格，调整姿态、挂载和局部结构，重做材质与标识，烘焙并压缩。舰载衍生型以同系列机身为基础，外形近似。歼-10C 和水面舰艇由本项目编程建模。
+
+| 游戏机型 | 原作 | 作者 |
+|---|---|---|
+| 台风 FGR4 | [Eurofighter Typhoon Game Prop](https://sketchfab.com/3d-models/01d9a26a89dc4a17a9fa4c4c1f7ac39f) | robnewman76 |
+| 歼-20 | [J20 V1](https://sketchfab.com/3d-models/860942b0faaa4ec693f7bda7fb4fb2da) | 56665793 |
+| F-22 | [F-22](https://sketchfab.com/3d-models/1dec1597960e4f3cbbfa561dff2c04f8) | The_Arrow |
+| F-35A、F-35B、F-35C | [F-35](https://sketchfab.com/3d-models/ce27aef8f565405ab97345111f56cbcf) | PetriParkkinen |
+| 苏-57 | [SUKHOI Su-57 PAK FA Low poly](https://sketchfab.com/3d-models/f2364eca8001435b92a9e2e463e17aba) | Med_Mercenary |
+| 苏-35S、歼-15、苏-33 | [Su35](https://sketchfab.com/3d-models/e278943cc81449ffbffed19e5fb289a3) | manilov.ap |
+| 阵风 C、阵风 M | [Rafale](https://sketchfab.com/3d-models/225c7fba25d54b4b98b1de1e38921f9d) | manilov.ap |
+| EF-2000 | [Ef2000](https://sketchfab.com/3d-models/780348ee7ef1499ebff0cad026196d27) | manilov.ap |
+| 幻影 2000 | [Mirage2000](https://sketchfab.com/3d-models/3efefc5b6230418eb5d39a4afcb95657) | manilov.ap |
+| 狂风 IDS | [Tornado](https://sketchfab.com/3d-models/9fd925dabddc4c1998b7c3df5ac47bf8) | manilov.ap |
+
+`tools/armory/sources.json` 记录原作 ID、数据集路径和 SHA-256。安装原军械库烘焙环境及 trimesh、fast-simplification 后，用 `python tools/armory/fleet_import.py` 下载到本地缓存，可用 `ARMORY_SOURCES` 指定缓存目录。再运行 `python tools/armory/bake.py j20` 和 `node tools/armory/previews.cjs j20` 生成战斗模型和商店图。原始 GLB 不进入站点。游戏不需要联网访问这些来源。
+
+## 建模参考
+
+以下为各项外形参考照片，仅用于观察，不随游戏分发。窗外远景和室内纹理另用 [CC0 素材](../tools/places/art/CREDITS.md#海战与空战)。
+
+- `j20` · [J-20 at Airshow China 2016.jpg](https://commons.wikimedia.org/wiki/File:J-20_at_Airshow_China_2016.jpg)
+- `j10` · [J-10C 20250921.jpg](https://commons.wikimedia.org/wiki/File:J-10C_20250921.jpg)
+- `f22` · [USAF F-22 Banking to Left.jpg](https://commons.wikimedia.org/wiki/File:USAF_F-22_Banking_to_Left.jpg)
+- `f35` · [F-35A Lightning II.jpg](https://commons.wikimedia.org/wiki/File:F-35A_Lightning_II.jpg)
+- `su57` · [Sukhoi Su-57 bn058 Kubinka 2020.jpg](https://commons.wikimedia.org/wiki/File:Sukhoi_Su-57_bn058_Kubinka_2020.jpg)
+- `su35` · [Sukhoi Su-35.jpg](https://commons.wikimedia.org/wiki/File:Sukhoi_Su-35.jpg)
+- `f35b` · [RAF F-35B.jpg](https://commons.wikimedia.org/wiki/File:RAF_F-35B.jpg)
+- `typhoon` · [ZK349-GN-A Eurofighter Typhoon RAF (21162105739).jpg](https://commons.wikimedia.org/wiki/File:ZK349-GN-A_Eurofighter_Typhoon_RAF_%2821162105739%29.jpg)
+- `rafale` · [Rafale2 ag1.jpg](https://commons.wikimedia.org/wiki/File:Rafale2_ag1.jpg)
+- `mirage` · [Dassault Mirage 2000C.jpg](https://commons.wikimedia.org/wiki/File:Dassault_Mirage_2000C.jpg)
+- `ef2000` · [Eurofighter Typhoon German Luftwaffe.jpg](https://commons.wikimedia.org/wiki/File:Eurofighter_Typhoon_German_Luftwaffe.jpg)
+- `tornado` · [Panavia Tornado IDS and ECR, German Air Force.jpg](https://commons.wikimedia.org/wiki/File:Panavia_Tornado_IDS_and_ECR%2C_German_Air_Force.jpg)
+- `nanchang` · [PLANS Nanchang (DDG-101) 20211021.jpg](https://commons.wikimedia.org/wiki/File:PLANS_Nanchang_%28DDG-101%29_20211021.jpg)
+- `yueyang` · [PLANS Zhoushan (FFG-529) 20080519.jpg](https://commons.wikimedia.org/wiki/File:PLANS_Zhoushan_%28FFG-529%29_20080519.jpg)
+- `burke` · [USS Arleigh Burke (DDG-51) underway during sea trials in 1991.jpg](https://commons.wikimedia.org/wiki/File:USS_Arleigh_Burke_%28DDG-51%29_underway_during_sea_trials_in_1991.jpg)
+- `freedom` · [USS Freedom (LCS 1).jpg](https://commons.wikimedia.org/wiki/File:USS_Freedom_%28LCS_1%29.jpg)
+- `gorshkov` · [Admiral Gorshkov frigate 02.jpg](https://commons.wikimedia.org/wiki/File:Admiral_Gorshkov_frigate_02.jpg)
+- `ster` · [Corvette Steregushchiy.jpg](https://commons.wikimedia.org/wiki/File:Corvette_Steregushchiy.jpg)
+- `daring` · [HMS Daring at Sea MOD 45151268.jpg](https://commons.wikimedia.org/wiki/File:HMS_Daring_at_Sea_MOD_45151268.jpg)
+- `duke` · [HMS Iron Duke F234.jpg](https://commons.wikimedia.org/wiki/File:HMS_Iron_Duke_F234.jpg)
+- `horizon` · [French destroyer Forbin (D620) underway in the Indian Ocean on 21 May 2019 (190521-N-VA840-0040).jpg](https://commons.wikimedia.org/wiki/File:French_destroyer_Forbin_%28D620%29_underway_in_the_Indian_Ocean_on_21_May_2019_%28190521-N-VA840-0040%29.jpg)
+- `lafayette` · [Lafayette mg 6013.jpg](https://commons.wikimedia.org/wiki/File:Lafayette_mg_6013.jpg)
+- `sachsen` · [Fregatte Sachsen (F 219).jpg](https://commons.wikimedia.org/wiki/File:Fregatte_Sachsen_%28F_219%29.jpg)
+- `braunschweig` · [Korvette Braunschweig F260 2938.jpg](https://commons.wikimedia.org/wiki/File:Korvette_Braunschweig_F260_2938.jpg)
+- `df26` · [Dong-Feng 26.JPG](https://commons.wikimedia.org/wiki/File:Dong-Feng_26.JPG)
+- `tub` · [Bathroom Renovation.jpg](https://commons.wikimedia.org/wiki/File:Bathroom_Renovation.jpg)
+- `sink` · [Washbasin with soap dish.JPG](https://commons.wikimedia.org/wiki/File:Washbasin_with_soap_dish.JPG)
+- `living` · [Coffee table corner in a London apartment (Unsplash).jpg](https://commons.wikimedia.org/wiki/File:Coffee_table_corner_in_a_London_apartment_%28Unsplash%29.jpg)
+- `balcony` · [Plants on balcony D220715.jpg](https://commons.wikimedia.org/wiki/File:Plants_on_balcony_D220715.jpg)
+- `pla` · [PLA Soldiers Shenyang.jpg](https://commons.wikimedia.org/wiki/File:PLA_Soldiers_Shenyang.jpg)
+- `usmc` · [ArmyacuOCP.jpg](https://commons.wikimedia.org/wiki/File:ArmyacuOCP.jpg)
+- `vks` · [Russian 6B47 Helmet with EMR Cover Front Left.jpg](https://commons.wikimedia.org/wiki/File:Russian_6B47_Helmet_with_EMR_Cover_Front_Left.jpg)
+- `british` · [British Army Soldier in Full Kit in Afghanistan MOD 45152581.jpg](https://commons.wikimedia.org/wiki/File:British_Army_Soldier_in_Full_Kit_in_Afghanistan_MOD_45152581.jpg)
+- `french` · [French soldiers.jpg](https://commons.wikimedia.org/wiki/File:French_soldiers.jpg)
+- `german` · [Bundeswehr G36.jpg](https://commons.wikimedia.org/wiki/File:Bundeswehr_G36.jpg)
+- `fujian` · [Chinese aircraft carrier Fujian flight deck.jpg](https://commons.wikimedia.org/wiki/File:Chinese_aircraft_carrier_Fujian_flight_deck.jpg)
+- `ford` · [Overhead view of USS Gerald R. Ford (CVN 78) transiting the Atlantic Ocean, March 19, 2023.jpg](https://commons.wikimedia.org/wiki/File:Overhead_view_of_USS_Gerald_R._Ford_%28CVN_78%29_transiting_the_Atlantic_Ocean%2C_March_19%2C_2023.jpg)
+- `kuznetsov` · [Admiral Kuznetsov aircraft carrier.jpg](https://commons.wikimedia.org/wiki/File:Admiral_Kuznetsov_aircraft_carrier.jpg)
+- `queen` · [HMS Queen Elizabeth (R08).jpg](https://commons.wikimedia.org/wiki/File:HMS_Queen_Elizabeth_%28R08%29.jpg)
+- `gaulle` · [French aircraft carrier Charles de Gaulle (R91) underway on 24 April 2019 (190424-M-BP588-1005).jpg](https://commons.wikimedia.org/wiki/File:French_aircraft_carrier_Charles_de_Gaulle_%28R91%29_underway_on_24_April_2019_%28190424-M-BP588-1005%29.jpg)
+- `j15` · [A PLAN Shenyang J-15 carrier-based fighter aircraft takes off from Chinese aircraft carrier PLANS Liaoning (CV-16) 20221218.jpg](https://commons.wikimedia.org/wiki/File:A_PLAN_Shenyang_J-15_carrier-based_fighter_aircraft_takes_off_from_Chinese_aircraft_carrier_PLANS_Liaoning_%28CV-16%29_20221218.jpg)
+- `f35c` · [F-35C Lightning II 141104-N-DC018-275.jpg](https://commons.wikimedia.org/wiki/File:F-35C_Lightning_II_141104-N-DC018-275.jpg)
+- `su33` · [Sukhoi Su-33 at MAKS-2007 airshow.jpg](https://commons.wikimedia.org/wiki/File:Sukhoi_Su-33_at_MAKS-2007_airshow.jpg)
+- `rafalem` · [French Navy Rafale M performs touch and go landings on the USS Dwight D. Eisenhower (5).jpg](https://commons.wikimedia.org/wiki/File:French_Navy_Rafale_M_performs_touch_and_go_landings_on_the_USS_Dwight_D._Eisenhower_%285%29.jpg)
+
+## 性能与恢复
+
+浴缸和洗手池在 GPU 上以 40 Hz 推进波动。弹着点和舰船运动写入高度场，波面法线同时影响窗景倒影、折射和水底光斑。倒影包含房间与浮物，战斗单位在独立图层绘制。水面不反馈到碰撞、伤害或联网模拟。客厅与阳台保留三维家具、门窗及护栏，窗外为全景照片的局部。见[制作与验证流程](../tools/places/README.md#海空战房间)。
+
+触屏首页使用当前战场的实机截图，编队时加载特效和目标房间，开战时只取双方需要的装备和关联舰载机。相机识别模块在选择相机入口后加载。固定镜头复用全分辨率背景，动态水面和接管视角实时更新。横屏模拟只能验证请求量和绘制次数，温升需要真机测量。
+
+编队保存在当前站点的本地存储中。陆战沿用 `tw-army`，海空战分别使用 `tw-army-sea` 和 `tw-army-air`。回退时应整体恢复同一版本的静态站点和清单，保留本地存储。旧版本不能识别新装备，不宜交替覆盖同一套编队。

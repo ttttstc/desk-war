@@ -1,42 +1,11 @@
 // Offline rules regression. Run with Node 22+ before packaging mirror/.
 import {strict as assert} from 'node:assert';
-import {CAMPAIGNS,layout} from '../mirror/9/js/campaigns.js';
-import {campaignSurface} from '../mirror/9/js/terrain.js';
 import {Field} from '../mirror/9/js/field.js';
 import {SquadBattle} from '../mirror/9/js/squads.js';
 import {together,TYPES} from '../mirror/9/js/battle.js';
 import {EQUIPMENT} from '../mirror/9/js/arsenal.js';
 import {LiveCover} from '../mirror/9/js/live-cover.js';
 import {poseOf} from '../mirror/9/js/lock.js';
-
-const makeField=id=>{const s=campaignSurface(layout(id));return new Field(s,s.tank);};
-assert.equal(new Set(CAMPAIGNS.map(m=>m.id)).size,16);
-for(const {id} of CAMPAIGNS){
-  const plan=layout(id), f=makeField(id), k=2*plan.zoom, at=(x,z)=>[k*(x-13),k*(z-7)];
-  const start=f.nearestOpen(-11*k,0,.5),end=f.nearestOpen(11*k,0,.5);
-  assert(start[0]<-9*k && end[0]>9*k,id+' disconnected');
-  const dest=f.idx(...end);
-  assert.deepEqual(f.route(...start,...end,.5).at(-1),[f.cx(dest),f.cz(dest)],id+' route');
-  assert.deepEqual(f.spawns(12,[0,8]).map(t=>t.length),[12,12],id+' spawns');
-  for(const b of plan.bridges)assert(f.berth(...at(b.x,b.z),.57),id+' bridge');
-  for(const b of plan.blocks){
-    const p=f.idx(...at(b.x,b.z));
-    assert(p>=0&&f.wall[p],id+' cover '+b.kind);
-  }
-  for(const line of plan.cuts){
-    const [x,z]=line[0];
-    assert(f.ground(...at(x,z))-f.foot(...at(x,z))>.18,id+' trench');
-  }
-  for(const b of plan.brush){assert.equal(f.kind(...at(b.x,b.z)),2,id+' brush '+b.x);assert(f.open(...at(b.x,b.z),.2),id+' brush shut '+b.x);}
-  for(const b of plan.fords)assert(f.kind(...at(b.x,b.z))===3&&f.berth(...at(b.x,b.z),.4),id+' ford');
-}
-const river=makeField('arnhem');
-assert(!river.open(0,0,.2));
-assert(river.see(-4.4,.4,0,4.4,.4,0),'fire crosses water');
-const hill=makeField('alamein');
-assert(!hill.see(-19.8,1.95,-5.1,-4.95,1.95,-5.1),'ridge blocks fire');
-assert(hill.see(-19.8,7.95,-5.1,-4.95,7.95,-5.1),'elevated fire');
-console.log('16 张战场，双向部署、寻路、河桥、实体掩体、壕沟和高地通过');
 
 // A fixed camera looking straight down, with the same image format as lock.js.
 function blank(){
@@ -89,7 +58,7 @@ burst(6,frame([right]));assert(results.at(-1).length>0&&results.at(-1).every(r=>
 burst(6,base);assert.deepEqual(results.at(-1),[]);
 assert(B.command(0,['cover',[]]));
 assert(f.berth(0,0,.5)&&f.see(-3,.4,0,3,.4,0)&&f.coverSurface()===surface);
-assert(!hill.setCover(rows),'virtual games reject live changes');
+assert(!new Field({...blank(),live:false},tank).setCover(rows),'virtual games reject live changes');
 console.log('相机合成帧，曝光、位移、遮镜、物件增减、重新寻路和原地图恢复通过');
 
 // A player's order only changes the named recipients. Fire discipline and
@@ -154,10 +123,10 @@ console.log('坚守、推进与自主，车辆和步兵班通过');
 
 // What the land is worth: undergrowth hides, a shot gives away, height reaches farther and hits harder.
 {
-  const plan=layout('kursk'),field=makeField('kursk'),k=2*plan.zoom;
+  const field=flatField(); field.terrain=new Uint8Array(field.h.length); field.terrain[field.idx(0,0)]=2;
   const G=new SquadBattle(field,{seed:9,human:2,men:[0,0],army:[['ztz99a'],['abrams']],strikes:0});
-  const [u,e]=G.veh,b=plan.brush[0];
-  Object.assign(e,{x:k*(b.x-13),z:k*(b.z-7)});e.y=field.ground(e.x,e.z);
+  const [u,e]=G.veh;
+  Object.assign(e,{x:0,z:0});e.y=field.ground(e.x,e.z);
   Object.assign(u,{x:e.x+7,z:e.z});u.y=field.ground(u.x,u.z);
   assert(G.veiled(u,e));e.loud=G.t+1;assert(!G.veiled(u,e),'a shot gives it away');e.loud=0;
   u.x=e.x+3;assert(!G.veiled(u,e),'seen from close by');
@@ -262,10 +231,10 @@ for(const k of ['phl191','himars']){
 }
 console.log('防空优先与手动集火、电子干扰、火箭炮最短射程及共用炮管通过');
 
-// In the Ardennes, two vehicles at the same junction must search
+// Two vehicles at the same junction must search
 // different sectors after the last visible opponent takes cover.
 {
-  const g=new SquadBattle(makeField('ardennes'),{seed:131,human:2,men:[0,0],
+  const g=new SquadBattle(new Field({...blank(),domain:'land'},tank),{seed:131,human:2,men:[0,0],
     army:[['challenger','skyranger'],['ztz100']],strikes:0});
   g.combing=[true,false];
   const [a,b]=[0,1].map(()=>g.unseen(0,0,0,.5));
@@ -274,7 +243,7 @@ console.log('防空优先与手动集火、电子干扰、火箭炮最短射程�
 
 // Search the last exposed position once, even if the sniper has since moved.
 {
-  const g=new SquadBattle(makeField('cassino'),{seed:131,human:2,men:[0,0],
+  const g=new SquadBattle(new Field({...blank(),domain:'land'},tank),{seed:131,human:2,men:[0,0],
     snipers:[0,1],army:[['challenger'],[]],strikes:0});
   const m=g.men[0],{x,z}=m;
   m.hid=false;
@@ -287,7 +256,7 @@ console.log('防空优先与手动集火、电子干扰、火箭炮最短射程�
   assert.equal(m.lastSeen,null);
 }
 
-const keys=Object.keys(EQUIPMENT);
+const keys=Object.keys(EQUIPMENT).filter(k=>!EQUIPMENT[k].domain);
 assert(keys.length>=19);
 for(const k of keys){
   assert(TYPES[k].gun && TYPES[k].hp>0);

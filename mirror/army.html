@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>军团对战 · 桌面战争</title>
+<link rel="icon" href="data:,">
 <meta name="robots" content="noindex">
 <base href="9/">
 <script>window.TW_BASE = new URL('9/', location.href).href; window.TW_ROOMS = 'wss://table-wars-rooms.greenlightdash.pro'; window.TW_DOOR = location.origin + location.pathname;</script>
@@ -34,7 +35,14 @@
       <div id="purse"><p><b></b><span></span></p><i></i></div>
       <div class="field"><small>点数</small><div class="seg" id="budgets" role="group" aria-label="编队点数"></div></div>
     </header>
-    <nav id="country" aria-label="按国别筛选装备"></nav>
+    <div class="filters">
+      <select id="national" aria-label="国战阵营"></select>
+      <select id="roleFilter" aria-label="按作战用途筛选">
+        <option value="">全部用途</option><option value="ground">对地打击</option><option value="aa">主力防空</option><option value="cover">辅助防空</option><option value="guns">远程炮兵</option><option value="flight">空中单位</option><option value="jam">电子干扰</option>
+      </select>
+      <nav id="country" aria-label="按国别筛选装备"></nav>
+      <button id="saveBuild" class="pill">保存搭配</button>
+    </div>
     <div class="floor"><div id="shop"></div><aside id="intel" aria-live="off"></aside></div>
     <footer><button class="pill" id="take" data-t="take"></button><button class="pill" id="wipe">清空</button><button class="pill" data-guide>图鉴</button>
       <div class="field line"><small data-t="hands"></small><div class="seg" id="hands"><button data-h="0" data-t="h0"></button><button data-h="1" data-t="h1"></button></div></div>
@@ -49,7 +57,34 @@
     <canvas id="tactics" hidden aria-hidden="true"></canvas>
     <div id="score"><div class="side" id="mine" role="img"></div><div class="side" id="foe" role="img"></div></div>
     <button class="round" id="pause" aria-label="暂停"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 1.500h3.600v13H3zM9.400 1.500H13v13H9.400z"/></svg></button>
-    <div id="viewTools"><button id="overview" hidden title="切换全图和选中部队（空格）">聚焦</button><button id="orbit" aria-pressed="false" title="拖动旋转视角。双指平移、缩放或旋转">旋转</button></div>
+    <div id="viewTools"><button id="takeControl" hidden title="接管选中单位（V）">第一人称</button><button id="overview" hidden title="切换全图和选中部队（空格）">聚焦</button><button id="orbit" aria-pressed="false" title="拖动旋转视角。双指平移、缩放或旋转">旋转</button></div>
+    <section id="cockpit" hidden aria-label="第一人称操控">
+      <div id="sight" aria-label="滑动瞄准"></div>
+      <svg class="canopy" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="glass" x2="0" y2="1"><stop stop-color="#8da199"/><stop offset=".14" stop-color="#354544"/><stop offset=".42" stop-color="#243334"/><stop offset="1" stop-color="#0e1314"/></linearGradient></defs>
+        <path d="M0 528L262 574 467 582 492 547 708 547 733 582 938 574 1200 528V600H0Z" fill="url(#glass)" stroke="#151f1f" stroke-width="4"/>
+        <path d="M-8 505Q42 216 280 -12M1208 505Q1158 216 920 -12" stroke="#192728" stroke-width="21" fill="none"/>
+        <path d="M4 505Q54 216 292 -12M1196 505Q1146 216 908 -12" stroke="#82928b" stroke-width="3" fill="none"/>
+      </svg>
+      <div id="pilotTop">
+        <button id="giveBack" title="回到指挥视角（V）">返回指挥</button>
+        <button id="nextUnit" title="切换到下一单位（Tab）">换单位</button>
+      </div>
+      <div id="instruments"><b id="pilotName"></b><span id="pilotHP"></span>
+        <div class="hpTrack"><i></i></div><span id="pilotMotion"></span>
+      </div>
+      <canvas id="radar" width="180" height="180" aria-label="敌我方位"></canvas>
+      <div id="visor"><i></i><i></i><i></i><i></i></div>
+      <div id="contact" hidden><span></span></div>
+      <div id="pilotStatus" role="status"></div>
+      <div id="pilotHelp"></div>
+      <div id="stick" aria-label="移动和转向"><i></i></div>
+      <div id="pilotWeapons">
+        <button id="counter" data-trigger="flare"></button>
+        <button id="ordnance" data-trigger="alt"></button>
+        <button id="trigger" data-trigger="fire"></button>
+      </div>
+    </section>
     <div id="land" hidden><b></b><span></span></div>
     <div id="command">
       <div id="selection" hidden>
@@ -71,7 +106,7 @@
   </div>
 
 
-  <div class="ui" id="result"><h2></h2><p></p><div id="streak" hidden><span data-t="row"></span><b></b><button class="pill"></button></div><div id="honours" hidden></div><div class="acts"><button class="btn main" id="next" data-t="next" hidden></button><button class="btn main" id="again" data-t="again"></button><button class="btn" id="edit" data-t="edit"></button><button class="btn" id="home" data-t="exit"></button></div></div>
+  <div class="ui" id="result"><h2></h2><p></p><div id="streak" hidden><span data-t="row"></span><b></b><button class="pill"></button></div><div id="honours" hidden></div><div class="acts"><button class="btn main" id="next" data-t="next" hidden></button><button class="btn main" id="again" data-t="again"></button><button class="btn" id="edit" data-t="edit"></button><button class="btn" id="changeMap">更换战场</button><button class="btn" id="home" data-t="exit"></button></div></div>
   <button class="round" id="full" hidden><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><path d="M6.5 2H2v4.5M11.5 2H16v4.5M6.5 16H2v-4.5M11.5 16H16v-4.5"/><path d="M2 6.5h4.5V2M16 6.5h-4.5V2M2 11.5h4.5V16M16 11.5h-4.5V16"/></svg></button>
   <div id="toast" role="status"></div><div id="turns" role="status"><b></b><span></span></div>
 
@@ -94,6 +129,18 @@
       <dt>燃烧火箭炮</dt><dd>改编自<a href="https://sketchfab.com/3d-models/tos-1-buratino-low-poly-255fba6ba6c44b97aaea91d0225d0c75" target="_blank" rel="noopener">TOS-1 BURATINO (LOW POLY)</a>，作者为 <a href="https://sketchfab.com/lm9241221" target="_blank" rel="noopener">lm9241221</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。已减少面数、合并贴图并重新涂装。</dd>
       <dt>武装直升机</dt><dd>改编自<a href="https://sketchfab.com/3d-models/boeing-ah-64d-apache-combat-helicopter-c3b58008c46b45048fdd7dd283a3c8c8" target="_blank" rel="noopener">Boeing AH-64D Apache Combat Helicopter</a>，作者为 <a href="https://sketchfab.com/nazidefenseforceofficial" target="_blank" rel="noopener">Muhamad Mirza Arrafi</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。已减少面数、合并贴图并重新涂装。</dd>
       <dt>攻击机</dt><dd>改编自<a href="https://sketchfab.com/3d-models/free-thunderbolt-3d-model-b0328edcd09e47ab93ad513cd9a870a9" target="_blank" rel="noopener">FREE Thunderbolt 3D Model</a>，作者为 <a href="https://sketchfab.com/phucn" target="_blank" rel="noopener">Phuc Nguyen</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。已减少面数、收起起落架并重新涂装。</dd>
+      <dt>战机与舰载机</dt>
+      <dd>以下 Sketchfab 作品经 <a href="https://huggingface.co/datasets/allenai/objaverse" target="_blank" rel="noopener">Objaverse</a> 获取，均按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 署名使用。游戏版修整网格、调整机翼与挂载、重做涂装和材质，并压缩为移动端模型。部分机型以同系列飞机为基础改制。
+        <a href="https://sketchfab.com/3d-models/01d9a26a89dc4a17a9fa4c4c1f7ac39f" target="_blank" rel="noopener">Eurofighter Typhoon Game Prop（robnewman76）</a>、
+        <a href="https://sketchfab.com/3d-models/860942b0faaa4ec693f7bda7fb4fb2da" target="_blank" rel="noopener">J20 V1（56665793）</a>、
+        <a href="https://sketchfab.com/3d-models/1dec1597960e4f3cbbfa561dff2c04f8" target="_blank" rel="noopener">F-22（The_Arrow）</a>、
+        <a href="https://sketchfab.com/3d-models/ce27aef8f565405ab97345111f56cbcf" target="_blank" rel="noopener">F-35（PetriParkkinen）</a>、
+        <a href="https://sketchfab.com/3d-models/f2364eca8001435b92a9e2e463e17aba" target="_blank" rel="noopener">SUKHOI Su-57 PAK FA Low poly（Med_Mercenary）</a>、
+        <a href="https://sketchfab.com/3d-models/e278943cc81449ffbffed19e5fb289a3" target="_blank" rel="noopener">Su35（manilov.ap）</a>、
+        <a href="https://sketchfab.com/3d-models/225c7fba25d54b4b98b1de1e38921f9d" target="_blank" rel="noopener">Rafale（manilov.ap）</a>、
+        <a href="https://sketchfab.com/3d-models/780348ee7ef1499ebff0cad026196d27" target="_blank" rel="noopener">Ef2000（manilov.ap）</a>、
+        <a href="https://sketchfab.com/3d-models/3efefc5b6230418eb5d39a4afcb95657" target="_blank" rel="noopener">Mirage2000（manilov.ap）</a>、
+        <a href="https://sketchfab.com/3d-models/9fd925dabddc4c1998b7c3df5ac47bf8" target="_blank" rel="noopener">Tornado（manilov.ap）</a>。歼-10C 和水面舰艇由本项目建模。</dd>
       <dt>桌面场景</dt><dd>笔记本电脑和相机改编自<a href="https://sketchfab.com/3d-models/macbook-pro-proled-xdr-3e67c4dc4c124d94a33489f844584d08" target="_blank" rel="noopener">MacBook Pro PROLED XDR</a>，作者为 <a href="https://sketchfab.com/Ranguel" target="_blank" rel="noopener">Ranguel</a>, <a href="https://sketchfab.com/3d-models/macbook-pro-proledxdr-4k-211f1efee161405faa4dea7b992303df" target="_blank" rel="noopener">Macbook Pro ProledXDR 4K</a>，作者为 <a href="https://sketchfab.com/Adreamyouvehadbefore" target="_blank" rel="noopener">Adreamyouvehadbefore</a> 和 <a href="https://sketchfab.com/3d-models/canon-at-1-retro-camera-9de66868d0f240e985da00c9480bfc82" target="_blank" rel="noopener">Canon AT-1 Retro Camera</a>，作者为 <a href="https://sketchfab.com/AleixoAlonso" target="_blank" rel="noopener">AleixoAlonso</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。已减少面数、合并贴图并添加灯光。书籍、植物、木材和房间来自 <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>，采用 CC0。其他物品来自 <a href="https://www.blenderkit.com" target="_blank" rel="noopener">BlenderKit</a>: MM_72, Rex Hans, sotilrac Asmat, Ibrohim Toxirov, José Martinez, 3D Studio, Zulian Firmansyah, Jayrenn Reeve.</dd>
       <dt>桌面物件</dt><dd>包装画面取自公开授权的实拍照片并经过校正和调色：<a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> 贡献者（<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>）、<a href="https://commons.wikimedia.org/wiki/File:Luckin_Coffee%27s_Classic_Little_Blue_Cup.jpg" target="_blank" rel="noopener">X-SHLIED</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）、<a href="https://commons.wikimedia.org/wiki/File:Chinese_Red_Bull_Functional_Drink.jpg" target="_blank" rel="noopener">Yun Huang Yong</a>（<a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>）。品牌和商标归各自权利人所有，与本游戏没有合作关系。</dd>
       <dt>界面字体</dt><dd>得意黑（Smiley Sans）、思源黑体（Noto Sans SC）与 Barlow Condensed，均采用 SIL Open Font License 1.1，已按页面用字裁剪。</dd>
@@ -104,8 +151,8 @@
     <header><h2 id="guideTitle">兵种图鉴</h2><button class="pill" id="guideClose" data-t="close"></button></header>
     <div id="guideList" tabindex="0">
       <p>在编队页点击卡片添加单位或技能，点击减号移除。每份技能可使用一次。战斗时点选技能，再在战场上指定目标。再次点选同一技能可取消瞄准。</p>
-      <h3>利用地形</h3>
-      <p>历史战役的地形会影响战斗。高地：射程最多增加 22%，伤害最多增加 25%。草丛：不开火时，敌人要靠近才能发现你。道路：行进更快。浅滩：可以涉水绕过桥梁，但速度减半。建筑、岩石和战壕可以挡住直射火力。</p>
+      <h3>国战与战场</h3>
+      <p>选择国战阵营后，只能编入本国单位。陆战可用桌面物件挡住直射火力。海战可以绕过浮物夹击，护航舰能拦截导弹和舰载机。空战中，战机需要转弯才能再次攻击。</p>
       <h3>指挥部队</h3>
       <p>点选或框选部队，也可以点左下角的兵种卡片。点地面移动，点敌人集火。「推进」会在途中停下交战，「坚守」只还击不追击，「自主」交还给部队自行判断。键盘：M 移动，G 推进，F 集火，H 坚守，R 自主；Ctrl+数字编队，数字键选中，双击数字查看。</p>
       <h3>老兵与英雄</h3>

@@ -9,23 +9,25 @@ import {forces,worth} from '../mirror/9/js/army.js';
 import {EQUIPMENT} from '../mirror/9/js/arsenal.js';
 
 const pairs=[
-  [{ztz99a:1,bradley:1,gepard:1,himars:1,squad:1},
+  [{ztz99a:1,bradley:1,skyranger:1,himars:1,squad:1},
    {t90m:1,ajax:1,pgz09:1,msta:1,squad:1}],
-  [{ztz100:1,gj11:1,mshorad:1,zbl08:1,sniper:2},
+  [{ztz100:1,gj11:1,mshorad:1,zbl08:1,sniper:2,operator:1},
    {challenger:1,skyranger:1,krasukha:1,jaguar:1,squad:1,operator:1}],
   [{leclerc:1,caesar:1,phl191:1,stormer:1,sniper:2},
    {leopard:1,pzh2000:1,pantsir:1,amx10:1,mortar:1}],
-  [{abrams:1,as90:1,gepard:1,zbl08:1,mortar:2},
-   {ztz99a:1,pgz09:1,himars:1,bradley:1,squad:1}],
-  [{leopard:1,ajax:1,stormer:1,gj11:1,squad:1,operator:1},
-   {t90m:1,jaguar:1,mshorad:1,pgz09:1,squad:1}]
+  [{abrams:1,as90:1,gepard:1,bradley:1,mortar:2},
+   {ztz99a:1,pgz09:1,himars:1,bradley:1,squad:1,operator:1}],
+  [{ztz99a:1,ajax:1,stormer:1,gj11:1,squad:1,operator:1},
+   {t90m:1,jaguar:1,mshorad:1,pgz09:1,squad:1,operator:1}],
+  [{df26:1,ztz99a:1,pgz09:1,zbl08:1,sam:1,operator:1},
+   {abrams:1,bradley:1,himars:1,mshorad:1,squad:1}]
 ];
 const tested=new Set();
 for(const roster of pairs.flat()){
   assert.equal(worth(roster),50);
   for(const k of Object.keys(roster))tested.add(k);
 }
-for(const k of Object.keys(EQUIPMENT))assert(tested.has(k),k+' missing');
+for(const k of Object.keys(EQUIPMENT))if(!EQUIPMENT[k].domain)assert(tested.has(k),k+' missing');
 
 function play(field,league,A,B){
   const [a,b]=[forces(A),forces(B)];
@@ -48,6 +50,7 @@ const wins=pairs.map(()=>[0,0,0]);
 const times=[];
 let first=0;
 for(const {id,s,scale} of battlefields(process.argv.slice(2))){
+  if(s.domain) continue; // Sea and air use check-domains.mjs.
   let left=0, ties=0;
   for(const [i,pair] of pairs.entries())for(const seat of [0,1]){
     const {winner,t}=play(new Field(s,scale),id+' #'+(i+1)+' seat '+seat,pair[seat],pair[1-seat]);

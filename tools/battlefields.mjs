@@ -2,8 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { gunzipSync } from 'node:zlib';
 import { deskTank } from '../mirror/9/js/field.js';
-import { layout,CAMPAIGNS } from '../mirror/9/js/campaigns.js';
-import { campaignSurface } from '../mirror/9/js/terrain.js';
+import { arenaSurface,ARENAS } from '../mirror/9/js/arena.js';
 
 const desks=[...deskTank.keys()];
 function table(id){
@@ -21,11 +20,11 @@ function table(id){
 }
 
 export function* battlefields(selected){
-  const ids=[...desks,...CAMPAIGNS.map(o=>o.id)];
+  const ids=[...desks,...Object.keys(ARENAS)];
   for(const name of selected)assert(ids.includes(name),'unknown map '+name);
   for(const id of ids){
     if(selected.length&&!selected.includes(id))continue;
-    const s=deskTank.has(id)?table(id):campaignSurface(layout(id));
+    const s=deskTank.has(id)?table(id):arenaSurface(id);
     yield {id,s,scale:s.tank??deskTank.get(id)};
   }
 }

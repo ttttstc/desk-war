@@ -30,7 +30,7 @@ export class Field {
     this.h = new Float32Array(n);                       // true height
     this.on = new Uint8Array(n);                        // 1 = table (or a thing on it)
     const s = surface;
-    // what the ground is made of on a campaign board: 0 open, 1 road, 2 undergrowth, 3 ford
+    // what the ground is made of on a terrain map: 0 open, 1 road, 2 undergrowth, 3 ford
     if (s.terrain) this.terrain = new Uint8Array(n);
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
       const sx = Math.min(s.nx - 1, Math.floor(((i + .5) * cell) * tank / s.cell));
@@ -279,7 +279,7 @@ export class Field {
     const H = p => { const a = Math.abs(p % nx - ex), b = Math.abs(((p / nx) | 0) - ez); return (Math.max(a, b) + .414 * Math.min(a, b)) * cell; };
     g[s0] = 0; from[s0] = -1; stamp[s0] = T; push(s0, H(s0));
     let found = false, near = s0, nd = H(s0), guard = 0;
-    const limit = this.surface.campaign ? nx*nz*2 : 14000;
+    const limit = this.surface.domain ? nx*nz*2 : 14000;
     while (heap.length && guard++ < limit) {
       const p = pop(); if (p === e) { found = true; break; }
       const hp = H(p); if (hp < nd) { nd = hp; near = p; }
@@ -323,8 +323,8 @@ export class Field {
     for (let p = 0; p < nx * nz; p++) if (!wall[p] && dist[p] > .62 && (!lane || lane[p])) P.push(p);
     let mx = 0, mz = 0; for (const p of P) { mx += this.cx(p); mz += this.cz(p); } mx /= P.length; mz /= P.length;
     let a = 0, b = 0, c = 0; for (const p of P) { const x = this.cx(p) - mx, z = this.cz(p) - mz; a += x * x; b += x * z; c += z * z; }
-    const campaign = !!this.surface.campaign;
-    const th = campaign ? 0 : .5 * SM.atan2(2 * b, a - c), ax = SM.cos(th), az = SM.sin(th);
+    const authored = !!this.surface.domain;
+    const th = authored ? 0 : .5 * SM.atan2(2 * b, a - c), ax = SM.cos(th), az = SM.sin(th);
     this.axis = [ax, az];
     let lo = 1e9, hi = -1e9; for (const p of P) { const s = (this.cx(p) - mx) * ax + (this.cz(p) - mz) * az; lo = Math.min(lo, s); hi = Math.max(hi, s); } const mid = (lo + hi) / 2, deep = (hi - lo) * .11;   // a large army stands closer together, it does not reach into the enemy's half
     const take = (sign, gap) => {
@@ -332,19 +332,19 @@ export class Field {
       // from the rim, with enough space for a finger to pick adjacent vehicles.
       const S = P.map(p => {
         const s = sign * ((this.cx(p) - mx) * ax + (this.cz(p) - mz) * az);
-        const score = campaign ? -Math.abs(this.cx(p) - sign * this.bounds.maxx * .86) - .28 * Math.abs(this.cz(p)) : s;
+        const score = authored ? -Math.abs(this.cx(p) - sign * this.bounds.maxx * .86) - .28 * Math.abs(this.cz(p)) : s;
         return {p,s,score};
       }).sort((u,v) => v.score - u.score), out = [];
       for (const { p, s } of S) {
-        if (s < sign * mid + deep) { if (campaign) continue; break; } const x = this.cx(p), z = this.cz(p);
+        if (s < sign * mid + deep) { if (authored) continue; break; } const x = this.cx(p), z = this.cz(p);
         if (out.every(([u, v]) => { const al = (u - x) * ax + (v - z) * az, ac = -(u - x) * az + (v - z) * ax; return Math.abs(al) > gap * 1.12 || Math.abs(ac) > gap * .72; })) out.push([x, z]);
         if (out.length >= count) break;
       }
       return out;
     };
-    let gap = campaign ? 3.15 : 1.5, A = take(1, gap), B = take(-1, gap);
+    let gap = authored ? 2.41 : 1.5, A = take(1, gap), B = take(-1, gap);
     while ((A.length < count || B.length < count) && gap > .6) { gap -= .1; A = take(1, gap); B = take(-1, gap); }
-    if (campaign) return [B, A];
+    if (authored) return [B, A];
     // the player's side is the one nearer to the camera
     if (viewer) { const d = s => { let x = 0, z = 0; for (const q of s) { x += q[0]; z += q[1]; } return SM.hypot(x / s.length - viewer[0], z / s.length - viewer[1]); }; if (d(A) > d(B)) return [B, A]; }
     return [A, B];

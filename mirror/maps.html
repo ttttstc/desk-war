@@ -15,8 +15,9 @@
     <h1>战场</h1>
     <div id="tabs" role="tablist" aria-label="战场种类">
       <button role="tab" data-tab="desk" aria-controls="list">我的桌面</button>
-      <button role="tab" data-tab="history" aria-controls="list">历史战役</button>
-      <button role="tab" data-tab="preset" aria-controls="list">预设桌面</button>
+      <button role="tab" data-tab="preset" aria-controls="list">陆战</button>
+      <button role="tab" data-tab="sea" aria-controls="list">海战</button>
+      <button role="tab" data-tab="air" aria-controls="list">空战</button>
     </div>
   </header>
   <nav id="list" aria-label="选择战场"></nav>
@@ -27,9 +28,7 @@
   </article>
 </main>
 <script type="module">
-import { layout, campaignById, TIMELINE, WIDTH, DEPTH } from './9/js/campaigns.js';
-import { paint } from './9/js/cartography.js';
-import { TABLES, TABLE_NAMES } from './9/js/table.js';
+import { TABLES, TABLE_NAMES, ROOMS, DOMAINS, room } from './9/js/table.js';
 import { svg } from './9/js/qr.js';
 
 const $ = s => document.querySelector(s), P = Desk.params;
@@ -48,29 +47,13 @@ function enter({ army, squad }) {
   return go;
 }
 
-/* ---- the three shelves. Each item: what it is called, its small picture, and what the large side shows ---- */
-const SIZE = z => z >= 1.4 ? '超大战场' : z > 1.1 ? '大型战场' : '标准战场';
-function campaign(m) {
-  const plan = layout(m.id), bunkers = plan.blocks.filter(b => b.kind === 'bunker').length;
-  const facts = [['高地', plan.hills.length, '射程和伤害提高'], ['草丛', plan.brush.length, '不开火时隐蔽'], ['桥梁', plan.bridges.length, '过河要道'], ['浅滩', plan.fords.length, '可涉水绕行'], ['战壕', plan.cuts.length, '步兵掩护'], ['碉堡', bunkers, '坚固掩体']];
-  return {
-    id: m.id, title: m.title, meta: m.year + '　' + m.sector, thumb: () => paint(plan, 6),
-    show() {
-      const drawing = paint(plan, 44);
-      drawing.setAttribute('aria-label', m.title + '地形图');
-      $('#map').replaceChildren(drawing, ...plan.labels.map(([x, z, name]) => {
-        const pin = make('span', name, 'pin' + (x > WIDTH * .8 ? ' left' : ''));
-        pin.style.left = 100 * x / WIDTH + '%'; pin.style.top = 100 * z / DEPTH + '%';
-        return pin;
-      }));
-      return {
-        region: `${m.year} · ${m.region} · ${m.sector} · ${SIZE(plan.zoom)}`, brief: m.tip,
-        land: facts.filter(f => f[1]).map(([name, n, use]) => { const e = make('span', use); e.prepend(make('b', `${name} ${n} `)); return e; }),
-        actions: enter({ army: { battle: m.id }, squad: { battle: m.id } }),
-      };
-    },
-  };
-}
+const arenas = domain => Object.entries(ROOMS).filter(([,a]) => a.domain === domain).map(([id,a]) => ({
+  id, title:a.name, meta:'军团 · '+DOMAINS[domain], thumb:'9/ui/fields/'+id+'.webp',
+  show() {
+    picture(this.thumb);
+    return { region:DOMAINS[domain], brief:a.brief, actions:enter({ army:{ t:id } }) };
+  }
+}));
 const picture = url => { const f = $('#map'); f.replaceChildren(); f.style.background = cover(url); };
 function preset(k) {
   return {
@@ -123,10 +106,17 @@ const shelves = {
     try { fields = (await Desk.list()).sort((a, b) => b.updated - a.updated); } catch { /* storage is blocked: a new one can still be made */ }
     return [scan, ...(target === 'squad' ? [] : [camera]), ...fields.map(saved)];
   },
-  history: async () => TIMELINE.map(campaign),
+  sea: async () => arenas('sea'),
+  air: async () => arenas('air'),
   preset: async () => [...(target === 'squad' ? [] : TABLES.map(preset)), ...(target === 'army' ? [] : [plank])],
 };
 
+if (target === 'squad') {
+  for (const k of ['sea','air']) {
+    delete shelves[k];
+    document.querySelector('[data-tab="'+k+'"]').remove();
+  }
+}
 let turn = 0;
 function pick(item, button) {
   $('#map').style.background = '';
@@ -151,7 +141,7 @@ async function open(tab, id) {
       pick(item, b);
       const at = new URL(location.href);
       for (const k of ['battle', 't', 'map']) at.searchParams.delete(k);
-      at.searchParams.set('tab', tab); at.searchParams.set({ desk:'map', history:'battle', preset:'t' }[tab], item.id);
+      at.searchParams.set('tab', tab); at.searchParams.set(tab === 'desk' ? 'map' : 't', item.id);
       history.replaceState(null, '', at);
     };
     return b;
@@ -165,9 +155,10 @@ $('#tabs').onkeydown = e => {
   const all = [...$('#tabs').children], i = all.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   if (d && i >= 0) { const b = all[(i + d + all.length) % all.length]; b.focus(); b.click(); }
 };
-const battle = campaignById(P.get('battle'))?.id;
-const tab = battle ? 'history' : TABLES.includes(P.get('t')) ? 'preset' : shelves[P.get('tab')] ? P.get('tab') : 'desk';
-open(tab, battle || (tab === 'preset' ? P.get('t') : P.get('map')));
+const id = P.get('t');
+const area = room(id)?.domain || (TABLES.includes(id) ? 'preset' : P.get('tab'));
+const tab = Object.hasOwn(shelves,area) ? area : 'desk';
+open(tab, tab === 'desk' ? P.get('map') : id);
 </script>
 </body>
 </html>

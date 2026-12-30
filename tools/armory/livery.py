@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 # material: colour (sRGB 0-255), roughness, metalness, painted
 MATERIALS = {
+    'iridium': ((51, 46, 44), .13, .23, 0), 'deck': ((90, 94, 96), .78, .1, 1),
     'body': (None, .67, .06, 1), 'body2': (None, .69, .06, 1), 'wheel': (None, .72, .06, 1), 'under': (None, .82, .05, 1),
     'gun': ((74, 74, 70), .52, .52, 0), 'track': ((98, 88, 76), .62, .5, 0), 'steel': ((128, 124, 116), .46, .75, 0),
     'rubber': ((58, 55, 51), .88, .0, 0), 'dark': ((26, 26, 26), .85, .1, 0), 'glass': ((38, 56, 62), .16, .25, 0), 'amber': ((116, 72, 40), .2, .3, 0),
@@ -26,7 +27,7 @@ NATIONS = {
     'fr': dict(plain=(121, 127, 93), wheel=(118, 123, 92), dust=(156, 140, 110)),
     'de': dict(plain=(111, 121, 91), wheel=(108, 117, 88), dust=(146, 134, 106)),
 }
-_modules = ['fleet_cn', 'fleet_us', 'fleet_ru', 'fleet_gb', 'fleet_fr', 'fleet_de']
+_modules = ['fleet_cn', 'fleet_us', 'fleet_ru', 'fleet_gb', 'fleet_fr', 'fleet_de', 'fleet_air', 'fleet_sea']
 
 
 def vehicle(name):
@@ -122,6 +123,15 @@ def coat(nation, P, N, seed, style=None):
     s = style or nation
     if s == 'cn':
         return digital(P, N, seed, [(163, 162, 120), (116, 125, 88), (136, 119, 84), (82, 86, 69)])
+    if s in ('naval', 'jet'):
+        if s == 'naval':
+            base = (144, 151, 151)
+            return blobs(P, seed, base, [((128, 138, 141), .59, 3, (1, 2, 1))], .07)
+        if nation == 'ru':
+            return digital(P, N, seed, [(106, 123, 132), (145, 153, 152), (86, 101, 116), (133, 144, 151)], cell=.36)
+        base = dict(cn=(96, 104, 107), us=(109, 114, 115), de=(132, 140, 145),
+                    gb=(127, 132, 136), fr=(115, 129, 139))[nation]
+        return blobs(P, seed, base, [(tuple(x - 19 for x in base), .52, 1.8, (1, 1, 1))], .032)
     if s == 'cn-air':
         return blobs(P, seed, (88, 94, 98), [((76, 82, 87), .54, 1.8, (1, 1, 1))], .1)
     if s == 'us':
@@ -269,6 +279,8 @@ def paint(V, comps, G, shade, bevel, tpu, DEST, RES, SUPER):
         else:
             q = {'body2': plain, 'wheel': V.opt.get('wheel') or theme['wheel'], 'under': tuple(v * .8 for v in plain)}.get(m, c)
         col[k], rough[k], metal[k], painted[k] = q, r, mm, p
+    if 'finish' in V.opt:
+        V.opt['finish'](col, rough, metal, painted, P, N, is_('body'))
     col, ink = letters(col, V, P, N, part)
     tone, seam, bolt = polygons(comps, G, tri, P, rng)
     seam, bolt = seam * painted, bolt * painted

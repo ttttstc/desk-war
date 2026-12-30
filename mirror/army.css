@@ -183,7 +183,7 @@ button:disabled { cursor:default }
 #honours span { position:absolute; left:4px; right:4px; bottom:4px; font-size:12px; text-align:center } #honours .new { animation:earn .5s cubic-bezier(.3,1.5,.5,1) calc(.65s + var(--i) * 60ms) backwards }
 @keyframes come { from { opacity:0; transform:translateY(14px) } } @keyframes earn { from { opacity:0; transform:translateY(-9px) } }
 #streak { display:flex; align-items:center; gap:10px; margin:-6px 0 16px; font-weight:800 } #streak b { font:400 34px/1 var(--num); color:var(--mark) } #streak .pill { max-width:200px; overflow:hidden; text-overflow:ellipsis }
-#result .own { grid-template-columns:1fr 1fr } #result .own :is(.main,#home),#result .own #next[hidden]~#edit { grid-column:1/-1 }
+#result .own { grid-template-columns:1fr 1fr } #result .own .main,#result .own #next[hidden]~#edit,[data-duo] #result .own #home { grid-column:1/-1 }
 
 /* ---- sheets ---- */
 .modal { position:absolute; inset:0; z-index:10; display:grid; place-items:center; opacity:0; visibility:hidden; transition:opacity .2s,visibility 0s .2s } .modal.on { opacity:1; visibility:visible; transition:opacity .2s } .shade { position:absolute; inset:0; background:#060a08b8 }
@@ -202,3 +202,115 @@ button:disabled { cursor:default }
   #result { display:grid; grid-template-columns:minmax(0,1fr) min(340px,42vw); align-content:end; column-gap:28px } #result>* { grid-column:1 } #result>.acts { grid-area:1/2/span 4/3; align-self:end } #honours { margin-bottom:0 } #honours .unit { flex-basis:74px; height:74px }
 }
 @media (prefers-reduced-motion:reduce) { *,*::after { transition-duration:.01s!important; animation-duration:.01s!important } }
+
+/* Use one row for both filters, keeping the role selector in view on phones. */
+.filters { display:flex; align-items:center; gap:14px; background:var(--bg); border-bottom:1px solid var(--line-2) }
+.filters #country { flex:1; min-width:0; border:0 }
+.filters #country button:first-child { margin-left:0 }
+#national,#roleFilter,#saveBuild { flex:none; min-height:36px; font:800 14px/1.2 var(--sans); color:var(--text); background:var(--raise); border:1px solid var(--line-2); padding:0 10px }
+#national,#roleFilter { color:var(--mark); color-scheme:dark; cursor:pointer }
+#national option,#roleFilter option { color:var(--text); background:var(--sheet) }
+#noMatches { padding:24px 0; color:var(--muted) }
+#noMatches button { margin-left:16px }
+[data-duo] #changeMap { display:none!important }
+#armyUi.set .filters { pointer-events:none }
+.cards .unit:not(.perk) .add { grid-template-rows:minmax(0,1fr) auto auto; height:150px }
+.ratings { grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; gap:4px; margin-top:5px; font:500 12px/1.2 var(--sans); color:var(--muted); white-space:nowrap }
+.ratings strong { font:400 17px/1 var(--num); color:var(--mark) }
+.ratings div+div strong { color:var(--blue) }
+#intel { overflow-y:auto }
+.cards .ratings .interference { color:var(--blue) }
+#builds .pick:disabled { opacity:.45 }
+#intel .ratings,#guideList .ratings { justify-content:flex-start; gap:22px; margin-top:0; font-size:14px }
+#intel .ratings strong,#guideList .ratings strong { font-size:21px }
+#guideList .roleName { font-size:13px; color:var(--mark) }
+#guideList .ratingHelp,#who p { color:var(--muted); font-size:14px }
+@media (max-height:600px),(max-width:900px) {
+  .filters { gap:6px }
+  #national,#roleFilter,#saveBuild { font-size:13px; padding:0 6px; min-height:34px }
+  .cards .unit:not(.perk) .add { height:118px; padding-inline:6px }
+  .cards .ratings { font-size:11px; gap:2px }
+  .cards .ratings strong { font-size:15px }
+  #result .acts { grid-template-columns:1fr 1fr }
+  #result .acts .main { grid-column:1/-1 }
+}
+
+body:is([data-domain=sea],[data-domain=air]) #homeUi :is(#modes,#duo,#play),
+#country[hidden] { display:none }
+body:is([data-domain=sea],[data-domain=air]) #homeUi .acts { min-height:0 }
+#guideList article img { object-fit:contain; vertical-align:middle }
+#guideList article img[alt] { max-width:40% }
+#national { max-width:9.5em }
+
+/* First-person optics share the command panel's paper, ink and brass. */
+[data-driving] #hud > :not(#cockpit,#pause) { display:none!important }
+[data-driving] #pause { z-index:5 }
+#cockpit { position:absolute; inset:0; pointer-events:auto; touch-action:none; overflow:hidden; color:#ffedbd; font-weight:800; font-size:14px; text-shadow:0 1px 3px #151a16 }
+#cockpit :is(button,#stick,#sight) { touch-action:none; user-select:none }
+#sight { position:absolute; inset:0; cursor:crosshair; box-shadow:inset 0 0 11vmin 2vmin #121d205c }
+[data-driving=land] #sight { background:radial-gradient(ellipse 71% 88%,transparent 52%,#0a15172e 72%,#131816dd 95%) }
+[data-driving=sea] #sight { border-bottom:14px solid #182627; box-shadow:inset 0 9px 1px #213536,inset 0 -7px 1px #445954,inset 0 -23px 44px #111d1c5c }
+#sight::after { position:absolute; content:""; inset:0; opacity:0; box-shadow:inset 0 0 12vmin 4vmin #e0240a99 }
+.hurt #sight::after { animation:damaged .47s ease-out }
+@keyframes damaged { from {opacity:1} to {opacity:0} }
+#cockpit .canopy { display:none; position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+[data-driving=air] #cockpit .canopy { display:block }
+#pilotTop,#pilotWeapons { position:absolute; display:flex; gap:6px }
+#pilotTop { left:var(--l); top:max(10px,env(safe-area-inset-top)) }
+#cockpit button,#instruments { background:rgba(17,29,27,.87); border:1px solid #fff1b449; box-shadow:inset 0 0 0 2px #131b1b61,0 2px 5px #121b1740; border-radius:6px }
+#cockpit button { min-height:42px; padding:0 14px; white-space:nowrap }
+#cockpit button:active { background:#c39a4c; color:var(--ink) }
+#pilotWeapons { right:var(--r); bottom:max(26px,env(safe-area-inset-bottom)); align-items:flex-end }
+#pilotWeapons button { font-size:16px; min-height:58px; min-width:86px }
+#cockpit #trigger { min-height:70px; color:#161e1d; background:var(--mark); text-shadow:none }
+#cockpit .waiting,#cockpit #trigger.waiting { background:#222d2ddc; color:#e3dfca; font-size:13px }
+#instruments { position:absolute; top:max(10px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); padding:6px 12px; min-width:208px; pointer-events:none }
+#pilotHP { float:right; margin-left:12px; font-size:13px; font-variant-numeric:tabular-nums }
+.hpTrack { background:#e4e6d42e; height:3px; margin:4px 0 2px }
+.hpTrack i { display:block; height:100%; background:var(--mark); transform-origin:left }
+#pilotMotion { font-size:12px; color:#edead9 }
+#radar { inset:auto auto 22px var(--l); width:clamp(90px,17vmin,145px); height:auto; aspect-ratio:1; background:#101c19bd; border-radius:50%; pointer-events:none }
+#radar,#visor,#contact,#pilotStatus,#pilotHelp { pointer-events:none }
+#visor,#contact,#pilotStatus,#pilotHelp { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) }
+#visor { width:52px; height:52px; border:1px solid #fff4ceab; border-radius:50%; box-shadow:0 0 2px #15232288; color:#fffadc; filter:drop-shadow(0 1px 1px #0c1e1f) }
+#visor::before { content:""; position:absolute; width:4px; height:4px; background:currentColor; border-radius:50%; top:calc(50% - 2px); left:calc(50% - 2px) }
+#visor i { position:absolute; top:calc(50% - 1px); left:-25%; width:48%; height:2px; background:currentColor; transform-origin:156% center }
+#visor i:nth-child(2){ transform:rotate(90deg) }
+#visor i:nth-child(3){ transform:rotate(180deg) }
+#visor i:nth-child(4){ transform:rotate(270deg) }
+[data-driving=foot] #visor { width:28px; height:28px; border-color:transparent; box-shadow:none }
+#contact { color:#ffb461; width:46px; height:40px; border:2px solid; border-radius:5px; filter:drop-shadow(0 1px 1px #21170c) }
+#contact span { position:absolute; bottom:100%; left:50%; transform:translateX(-50%); font-size:12px; padding:1px 5px; background:#152320bf }
+#pilotStatus { top:calc(50% + 56px); font-size:14px; background:#122120de; border-radius:3px; padding:4px 10px; white-space:nowrap }
+#pilotStatus:empty { display:none }
+#pilotStatus.danger { background:#922d14ed; color:#fff1dd }
+#pilotHelp { top:auto; bottom:14px; padding:4px 9px; background:#101a18bb; border-radius:4px; white-space:nowrap; font-size:12px }
+#stick { display:none; position:absolute; left:calc(var(--l) + 15px); bottom:max(28px,env(safe-area-inset-bottom)); width:clamp(96px,27vmin,154px); aspect-ratio:1; border-radius:50%; background:#101b19a6; border:1px solid #ffedbd8a }
+#stick i { position:absolute; inset:31%; background:#fed57e; border-radius:50%; box-shadow:0 2px 7px #100e08a3 }
+@media (pointer:coarse), (max-width:1000px) {
+ #pilotWeapons button { min-width:66px; min-height:52px; padding:0 11px; font-size:14px }
+ #cockpit #trigger { min-height:62px }
+ #pilotHelp { bottom:3px; font-size:11px }
+ #stick { display:block }
+ #radar { inset:61px auto auto var(--l); width:clamp(69px,18vmin,98px) }
+ #instruments { min-width:171px; font-size:12px; padding:4px 9px }
+ #pilotTop button { font-size:12px; padding:0 10px }
+}
+@media (max-height:410px) {
+ #pilotHelp { display:none }
+ #pilotWeapons { bottom:15px }
+ #pilotStatus { top:calc(50% + 45px) }
+}
+
+[data-driving] #toast[data-kind=hint],[data-driving] #full { display:none!important }
+@media (hover:hover) and (pointer:fine) {
+ #stick { display:none }
+ #radar { inset:auto auto 22px var(--l) }
+}
+
+/* Touch lobby uses the same in-game picture as the map card. No hidden match. */
+body.stillHome:is([data-state=home],[data-state=wait]) { background:var(--preview) }
+body.stillHome:is([data-state=home],[data-state=army]) #view { visibility:hidden }
+@media (pointer:coarse) {
+  body:is([data-state=home],[data-state=boot]) #armyUi { display:none }
+}

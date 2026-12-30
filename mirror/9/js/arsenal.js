@@ -1,4 +1,7 @@
 // These are game roles and values, not specifications of the real vehicles.
+import { FLEET } from './fleet.js';
+// A game handicap for national rosters. Mixed forces use the base values.
+export const nationalGain = (nation,domain = 'land') => nation === 'cn' || nation === 'us' ? (domain === 'land' ? 1.12 : 1.06) : 1;
 export const NATIONS = { cn:'中国', us:'美国', ru:'俄罗斯', gb:'英国', fr:'法国', de:'德国' };
 export const EQUIPMENT = {
   ztz99a: {
@@ -17,17 +20,17 @@ export const EQUIPMENT = {
     stats:{ speed:2.06, hp:84, range:[1.5,7.4], gun:{ kind:'round', dmg:3.6, n:8, gap:.08, air:1.2, reload:2.2, splash:0 } }
   },
   pgz09: {
-    mount:[-0.05005,0.0572,0.30316,0.53625], short:'09 双管高炮', country:'cn', label:'09 式双管自行高炮', base:'flak', cost:10,
+    mount:[-0.05005,0.0572,0.30316,0.53625], short:'09 双管高炮', country:'cn', label:'09 式双管自行高炮', base:'flak', cost:9,
     help:'双管交替打出密集曳光，优先压制低空飞行器。短射击间隔有利于护卫车队。',
     stats:{ hp:96, speed:1.52, aa:1, up:10.4, gun:{ mini:0, spin:.04, dmg:1.23, air:4, n:18, gap:.065, reload:2.1 } }
   },
   abrams: {
-    mount:[-0.0063,0.1638,0.23688,0.6615], short:'M1A2', country:'us', label:'M1A2 艾布拉姆斯', base:'segol', cost:14,
+    mount:[-0.0063,0.1638,0.23688,0.6615], short:'M1A2', country:'us', label:'M1A2 艾布拉姆斯', base:'segol', cost:13,
     help:'正面装甲厚，持续推进时可以为轻型车辆挡住直射火力。注意侧后方。',
     stats:{ hp:181, speed:1.06, arm:[.50,1,1.42], alt:null, gun:{ dmg:39, reload:3.6 } }
   },
   bradley: {
-    mount:[-0.0518,0.1332,0.33744,0.3848], short:'M2A3 步战车', country:'us', label:'M2A3 布雷德利', base:'centauro', cost:10,
+    mount:[-0.0518,0.1332,0.33744,0.3848], short:'M2A3 步战车', country:'us', label:'M2A3 布雷德利', base:'centauro', cost:9,
     help:'短点射机炮配合间歇发射的导弹。持续支援步兵，遭遇重甲时需要掩护。',
     stats:{ hp:100, speed:1.59, range:[1.6,7.6], gun:{kind:'round',v:22,dmg:3.8,n:7,gap:.09,spread:.018,air:1.5,reload:2.35,splash:0},
       alt:{kind:'missile',dmg:27,reload:10,n:1,gap:.3,v:7,splash:.44} }
@@ -99,7 +102,7 @@ export const EQUIPMENT = {
     stats:{hp:90,speed:1.04,fix:0,perch:null,range:[6.3,20.2],gun:{dmg:60,reload:4.55,splash:1.28}}
   },
   ztz100: {
-    mount:[-0.03475,0.17375,0.2502,0.68805], short:'100 式坦克', country:'cn', label:'100 式主战坦克', base:'segol', cost:15,
+    mount:[-0.03475,0.17375,0.2502,0.68805], short:'100 式坦克', country:'cn', label:'100 式主战坦克', base:'segol', cost:14,
     help:'无人炮塔搭配四面雷达，可主动拦截两次来袭导弹，装填和转向都快。车体较轻，正面硬拼不如重装坦克。',
     stats:{ hp:141, speed:1.5, turn:1.8, slew:2.1, aps:2, alt:null, range:[3,9.35], gun:{ dmg:31, reload:2.18, spread:.014 } }
   },
@@ -109,7 +112,7 @@ export const EQUIPMENT = {
     stats:{ size:1.12, hp:88, speed:2.45, turn:1.9, alt0:2.4, range:[2.8,7.2], gun:{ dmg:25, reload:7.4, n:2, gap:.36, v:6.8, splash:.72 } }
   },
   mshorad: {
-    mount:[-0.2363,0,0.41422,0.06116], short:'激光防空车', country:'us', label:'斯特赖克 定向能防空车', base:'laser', cost:12,
+    mount:[-0.2363,0,0.41422,0.06116], short:'激光防空车', country:'us', label:'斯特赖克 定向能防空车', base:'laser', cost:11,
     help:'车顶激光持续照射目标，打无人机和直升机时射程更远。装甲薄，应跟在坦克后方提供掩护。',
     stats:{ aa:1, hp:82, speed:1.86, turn:2, wide:.42, arm:[.9,1.05,1.3], slew:3, up:9.4, range:[2.2,6.8], gun:{ dps:46, air:1.8, time:1.15, reload:2.9 } }
   },
@@ -119,7 +122,7 @@ export const EQUIPMENT = {
     stats:{ hp:70, speed:1.08, turn:1.3, jam:6.1 }
   },
   ajax: {
-    mount:[-0.07315,0.16625,0.29792,0.39501], short:'阿贾克斯', country:'gb', label:'阿贾克斯 侦察战车', base:'centauro', cost:10,
+    mount:[-0.07315,0.16625,0.29792,0.39501], short:'阿贾克斯', country:'gb', label:'阿贾克斯 侦察战车', base:'centauro', cost:11,
     help:'40 毫米机炮短点射，射程和精度较好，适合在坡顶观察并压制轻型车辆。履带底盘比轮式侦察车耐打。',
     stats:{ hp:107, speed:1.62, turn:1.85, mass:.9, wide:.46, arm:[.72,1,1.3], range:[2,8.8], gun:{ kind:'round', v:25, dmg:5.85, n:5, gap:.15, air:1.1, reload:2.3, spread:.013, splash:0 } }
   },
@@ -133,7 +136,14 @@ export const EQUIPMENT = {
     mount:[-0.1488,0.1178,0.3348,0.43772], short:'空中游骑兵', country:'de', label:'空中游骑兵 30 防空车', base:'flak', cost:11,
     help:'八轮底盘搭载 30 毫米转膛炮，用短促点射拦截远处的无人机。弹幕不如双管高炮密，胜在射程和转移速度。',
     stats:{ aa:1, hp:92, speed:1.78, turn:1.95, up:11.4, range:[2.4,7.2], gun:{ mini:0, spin:.04, n:12, dmg:1.7, air:4.6, gap:.08, reload:1.95, v:29, spread:.017 } }
-  }
+  },
+  df26: {
+    mount:[-.473,-.043,.2924,1.13348], short:'东风-26', country:'cn', label:'火箭军 · 东风-26', base:'mlrs', cost:15,
+    help:'远程单发区域打击。威力高，装填慢，近处有射击盲区。游戏中使用常规弹头。',
+    stats:{ speed:.83, hp:72, turn:1.02, fix:.14, size:1.34, range:[8.4,22],
+      gun:{ standoff:5.2, dmg:113, splash:1.82, n:1, reload:9.5, wide:.64 } }
+  },
+  ...FLEET
 };
 export function addEquipment(types) {
   for (const [id, item] of Object.entries(EQUIPMENT)) {

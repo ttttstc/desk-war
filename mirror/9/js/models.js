@@ -1,11 +1,12 @@
 // Loads the packed vehicles and builds the pictures of them: hull > turret > gun, wheels, rotors, and the pieces they burst into.
 import { unpackVehicle } from './vehicle-packet.js';
+import { WINGS } from './fleet.js';
 import { EQUIPMENT } from './arsenal.js';
 import * as THREE from 'three';
 
 const column = (s,Type) => { if (s instanceof Type) return s; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Type(u.buffer); };
 async function vehicleData(base, name) {
-  const packed = !!EQUIPMENT[name];
+  const packed = !!EQUIPMENT[name] || WINGS.has(name);
   const response = await fetch(base + name + (packed ? '.bin' : '.json'));
   if (!response.ok) throw new Error('模型未找到 ' + name);
   if (!packed) return response.json();

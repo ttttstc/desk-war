@@ -10,7 +10,7 @@ const setGroup = (G, u, on) => {
 };
 const typing = e => e.target.matches?.('input,select,textarea') || document.querySelector('dialog[open]');
 
-/** what the place itself does for whoever stands there; only the campaign boards have such ground */
+/** what the place itself does for whoever stands there; for maps with varying terrain */
 export function ground(F, x, z) {
   if (!F?.terrain) return null;
   const kind = F.kind(x, z), high = F.solid(x, z) > .85;
