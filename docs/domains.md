@@ -118,3 +118,13 @@
 触屏首页使用当前战场的实机截图，编队时加载特效和目标房间，开战时只取双方需要的装备和关联舰载机。相机识别模块在选择相机入口后加载。固定镜头复用全分辨率背景，动态水面和接管视角实时更新。横屏模拟只能验证请求量和绘制次数，温升需要真机测量。
 
 编队保存在当前站点的本地存储中。陆战沿用 `tw-army`，海空战分别使用 `tw-army-sea` 和 `tw-army-air`。回退时应整体恢复同一版本的静态站点和清单，保留本地存储。旧版本不能识别新装备，不宜交替覆盖同一套编队。
+
+### 陆战增援与外形参考
+
+三款车辆由 `tools/armory/fleet_support.py` 建模，按选用情况加载。网格、三组材质贴图和卡图合计 972,481 字节。下列照片只用于观察外形，未作为贴图或文件分发。武器配置和点数为游戏设定。
+
+| 国家 | 单位 | 点数 | 建模依据 |
+|---|---|---:|---|
+| 英国 | 拳师犬 MIV（boxer） | 7 | [英军车辆实拍](<https://commons.wikimedia.org/wiki/File:Boxer_Mechanised_Infantry_Vehicle_of_the_British_Army_(cropped).jpg>)，与德国防空型共用底盘建模代码，另做载员舱与遥控武器站 |
+| 德国 | 非洲狐（fennek） | 5 | [侦察车实拍](<https://commons.wikimedia.org/wiki/File:Fennek_reconnaissance_vehicle_-_Berlin_2011.jpg>)，低矮四轮车体、折面车窗与升降观察头 |
+| 日本 | 19 式轮式自行榴弹炮（type19） | 12 | [左侧实拍](<https://commons.wikimedia.org/wiki/File:JGSDF_Type_19_155mm_self-propelled_howitzer_(27-0145)_left_side_view_at_Camp_Tsuchiura_September_28,_2025.jpg>)，四轴底盘、前置驾驶室、外露炮尾与后驻锄 |

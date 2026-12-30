@@ -5,14 +5,16 @@ import { deskTank } from '../mirror/9/js/field.js';
 import { arenaSurface,ARENAS } from '../mirror/9/js/arena.js';
 
 const desks=[...deskTank.keys()];
-function table(id){
+export function table(id){
   const dir=new URL('../mirror/9/tables/'+id+'/',import.meta.url);
   const j=JSON.parse(fs.readFileSync(new URL('table.json',dir)));
   const bytes=fs.readFileSync(new URL('shape.bin',dir));
   const b=j.compression==='gzip'?gunzipSync(bytes):bytes;
   const [nx,nz,cell]=j.field;
-  const tris=j.add.tris+j.tab.cleari[1]/3;
-  assert(tris<=60000,id+' has '+tris+' new triangles');
+  if(deskTank.has(id)){
+    const tris=j.add.tris+j.tab.cleari[1]/3;
+    assert(tris<=60000,id+' has '+tris+' new triangles');
+  }
   const column=(k,T)=>new T(b.buffer,b.byteOffset+j.tab[k][0],j.tab[k][1]);
   if(j.tab.h[2]!=='<i2'||j.tab.on[2]!=='|u1')throw Error('unexpected field format');
   return {nx,nz,cell,origin:[(1-nx)*cell/2,(1-nz)*cell/2],table:id,

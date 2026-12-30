@@ -8,7 +8,7 @@ const cap = (v,m) => Math.min(m,Math.max(-m,v));
 export const radarRange = (u,time) => u.T.radar * (u.scanUntil>time ? 1.35 : 1);
 export const acquireTime = t => t?.linked ? .45 : .92;
 export const lockRange = (u,t) => u.T.lock * (t?.linked ? 1.2 : 1);
-export const visible = (u,team) => u.team===team || !u.T.radar || !!u.tracked;
+export const visible = (u,team) => u.team===team || !u.screened && (!u.T.radar || !!u.tracked);
 
 export function sweep(B) {
   if (B.t<B.nextSweep) return;
@@ -18,6 +18,9 @@ export function sweep(B) {
     // With two sides a target has just one hostile track. No third-party
     // observer is allowed to reveal it to the team that owns the contact.
     t.tracked=t.linked=false;
+    if(t.screened)continue;
+    const fx=B.ops?.effects[1-t.team];
+    if(fx?.id==='scan' && B.t<fx.until)t.tracked=t.linked=true;
     for (const u of B.veh) {
       if (!u.alive || u.team===t.team || dist(u,t)>radarRange(u,B.t)) continue;
       t.tracked=true;
@@ -29,7 +32,10 @@ export function sweep(B) {
 export function vector(B,u) {
   const ordered=B.marked(u);
   if (u.T.awacs) { u.tgt=null; return; }
-  if (ordered?.tracked) { u.tgt=ordered; return; }
+  // Remember only coordinates actually observed on radar. Reacquisition
+  // still requires a fresh sweep; a stale contact cannot guide a weapon.
+  const remember=t=>{u.fix={x:t.x,z:t.z,until:B.t+24};};
+  if (ordered?.tracked) { u.tgt=ordered; remember(ordered); return; }
   let best=null, score=Infinity;
   for (const t of B.veh) {
     if (!t.alive || t.team===u.team || !t.tracked) continue;
@@ -39,6 +45,7 @@ export function vector(B,u) {
     if (q<score) { best=t; score=q; }
   }
   u.tgt=best;
+  if(best)remember(best);
 }
 
 export function patrol(B,u) {
@@ -74,13 +81,22 @@ export function patrol(B,u) {
       leg='intercept';
       a=bearing;
     }
+  } else if (u.fix && B.t<u.fix.until && dist(u,u.fix)>9) {
+    leg='search';
+    a=SM.atan2(u.fix.z-u.z,u.fix.x-u.x);
   } else {
+    u.fix=null;
     leg='search';
     // Sweep the empty sector. Losing a track never reveals its new position.
     const x=sign*b.maxx*.77;
-    if (Math.abs(u.x-x)<6) u.reverse=true;
-    if (Math.abs(u.x+x)<6) u.reverse=false;
-    a=SM.atan2(u.lane-u.z,(u.reverse?-x:x)-u.x);
+    // On reaching the edge search across the previous leg. Staying on the
+    // original lane indefinitely left isolated aircraft outside radar range.
+    if (Math.abs(u.x-(u.reverse?-x:x))<6){
+      u.reverse=!u.reverse;
+      u.searchLeg=(u.searchLeg||0)+1;
+    }
+    const z=u.searchLeg ? (u.searchLeg%3-1)*b.maxz*.56*u.side : u.lane;
+    a=SM.atan2(z-u.z,(u.reverse?-x:x)-u.x);
   }
   u.leg=leg;
   return cap(wrap(a-u.a)*1.75,T.turn);

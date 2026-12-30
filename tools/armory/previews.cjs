@@ -127,7 +127,7 @@ async function make(){
         for(const [k,[least,most]] of Object.entries(want))if(share[k]<least||share[k]>most)throw Error(id+' livery '+k+' '+JSON.stringify(share));
         return {url,proof,share,far};
       };
-      return Object.entries(EQUIPMENT).map(([id,e])=>[id,e.domain || e.country]).concat([...WINGS].map(id=>[id,'air']));
+      return Object.entries(EQUIPMENT).map(([id,e])=>[id,e.domain || e.country]).concat([...WINGS].filter(id=>!EQUIPMENT[id]).map(id=>[id,'air']));
     });
     const selected=process.argv.slice(2);
     fs.mkdirSync(folder,{recursive:true});

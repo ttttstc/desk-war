@@ -38,6 +38,26 @@ export function flightHud(canvas) {
     scale=clamp(H/485,.83,1.3);
     const B=G.battle, k=scale, spread=Math.min(W*.222,H*.49), pitch=u.g||0;
     c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+    // Fixed glare shield and canopy frame. The pitch ladder below follows
+    // the horizon independently of the airframe.
+    c.save();c.shadowBlur=0;
+    const rim=c.createLinearGradient(0,H*.81,0,H);
+    rim.addColorStop(0,'#637376');rim.addColorStop(.12,'#243033');rim.addColorStop(.6,'#0d1b20');rim.addColorStop(1,'#060f13');
+    for(const dir of [-1,1]){
+      c.save();c.translate(x,0);c.scale(dir,1);
+      c.beginPath();c.moveTo(x*.60,-3);c.bezierCurveTo(x*.88,H*.13,x*.88,H*.72,x*.99,H);
+      c.lineWidth=10*k;c.strokeStyle='#0c191de0';c.stroke();
+      c.lineWidth=1.4*k;c.strokeStyle='#82939196';c.stroke();c.restore();
+    }
+    c.beginPath();c.moveTo(0,H);c.lineTo(x*.51,H*.899);c.lineTo(x*.68,H*.876);
+    c.lineTo(x*.76,H*.82);c.lineTo(x*1.24,H*.82);c.lineTo(x*1.32,H*.876);
+    c.lineTo(x*1.49,H*.899);c.lineTo(W,H);c.closePath();c.fillStyle=rim;c.fill();
+    c.strokeStyle='#68827e';c.lineWidth=1.5;c.stroke();
+    for(let j=-4;j<=4;j++){
+      c.fillStyle=Math.abs(j)<=(u.v/u.T.speed)*2.5?'#66d5b3':'#3a5353';
+      c.fillRect(x+j*10*k-3*k,H*.846,6*k,2.8*k);
+    }
+    c.restore();
     c.textAlign='center';c.textBaseline='middle';c.lineWidth=1.35*k;
     c.shadowColor='#061912';c.shadowBlur=3.3;
     c.fillStyle=c.strokeStyle=ink;

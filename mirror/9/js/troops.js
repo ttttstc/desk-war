@@ -12,10 +12,19 @@ const HOLD = [0, 1, 1, 2];      // how each weapon is held (GRIPS in body.js): r
 const Q0 = new THREE.Quaternion(), TEAR = new Set(['burst', 'rocket', 'missile', 'shell', 'bomb', 'arty', 'grenade']);      // the ends that leave no whole man
 
 export class Troops {
-  constructor(game, { bodies, map } = { bodies: [buildBody(1), buildBody(0)] }) { this.G = game; this.rig = new Rig(bodies[0].joints, bodies[0].grips); this.crowd = new Crowd(game.scene, bodies, 320, map); this.gore = new Gore(game, bodies[1] || bodies[0], map); this.men = new Map(); this.runs = fresh(); this.out = fresh(); this.n = 0; this.frame = 0; this.later = []; this.mortars = new Mortars(game.scene); }
+  constructor(game, { bodies, map } = { bodies: [buildBody(1), buildBody(0)] }) { this.G = game; this.rig = new Rig(bodies[0].joints, bodies[0].grips); this.crowd = new Crowd(game.scene, bodies, 400, map); this.gore = new Gore(game, bodies[1] || bodies[0], map); this.men = new Map(); this.runs = fresh(); this.out = fresh(); this.n = 0; this.frame = 0; this.later = []; this.mortars = new Mortars(game.scene); }
   clear() { this.mortars.begin(); this.mortars.end(); this.gore.clear(); this.men.clear(); this.n = 0; this.later = []; this.crowd.begin(); this.crowd.end(); }
   add(u, delay) {
-    const t = .88 + rand() * .24, m = { u, row: this.n++, base: Float32Array.from(POSES.ready), v: fresh(), k: 0, c: 0, f: rand(), rec: 0, delay, pop: 0, crouch: 0, pit: 0, ph: rand() * 6.28, big: .965 + rand() * .07, tone: [t, t * (.97 + rand() * .06), t * (.95 + rand() * .1), rand() * 9], dead: null, tip: new V3(), kind: u.tube ? 1 : u.snipe ? 3 : 0, still: false }; this.men.set(u.id, m); return m;
+    // Each point buys at most one soldier. Keep the pose texture bounded
+    // to two 200-point armies even after the second reserve arrives.
+    let row;
+    if(this.n>=this.crowd.max){
+      for(const [id,m] of this.men)if(!m.u.alive){
+        this.men.delete(id);row=m.row;break;
+      }
+    }
+    if(row===undefined)row=this.n++;
+    const t = .88 + rand() * .24, m = { u, row, base: Float32Array.from(POSES.ready), v: fresh(), k: 0, c: 0, f: rand(), rec: 0, delay, pop: 0, crouch: 0, pit: 0, ph: rand() * 6.28, big: .965 + rand() * .07, tone: [t, t * (.97 + rand() * .06), t * (.95 + rand() * .1), rand() * 9], dead: null, tip: new V3(), kind: u.tube ? 1 : u.snipe ? 3 : 0, still: false }; this.men.set(u.id, m); return m;
   }
   tip(u) { return this.men.get(u.id)?.tip; }
 

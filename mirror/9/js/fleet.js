@@ -2,6 +2,14 @@
 // the game only. A player can buy a pair of complementary aircraft for 25.
 const aircraft = [
   // key, nation, short label, description, role, length, hp, cruise, turn, missile reach, cannon burst
+  // The carrier library supplies the same mesh in both theatres.
+  ['j35','cn','歼-35','舰载隐身截击机，双弹齐射后转向脱离。',1,1.36,124,4.15,1.31,11.58,16],
+  ['j15t','cn','歼-15T','弹射型舰载战机，重载护航，远距拦截。',0,1.53,127,3.96,1.22,9.74,19],
+  ['j15','cn','歼-15','滑跃起飞的舰载战机，适合掩护预警机。',0,1.52,123,3.9,1.2,9.04,19],
+  ['fa18e','us','F/A-18E','单座舰载多用途战机，适合低速转向掩护。',0,1.36,117,3.87,1.42,9.48,20],
+  ['f35c','us','F-35C','大翼面舰载隐身战机，双发齐射，适合外圈巡逻。',1,1.33,126,4.05,1.28,11.48,17],
+  ['su33','ru','苏-33','双发重型舰载战机，耐久高，适合护航。',0,1.53,125,3.97,1.24,9.22,19],
+  ['rafalem','fr','阵风 M','鸭翼三角翼舰载战机，转弯灵活，适合近距掩护。',0,1.32,112,4.08,1.44,9.6,18],
   ['j35a','cn','歼-35A','双发截击，双弹齐射后脱离重整。',1,1.34,122,4.21,1.32,11.68,16],
   ['j36','cn','歼-36（暂称）','无尾验证机，名称为暂称，性能为游戏设定。远程截击，转弯较慢。',1,1.61,143,4.17,1.02,12.21,14],
   ['j16','cn','歼-16','多用途护航，单发拦截，掩护预警机。',0,1.49,118,3.98,1.24,9.2,19],
@@ -27,7 +35,7 @@ export const FLEET = {};
 for (const [id,country,short,help,lead,size,hp,speed,turn,lock,n] of aircraft) {
   const role = lead ? 'intercept' : 'escort';
   FLEET[id] = {short, country, label:short + (lead ? ' · 截击' : ' · 护航'), help,
-    domain:'air', role, base:'warthog', cost:lead ? 15 : 10,
+    domain:'air', role, base:'warthog', cost:({j15t:11,j10:9,j16:11,j36:17,f16c:9,f35:11})[id] ?? (lead ? 15 : 10),
     stats:{ fighter:1, size,hp,speed:speed*.66,turn,lock:lock*3.25,radar:lock*3.25+6,alt0:lead ? 5.8 : 4.6,
       flares:(lead ? 3 : 2) + Number(id.startsWith('f35')), racks:lead ? 8 : 6,
       range:[.7,lead ? 3.6 : 3.2],
@@ -80,7 +88,7 @@ for (const [id,country,short,label,heavy,hp,speed,reload] of [
   FLEET[id] = {country,short,label,domain:'sea',role:heavy ? 'line' : 'screen',
     help:(heavy ? '远程反舰导弹双发齐射，近距离用舰炮压制。' : '远射反舰导弹，近防炮掩护友舰，拦截导弹和舰载机。')+
       (torpedo ? '中近距离可发射直航鱼雷，注意避开浮物。' : '适合在编队外侧掩护友舰。'),
-    base:'centauro',cost:heavy ? 15 : 10, mount:[5.25*m,.25*m,1.1*m,1.02*m],
+    base:'centauro',cost:({kunming:14,nanchang:16})[id] ?? (heavy?15:10), mount:[5.25*m,.25*m,1.1*m,1.02*m],
     stats:{ship:1,screen:!heavy,lock:heavy?27:23,torpedo,size:16*m,wide:.34,hp,speed,turn:heavy ? .52 : .78,
       arm:[.91,1,1.14],mass:heavy?2:1.5,slew:1.75,aps:heavy?1:2,roof:heavy?'light':'heavy',
       range:[2.8,heavy?10.2:8.4],gun:{dmg:(heavy?18:10)*(torpedo?.85:1),reload,v:9.6,spread:.023,splash:.31},
@@ -100,7 +108,7 @@ for (const [id,country,short,wing,aircraft,hp,speed,interval] of [
 ]) {
   FLEET[id] = {country,short,label:short+' · 航空母舰',domain:'sea',role:'carrier',
     help:(id==='fujian'?'接管后可切换歼-35 与歼-15T，下次起飞生效。':'')+'甲板放飞 '+aircraft+'，绕过水面障碍攻击指定舰艇，返航整备后再次出击。远离敌舰，用护航舰保护航母。',
-    base:'centauro',cost:25,
+    base:'centauro',cost:({fujian:26,shandong:24})[id] ?? 25,
     stats:{ship:1,carrier:wing,aircraft,wingOptions:id==='fujian'?['j35','j15t']:null,size:2.08,wide:.37,hp,speed,turn:.42,
       arm:[.98,1,1.09],mass:3,aps:1,range:[6,35],roof:'light',
       gun:{kind:'wing',dmg:60,n:2,reload:interval,v:5.2,splash:.63}}};

@@ -50,7 +50,7 @@ export class Game {
   // ---- table ----
   setSurface(surface, tank) {
     this.clear(); this.used = false;                          // first: the pieces of the last fight are listed in the old `rigid`
-    if (surface.water) surface.water.unit=tank;
+    if (surface.water) { surface.water.unit=tank; surface.water.fleet=this.vis; }
     this.surface = surface; this.tank = tank; this.field = new Field(surface, tank); this.world.setField(this.field, surface, tank); this.marks.setField(this.field); this.toLocal = surface.toWorld ? new THREE.Matrix4().fromArray(surface.toWorld).invert() : null;
     if (this.fx) this.fx.reset(this.field); else this.fx = new FX({ scene: this.scene, renderer: this.r, defs: this.fxData.defs, T: this.fxData.T, field: this.field }); this.rigid = new Rigid(this.field, this.fx);
   }
@@ -144,6 +144,10 @@ export class Game {
   on_plasmaburst({ x, y, z, r, team }) { this.powers.burst(x, y, z, r, team); this.world.scorch(x, Math.max(0, this.fx.floor(x, z)), z, .5, .5); const P = new V3(x, y, z); this.snd('boom2', P, { v: .7, rate: 1.5 }); this.snd('laser', P, { v: .35, rate: .7 }); }
   on_ram({ u, t, x, y, z }) {
     const v = this.vis.get(u.id), P = new V3(x, y, z), big = !u.air; if (v) { this.sel.delete(u.id); v.dead = true; this.fx.boom(P, big ? 1.05 : .72); if (big) this.world.scorch(x, u.y, z, 1.05, 1); else this.world.scorch(x, Math.max(0, this.fx.floor(x, z)), z, .5, .6); this.snd('boom', P, { v: big ? 1 : .8, rate: big ? .9 : 1.25 }); this.breakUp(v, new V3(-Math.cos(u.a) * 1.4, 2.2, -Math.sin(u.a) * 1.4), 3, big ? 1.2 : .7); this.away(v); } this.onEvent('kill', { u, by: null });
+  }
+  on_reinforcement({u}) {
+    if (u.man) this.troops.add(u,0);
+    else this.addUnit(u,0);
   }
   on_spawn({ u }) { this.addUnit(u, 0); this.fx.dust(u.x, u.y - .1, u.z, 4, { speed: .6, s0: .03, s1: .16, alpha: .2 }); }
   on_beacon({ x, y, z, r, wait, team }) { const P = new V3(x, y, z); this.powers.beacon(x, y, z, r, wait, team); for (let i = 0; i < 8; i++) this.later.push({ t: wait * (1 - (1 - i / 8) ** 1.4), f: () => this.snd('hit', P, { v: .28, rate: 2 + i * .09 }) }); }
@@ -287,6 +291,7 @@ export class Game {
       return;
     }
     const u = v.unit, r = v.root, F = this.fx, S = u.T.size;
+    if(u.screened && u.team!==this.me && u.alive && !this.battle.over){r.visible=false;return;}
     if (u.T.radar && u.alive && u.team!==this.me && (!u.tracked || this.battle.driver &&
         Math.hypot(u.x-this.battle.driver.x,u.z-this.battle.driver.z)>10) && this.battle.human!==-1 && !this.battle.over) {
       r.visible=false; return;
@@ -450,7 +455,7 @@ export class Game {
   ray(x01, y01) { const o = this.cam.position, d = this.t3.set(x01 * 2 - 1, 1 - y01 * 2, .5).applyMatrix4(this.cam.projectionMatrixInverse).applyMatrix4(this.cam.matrixWorld).sub(o).normalize(); return { o, d }; }
   pickTable(x01, y01) { const { o, d } = this.ray(x01, y01); if (!this.field) { if (d.y > -.02) return null; const t = -o.y / d.y; return [o.x + d.x * t, o.z + d.z * t]; } const L = 90, h = this.field.hit(o.x, o.y, o.z, o.x + d.x * L, o.y + d.y * L, o.z + d.z * L); if (h) return [h.x, h.z]; if (d.y > -.02) return null; const t = -o.y / d.y; return [o.x + d.x * t, o.z + d.z * t]; }
   screen(u, W, H) {
-    if (u.T?.radar && !u.tracked && u.team!==this.me && this.battle.human!==-1 && !this.battle.over) return null;
+    if ((u.screened || u.T?.radar && !u.tracked) && u.team!==this.me && this.battle.human!==-1 && !this.battle.over) return null;
     const v = this.t1.set(u.x, u.y + (u.air ? 0 : .2), u.z).project(this.cam); return v.z > 1 ? null : [(v.x * .5 + .5) * W, (.5 - v.y * .5) * H]; }
   /** the unit under the finger or the nearest one beside it; `beside`: how far beside it, in points of the screen. A big vehicle is hit anywhere on its body, for one in the air the finger may be less exact */
   pickUnit(px, py, W, H, max = 40, team = null) { let b = null, bd = max; for (const u of this.battle?.units || []) { if (!u.alive || (team != null && u.team !== team)) continue; const s = this.screen(u, W, H); if (!s) continue; const far = Math.hypot(u.x - this.cam.position.x, u.y - this.cam.position.y, u.z - this.cam.position.z), size = u.T.size * this.cam.projectionMatrix.elements[5] * H * .5 / far, d = Math.hypot(s[0] - px, s[1] - py) - Math.min(60, size * .3) - (u.air ? 8 : 0); if (d < bd) { bd = d; b = u; } } this.beside = bd; return b; }

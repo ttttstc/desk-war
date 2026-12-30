@@ -10,11 +10,13 @@ export function overviewHud({current,full,active}) {
   const detail=()=>current().ar.orb.td < extent*.76;
   function reset() {
     const {game,ar}=current();
-    enabled=!!(game.field.surface.domain && ar?.orb);
+    enabled=!!((game.field.surface.domain || game.battle.ops) && ar?.orb);
     layer.hidden=button.hidden=!enabled;
     if(!enabled)return;
     ctx ||= layer.getContext('2d');
     ({width,depth}=game.field.surface);
+    width ||= game.field.surface.nx*game.field.surface.cell;
+    depth ||= game.field.surface.nz*game.field.surface.cell;
     extent=Math.max(width*innerHeight/innerWidth,depth)*1.35;
   }
   function focus() {
@@ -52,10 +54,46 @@ export function overviewHud({current,full,active}) {
     c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
     const caption=detail()?'全图':'聚焦';
     if(button.textContent!==caption)button.textContent=caption;
+    const op=G.battle.ops;
+    if(op){
+      c.save();
+      const project=(x,z,y)=>G.screen({x,z,y,air:true},W,H);
+      function label(p,t,color){
+        if(!p)return;
+        const [x,y]=p;
+        c.font='bold 13px serif';c.textAlign='center';c.textBaseline='middle';
+        const w=c.measureText(t).width+10;
+        c.fillStyle='#0a1c1dd9';c.fillRect(x-w/2,y-11,w,21);
+        c.fillStyle=color;c.fillText(t,x,y);
+      }
+      op.zones.forEach((z,i)=>{
+        if(op.mission && op.goal!==z)return;
+        const objective=z===op.goal;
+        const col=objective?'#ffe376':z.owner<0?'#f6f0d3':z.owner===G.me?'#75d6ff':'#ff8f72';
+        const height=G.field.surface.domain==='air'?3:Math.max(0,G.field.ground(z.x,z.z))+.05;
+        const p=project(z.x,z.z,height);
+        if(!p)return;
+        c.beginPath();
+        for(let j=0;j<=36;j++){
+          const a=Math.PI*j/18,q=project(z.x+z.r*Math.cos(a),z.z+z.r*Math.sin(a),height);
+          if(q)c.lineTo(...q);
+        }
+        c.fillStyle=col+(objective?'30':'10');c.fill();c.strokeStyle=col;
+        c.lineWidth=objective?2:1;c.setLineDash(objective?[]:[6,5]);c.stroke();
+        label(p,'ABC'[i]+(objective?'  目标':''),col);
+        if(z.progress){c.fillStyle=(z.progress>0)===(G.me===0)?'#75d6ff':'#ff8f72';c.fillRect(p[0]-10,p[1]+10,20*Math.abs(z.progress),2);}
+      });
+      if(op.mark?.alive){
+        const p=G.screen(op.mark,W,H);
+        if(p)label([p[0],p[1]-26],op.mark.team?'拦截':'保护','#ffe376');
+      }
+      c.restore();
+    }
     const distance=ar.orb.d/extent, units=G.battle.units, squads=new Set();
     const wide=distance>.68;
     // Keep only one symbol for each infantry squad. Very large armies use
     // smaller marks so that the terrain and membership stay legible.
+    const scanning=op?.effects[G.me].id==='scan' && op.effects[G.me].until>G.battle.t;
     const small=G.battle.veh.length>32, marked=new Set();
     for(const u of units)if(u.alive && G.sel.has(u.id) && u.order?.target?.alive)marked.add(u.order.target.id);
     // The tiny model remains selectable at full zoom. Show the first
@@ -93,9 +131,12 @@ export function overviewHud({current,full,active}) {
       if(x<0 || y<0 || x>W || y>H)continue;
       if(u.man)squads.add(u.q);
       const selected=G.sel.has(u.id),target=marked.has(u.id);
+      if(scanning && u.team!==G.me){
+        c.fillStyle='#071413c9';c.fillRect(x-13,y-26,26,4);c.fillStyle='#ffc969';c.fillRect(x-13,y-26,26*u.hp/u.max,4);
+      }
       const size=G.tank*H/(ar.orb.d*.81);
       const color=target?'#d8ff3a':selected?'#ffffff':u.team===G.me?'#4cc3ff':'#ff6048';
-      if(wide || selected || target || u.T.radar){
+      if(wide || selected || target || u.T.radar || op?.mark===u){
         const r=Math.min(33,Math.max(small?6:9,size*(u.man?.38:.55)));
         c.lineWidth=selected||target?2.3:1.45;c.strokeStyle=color;
         c.shadowColor='#111a20';c.shadowBlur=2;

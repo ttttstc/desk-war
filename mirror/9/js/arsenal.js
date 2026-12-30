@@ -102,7 +102,7 @@ export const EQUIPMENT = {
     stats:{hp:90,speed:1.04,fix:0,perch:null,range:[6.3,20.2],gun:{dmg:60,reload:4.55,splash:1.28}}
   },
   ztz100: {
-    mount:[-0.03475,0.17375,0.2502,0.68805], short:'100 式坦克', country:'cn', label:'100 式主战坦克', base:'segol', cost:14,
+    mount:[-0.03475,0.17375,0.2502,0.68805], short:'100 式坦克', country:'cn', label:'100 式主战坦克', base:'segol', cost:15,
     help:'无人炮塔搭配四面雷达，可主动拦截两次来袭导弹，装填和转向都快。车体较轻，正面硬拼不如重装坦克。',
     stats:{ hp:141, speed:1.5, turn:1.8, slew:2.1, aps:2, alt:null, range:[3,9.35], gun:{ dmg:31, reload:2.18, spread:.014 } }
   },
@@ -172,6 +172,21 @@ export const EQUIPMENT = {
     mount:[-0.09405,0.17583,0.29028,0.56513], short:'16 式机动战斗车', country:'jp', label:'16 式机动战斗车', base:'centauro', cost:10,
     help:'八轮直射火力车。转移快，侧面防护较薄。',
     stats:{hp:94,speed:2.19,gun:{dmg:32,reload:3.1}}
+  },
+  boxer: {
+    mount:[-0.01764,0.0076,0.35587,0.14414], short:'拳师犬 MIV', country:'gb', label:'拳师犬 MIV 装甲输送车', base:'centauro', cost:7,
+    help:'八轮装甲车，机枪连射压制步兵。侧面防护较好，缺少反坦克火力。',
+    stats:{size:1.01,hp:109,speed:1.77,turn:1.93,arm:[.76,.88,1.23],range:[1.1,6.4],gun:{kind:'round',n:10,gap:.076,v:23,dmg:2.54,reload:2.25,splash:0}}
+  },
+  fennek: {
+    mount:[0.04906,0.00677,0.31857,0.12848], short:'非洲狐', country:'de', label:'非洲狐 Fennek 侦察车', base:'centauro', cost:5,
+    help:'低矮四轮侦察车，机动快，能先行占点，近距离识破敌军静默。薄装甲怕直射炮。',
+    stats:{scout:1,size:.83,hp:57,speed:2.54,turn:2.44,wide:.42,arm:[.94,1.12,1.32],range:[.9,5.9],gun:{kind:'round',n:8,gap:.081,v:22,dmg:2.13,reload:2.12,splash:0}}
+  },
+  type19: {
+    mount:[-0.3338,0.0198,0.3234,0.8527], short:'19 式轮式炮', country:'jp', label:'19 式轮式自行榴弹炮', base:'sau', cost:12,
+    help:'四轴卡车上的长管榴弹炮。转场快，适合越过掩体打击集群，近身防护弱。',
+    stats:{size:1.08,hp:61,speed:1.58,turn:1.31,range:[5.9,18.8],arm:[.96,1.16,1.36],gun:{dmg:59,reload:4.52,splash:1.24}}
   },
   type99: {
     mount:[-0.13692,0.21369,0.3044,0.85855], short:'99 式自行榴弹炮', country:'jp', label:'99 式自行榴弹炮', base:'sau', cost:14,

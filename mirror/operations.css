@@ -1,0 +1,138 @@
+/* Prices and protection stay visible on a compact landscape screen. */
+#budgets button {min-width:40px;padding:0 10px}
+#purse span {font:600 13px/1.2 var(--sans)}
+#purse b {color:var(--mark)}
+.unit .add em {color:var(--mark);font:600 25px/1 var(--num);padding:2px 5px;background:#101915;border-radius:3px;align-self:center}
+.unit .add em:after {content:"点";font:700 11px/1 var(--sans);margin-left:2px}
+.unit.full .add em {opacity:1;color:#ff927e}
+.cards .unit:not(.perk) .add {height:174px;grid-template-rows:minmax(0,1fr) auto auto auto}
+.cards .unit .add span {align-self:center}
+.protection {display:flex;flex-wrap:wrap;justify-content:flex-start;gap:5px 14px;margin:6px 0;color:#cddad1}
+.protection small {font:500 13px/1.25 var(--sans);font-variant-numeric:tabular-nums}
+.cards .protection {grid-column:1/-1;justify-content:space-between;margin:5px 0 0;gap:2px;border-top:1px solid var(--line);padding-top:4px}
+.cards .protection small {font-size:11px;white-space:nowrap}
+@media(max-width:900px),(max-height:600px){
+  #budgets button {min-width:34px;padding:0 6px;font-size:13px}
+  #purse p {gap:5px}
+  #purse span {font-size:11px}
+  .cards .unit:not(.perk) .add {height:140px}
+  .cards .unit .add em {font-size:21px;padding:2px 4px}
+  .cards .unit i {max-height:65px}
+}
+#cockpit #ordnance.arming {color:#afffde;border-color:#afffde;box-shadow:inset 0 -2px #afffde}
+#cockpit.fighter #cycleTrack:after {content:"换目标"}
+#cockpit.fighter #nextUnit {width:auto;font-size:12px;padding:0 8px;gap:5px}
+#cockpit.fighter #giveBack {width:auto;font-size:12px;padding:0 8px;gap:5px}
+#cockpit.fighter #pilotTop button:before {width:16px;height:16px}
+@media(pointer:fine){
+  #takeControl:after,#giveBack:after {content:"  V"}
+  #nextUnit:after {content:"  Tab"}
+  #cockpit:not(.fighter) #trigger:after {content:"  空格"}
+  #cockpit:not(.fighter) #ordnance:after {content:"  Q"}
+  #cockpit:not(.fighter) #counter:after {content:"  F"}
+  #cockpit.fighter #pilotWeapons #counter:after {content:"诱饵  F"}
+  #cockpit.fighter #pilotWeapons #trigger:after {content:"机炮  空格"}
+  #cockpit.fighter #pilotWeapons #ordnance:after {content:"导弹  Q"}
+  #cockpit #pilotHelp {display:block;bottom:8px;font-size:12px}
+}
+
+#links #campaignOpen {color:var(--mark);border:1px solid currentColor}
+#campaign {color:var(--inkText,#f3f3e6);background:#111b18;border:1px solid #6b7769;margin:auto;
+ width:min(880px,94vw);height:min(630px,92dvh);padding:0;box-shadow:0 12px 50px #0009;overflow:hidden}
+#campaign::backdrop {background:#030a09c9;backdrop-filter:blur(4px)}
+#campaign header {display:flex;align-items:center;gap:16px;padding:0 20px;height:62px;border-bottom:1px solid var(--line)}
+#campaign h2,#campaign h3 {font:700 24px/1.25 var(--sans);margin:0}
+#chapterCount {font-size:13px;color:#acbcb2}
+#chapterClose {margin-left:auto}
+.briefing {display:grid;grid-template-columns:minmax(230px,36%) 1fr;height:calc(100% - 62px)}
+#chapters,.briefing article {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#607568 transparent}
+#chapters {background:#0b1312}
+#chapters button {width:100%;padding:0 16px;height:52px;display:grid;grid-template-columns:32px auto 48px;
+ align-items:center;text-align:left;font-size:16px;border-bottom:1px solid #879d8c21}
+#chapters button span:first-child {font:500 19px/1 var(--num);opacity:.62}
+#chapters button span:last-child {font-size:13px;text-align:right;opacity:.8}
+#chapters button:hover {background:#24332e}
+#chapters button[aria-pressed=true] {color:var(--mark);background:#28352d;box-shadow:inset 3px 0 currentColor}
+.briefing article {padding:18px 24px;display:flex;flex-direction:column;gap:12px}
+#briefShot {flex:1 0 110px;background:center 50%/cover}
+#campaign p,#campaign ol {margin:0;font-size:15px;line-height:1.55;color:#d2ded6}
+#campaign ol {padding-left:22px}
+#campaign li::marker {color:var(--mark)}
+#campaign .actions {display:flex;gap:8px}
+#campaign .btn {font-size:16px;flex:1;min-height:44px;padding:6px}
+#operation {position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 50px);left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;gap:12px;padding:5px 12px;background:#0c1817dd;
+ font-size:13px;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px #0003}
+#operation time {font:500 18px/1 var(--num);color:var(--mark)}
+#operation span {color:#bbd9dd}
+#operation span:empty {display:none}
+[data-mission] #score {display:none}
+[data-mission] #operation {top:max(10px,env(safe-area-inset-top));height:40px}
+[data-driving][data-mission] #hud > #operation:not([hidden]) {display:flex!important;top:auto;bottom:30px;font-size:12px;opacity:.86}
+[data-mission=blackout] #view {filter:brightness(.78) saturate(.58) hue-rotate(18deg)}
+[data-mission=blackout][data-driving] #view {filter:grayscale(1) sepia(.75) hue-rotate(75deg) contrast(1.3) brightness(1.2)}
+@media(max-width:900px),(max-height:600px){
+ #campaign header {height:42px;padding:0 12px}
+ #campaign h2,#campaign h3 {font-size:18px}
+ .briefing {height:calc(100% - 42px)}
+ #chapters button {height:40px;font-size:14px;padding:0 10px}
+ .briefing article {gap:6px;padding:10px 14px}
+ #briefShot {flex-basis:58px}
+ #campaign p,#campaign ol {font-size:13px;line-height:1.45}
+ #campaign .btn {min-height:36px;font-size:14px}
+ #links button {padding:0 9px;min-height:34px}
+ #viewTools button {min-height:34px;padding:0 9px;font-size:12px}
+ #operation {font-size:12px;top:48px;gap:7px;padding:4px 8px}
+ [data-operation] #score,[data-mission] #operation {left:56%;min-width:0}
+ [data-operation] #score {width:39vw}
+ [data-mission] #operation {height:34px}
+ [data-driving][data-mission] #hud > #operation:not([hidden]) {left:50%;bottom:6px;font-size:11px}
+}
+@media(max-width:690px){
+ #viewTools button {padding:0 6px}
+ [data-operation] #score,[data-mission] #operation {left:60%}
+ #operation {gap:4px;font-size:11px}
+}
+
+#stratagem {position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 48px);left:var(--l);pointer-events:auto;z-index:2}
+#stratagem button {display:block;background:var(--veil);padding:9px 13px;font-weight:700;font-size:13px;min-height:36px;text-align:left}
+#stratagem div button {width:100%;margin-top:2px}
+#stratagem [aria-expanded=true],#stratagem div button:hover {background:var(--mark);color:var(--ink)}
+#stratagem button:disabled {color:#dedccc}
+#stratagem button:disabled {pointer-events:none}
+[data-driving] #hud #operation:not([hidden]) {z-index:2}
+[data-driving][data-mission] #pilotHelp {display:none!important}
+#cockpit.fighter #pilotTop #giveBack,#cockpit.fighter #pilotTop #nextUnit {width:auto;font-size:12px;padding:0 6px;gap:4px}
+[data-driving=sea] #cockpit:before,[data-driving=air] #cockpit.fighter:before {
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(111deg,#d3feff17 11%,#adebe607 24%,transparent 37%),radial-gradient(ellipse at 52% 44%,transparent 61%,#03171940);
+ box-shadow:inset 0 5px 0 #19262a,inset 0 7px 0 #50707766,inset 0 -12px 0 #19262ac9
+}
+[data-driving=sea] #cockpit:after {
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(82deg,transparent 0 11%,#192428 11.2%,#39464a 12%,#0b1114 12.5%,transparent 12.7%),
+            linear-gradient(-82deg,transparent 0 11%,#192428 11.2%,#39464a 12%,#0b1114 12.5%,transparent 12.7%);
+ mask-image:linear-gradient(#000,transparent 86%)
+}
+
+[data-state=fight][data-operation]:not([data-mission]) #toast {top:max(94px,calc(env(safe-area-inset-top) + 88px))}
+#armyUi .unit.full:not(.has) :is(span,em) {opacity:1}
+#armyUi .unit.full:not(.has) i {opacity:.76}
+@media(max-height:490px){
+  [data-state=fight][data-operation]:not([data-mission]) #toast {top:79px;padding:5px 12px;font-size:12px}
+  #shop .cards {grid-template-columns:repeat(auto-fill,minmax(127px,1fr))}
+  #shop [data-group=perks] .cards {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #shop [data-group=perks] h3 {position:absolute;clip-path:inset(50%)}
+  #shop [data-group=perks] {margin-top:5px}
+  #shop h3 {padding:7px 0 4px;font-size:13px}
+  #shop .unit.perk .add {height:36px;gap:3px}
+  #shop .unit.perk.has .add {grid-template-columns:minmax(0,1fr) auto}
+  #shop .unit.perk.has svg {display:none}
+  #shop .unit:not(.perk) .add {height:134px}
+  #shop .unit:not(.perk) .add i {max-height:60px}
+}
+@media(max-height:380px){
+  #shop .unit:not(.perk) .add {height:126px}
+  #shop .unit:not(.perk) .add i {max-height:53px}
+  #shop .unit .add span {font-size:12px}
+}

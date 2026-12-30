@@ -48,7 +48,7 @@ export function targetInSight(B,u) {
     if (!t.alive || t.team===u.team || t.hid || !visible(t,u.team) || t.type==='fpv' && T.ship) continue;
     if (!u.man && !T.jam && !T.ram && !B.canHit(u,t)) continue;
     const dx=t.x-u.x,dz=t.z-u.z, d=SM.hypot(dx,dz);
-    if (!T.fighter && d>Math.max(28,(T.range?.[1]||0)*1.45)) continue;
+    if (!T.fighter && d>Math.max(28,T.lock||0,(T.range?.[1]||0)*1.45)) continue;
     const a=wrap(SM.atan2(dz,dx)-yaw), p=SM.atan2(B.mid(t)-eye,d)-pitch;
     const off=SM.hypot(a,p), radius=(t.man?.13:t.T.size*.31)/Math.max(.42,d);
     if (off>(guided?.36:.125)+Math.min(radius,.32)) continue;
@@ -149,7 +149,7 @@ export function manualGunner(B,u,dt,gravity) {
   const close=d<(g.standoff || (indirect?T.range[0]*.7:0));
   const stop=T.rod && Math.abs(u.v)>.1 || g.kind==='rail' && Math.abs(u.v)>.25;
   if (T.ship && t && !B.sees(u,t) && use && !h.alt) h.reason='舰炮受阻';
-  else if (T.ship && h.flare && T.torpedo && (d>T.torpedo.range || d<1.8)) h.reason='超出鱼雷射程';
+  else if (T.ship && t && h.flare && T.torpedo && (d>T.torpedo.range || d<1.8)) h.reason='超出鱼雷射程';
   else if (T.ship && !t) h.reason='瞄准敌舰';
   else if (T.ship && d>reach) h.reason=d<=T.lock?'反舰导弹射程内':'射程外';
   else if (blind) h.reason='受到干扰';

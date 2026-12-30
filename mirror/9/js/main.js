@@ -1,3 +1,5 @@
+import {briefing,operationHud,finishChapter} from './briefing.js';
+import {SCALES} from './operations.js';
 // Screens, camera session, touch control. The fight itself lives in game.js.
 import { overviewHud } from './overview.js';
 import { tacticalControls } from './commands.js';
@@ -5,7 +7,7 @@ import { TABLES, TABLE_NAMES, DOMAINS, room as arena } from './table.js';
 import * as THREE from 'three';
 import { cockpit } from './cockpit.js';
 import { Game } from './game.js';
-import { Field, deskTank } from './field.js';
+import { Field, tableScale } from './field.js';
 import { TANKS, PERKS, short, TYPES } from './battle.js'; import { REACH } from './powers.js'; import { loadSoldier } from './crowd.js';
 import { loadModels, forget, TEAM } from './models.js'; import { forces, autoTake } from './army.js'; import { place, muster, buildMuster, honours, nameBuild } from './muster.js'; import { Duel, openWire, room, lobby, newCode, isCode } from './net.js'; import { svg } from './qr.js';
 import { loadFx, LATE } from './fx.js';
@@ -69,7 +71,7 @@ function tick(f) {
   if (Desk.mobile && H > W && state === 'fight' && !paused && !duo()) $('#pause').click();
   pilot.input();
   if (!paused) G.update(dt); else { G.fx?.beginFrame(); } w.render(dt < .024 && !TEST?.stepped); frameN++;
-  if (state === 'fight') { if (f.tracking !== 'normal' && f.tracking !== undefined) lostT += dt; else lostT = 0; toast(lostT > 1.2 ? T.lost : null, 'lost'); pilot.sync(); if(!pilot.active){pips(); perkBar(); orders.sync(); overview.draw(W,H);} } if (duel) line(dt);
+  if (state === 'fight') { if (f.tracking !== 'normal' && f.tracking !== undefined) lostT += dt; else lostT = 0; toast(lostT > 1.2 ? T.lost : null, 'lost'); pilot.sync(); operationHud(G); if(!pilot.active){pips(); perkBar(); orders.sync(); overview.draw(W,H);} } if (duel) line(dt);
   if (state === 'fight' && !paused && !TEST?.stepped) pace(now);
 }
 let lostT = 0;
@@ -95,8 +97,8 @@ const show = s => { state = s; document.body.dataset.state = s;
   if (s !== 'fight') pilot.leave(false);
   if (s === 'over') toast(null, 'hint');
   if (s === 'fight') {
-    orders.reset(ar?.virtual); overview.reset();
-    toast(surface?.domain==='air' ? '拖动旋转，点按选机，点「框选」选择多架' : TOUCH ? '点选或框选部队，点地面移动，点敌人集火' : '左键选兵，右键移动或集火，Ctrl+数字编队', 'hint', 3300);
+    orders.reset(ar?.virtual); overview.reset(); operationHud(game);
+    toast(mission ? mission.title+' · '+mission.brief : surface?.domain==='air' ? '拖动旋转，点按选机，点「框选」选择多架' : TOUCH ? '点选或框选部队，点地面移动，点敌人集火' : '左键选兵，右键移动或集火，Ctrl+数字编队', 'hint', 3300);
   } }; let toastK = null;
 function toast(t, key = 'msg', ms = 0) { const e = $('#toast'); if (t == null) { if (toastK === key) { e.classList.remove('on'); toastK = null; } return; } if (toastK === key && e.textContent === t) return; toastK = key; e.dataset.kind = key; e.textContent = t; e.classList.add('on'); clearTimeout(e._t); if (ms) e._t = setTimeout(() => toast(null, key), ms); }
 function panel(title, text, buttons, code = '') { const p = $('#panel'); p.querySelector('.code').innerHTML = code && svg(code); p.querySelector('h2').textContent = title; p.querySelector('p').textContent = text || ''; const b = p.querySelector('.acts'); b.replaceChildren(...buttons.map(([t, f, cls, stay]) => { const e = document.createElement('button'); e.className = 'btn ' + (cls || ''); e.textContent = t; e.onclick = () => { if (!stay) p.classList.remove('on'); f(); }; return e; })); p.classList.add('on'); }
@@ -139,6 +141,8 @@ const domain = theater?.domain || 'land';
 // A still of this battlefield replaces the unattended exhibition match on touch devices.
 const stillHome = TOUCH && !TEST && !Desk.params.has('r') && !Desk.params.has('a');
 document.body.dataset.domain = domain;
+sizeK=SCALES[domain][1];
+document.querySelectorAll('#sizes button').forEach((button,i)=>button.dataset.k=SCALES[domain][i]);
 buildMuster(T, BASE, domain);
 /** the card on the first screen: which battlefield it will be. It is chosen on one page only, maps.html */
 function fieldCard(kind, name, shot, at) {
@@ -167,12 +171,14 @@ async function loadBattlefield() {
 }
 let plateK = new URLSearchParams(location.search).get('t') || TEST?.table || (() => { try { return localStorage.getItem('tw-table'); } catch { } })() || '', roomT = null; if (!theater) { if (!TABLES.includes(plateK)) plateK = TABLES[0]; try { localStorage.setItem('tw-table', plateK); } catch { } }
 const MODES = { a: { men: [100, 0], army: [[], ['segol', 'segol', 'heavy']], hp: [1, 4.8], size: .072 }, b: { men: [100, 100], army: [[], []], size: .066 }, c: { men: [20, 20], pilots: [2, 2], mortars: [2, 2], sams: [2, 2], snipers: [1, 1], army: [EACH, EACH], size: .072 } }; let modeK = TEST?.mode || new URLSearchParams(location.search).get('m') || 'p'; if (theater || !MODES[modeK] && modeK !== 'r') modeK = 'p';
+const mission=briefing(plateK,!mapId && !Desk.params.has('r') && !Desk.params.has('a'));
+if(mission)modeK='p';
 const SHOWN = domain === 'sea' ? [{fujian:1,nanchang:1,yueyang:1},{ford:1,burke:1,freedom:1}]
   : domain === 'air' ? [{j20:2,j10:2},{f22:2,f35:2}] : [{ squad: 2, ztz99a: 1, pgz09: 1, manta: 1, phl191: 1 }, { mech: 1, squad_us: 2, warthog: 1, operator_us: 1 }], pair = (a, b) => ({ crews:[a.crews,b.crews], nations:[a.nation || '', b.nation || ''], men: [a.men, b.men], pilots: [a.pilots, b.pilots], mortars: [a.mortars, b.mortars], sams: [a.sams, b.sams], snipers: [a.snipers, b.snipers], army: [a.army, b.army], perks: [a.perks, b.perks], vets: a.vets, size: .072, fit: true }), any = () => ({ ...forces(autoTake(Math.random, 100, {}, false)), perks: ONE });
 /** who fights: a fixed battle, two random armies, or the player's army for points against a random one of the same worth */
 // foe: the enemy of the last fight; a rematch brings the same one, everything else a new one
 let foe = null, redo = false;
-const sides = () => modeK === 'r' ? pair(any(), any()) : modeK !== 'p' ? MODES[modeK] : demoMode ? pair(...SHOWN.map(A => theater ? forces(A) : ({ ...forces(A), perks: ONE }))) : pair(muster.forces(), foe = redo && foe || muster.opponent());
+const sides = () => mission ? pair(forces(mission.army,[],mission.side),forces(mission.enemy,[],mission.rival)) : modeK === 'r' ? pair(any(), any()) : modeK !== 'p' ? MODES[modeK] : demoMode ? pair(...SHOWN.map(A => theater ? forces(A) : ({ ...forces(A), perks: ONE }))) : pair(muster.forces(), foe = redo && foe || muster.opponent());
 function choose(k) { modeK = k; const own = k === 'p'; $('#own').setAttribute('aria-pressed', own); $('#quick').setAttribute('aria-pressed', !own); $('#quick b').textContent = own ? '' : T['m' + k]; for (const b of document.querySelectorAll('#quicks button')) b.setAttribute('aria-selected', b.dataset.m === k); }
 /** the list of quick battles */
 function drop(on) { $('#modes').classList.toggle('open', on); $('#quick').setAttribute('aria-expanded', on); }
@@ -185,7 +191,7 @@ const bulk = M => 2 * Math.max(...[0, 1].map(t => M.army[t].length * 7 + (M.men[
 const sidesOf = D => ({ ...pair(...D.setup.forces), foeVets: D.setup.forces[1].vets });
 let deployN = 0;
 async function deploy() {
-  const my = ++deployN; toast(T.build, 'build'); while (ar && !ar.frame) await nap(16); const D = duel?.setup && ['load', 'fight', 'over'].includes(duel.phase) ? duel : null, M = D ? sidesOf(D) : sides(), big = bulk(M), p = plan(surface, big, D ? 1 : sizeK); if (ar.virtual && !surface.domain) p.size = (deskTank.get(surface.table) ?? M.size) * (surface.unitsPerMetre || 1) * (D ? 1 : sizeK) * (M.fit ? clamp(Math.sqrt(VROOM / big), .72, 1) : 1); if (p.area < 26 && surface.table === 'photo') {
+  const my = ++deployN; toast(T.build, 'build'); while (ar && !ar.frame) await nap(16); const D = duel?.setup && ['load', 'fight', 'over'].includes(duel.phase) ? duel : null, M = D ? sidesOf(D) : sides(), big = bulk(M), p = plan(surface, big, D ? SCALES.land[1] : sizeK); if (ar.virtual && !surface.domain) p.size = tableScale(surface.table,M.size,D ? SCALES.land[1] : sizeK,M.fit ? clamp(Math.sqrt(VROOM / big),.72,1) : 1) * (surface.unitsPerMetre || 1); if (p.area < 26 && surface.table === 'photo') {
     toast(null, 'build'); $('#boot').classList.remove('on');
     panel('可通行区域太小', '请调整掩体或桌面边界。', [['编辑战场', () => location.assign(Desk.url('desk-battle/', { map: mapId, target: 'army' })), 'main'], ['返回大厅', () => location.assign(Desk.url('./'))]]);
     return;
@@ -199,8 +205,8 @@ async function deploy() {
     ar.watchCover?.(surface,p.size,rows =>
       game.field === field && state === 'fight' && !paused && game.command(['cover',rows]));
   }
-  game.world.setCamera(ar.frame, game.toLocal, 1 / p.size); const cover = !demoMode && ar.virtual && M.army.flat().some(n => !lib[n]); if (cover) filled(.04, true); const late = cover && setTimeout(() => { if (my === deployN) $('#boot').classList.add('on'); }, 200), names = await need(M, cover ? k => filled(.04 + .8 * k) : null).catch(e => { console.warn('load', e?.message); return null; }); clearTimeout(late); if (!names) { $('#boot').classList.remove('on'); toast(null, 'build'); if (my === deployN) panel(T.broke, '', [[T.retry, () => { $('#panel').classList.remove('on'); deploy(); }, 'main']]); return; } grid = ar.virtual ? 0 : 1; gridT = 0; const cold = names.filter(n => !warmed.has(n + (ar.virtual ? 0 : 1))), hold = !demoMode && !D && modeK === 'p' && muster.hand && !TEST?.auto, seed = TEST?.seed ?? (Math.random() * 1e9 | 0), c = game.cam.position; const ask = { surface, size: p.size, count: p.count, drones: p.count > 3 ? 2 : 1, seed, viewer: [c.x, c.z] }, [f] = await Promise.all([{ hp: M.hp || [1, 1] }, !cold.length || TEST && !TEST.warm ? 0 : (cold.forEach(n => warmed.add(n + (ar.virtual ? 0 : 1))), game.warm(cold))]); if (!TEST) { filled(1); if (!TOUCH) await nap(500); } if (my !== deployN) return;   // another battle was picked meanwhile
-  $('#boot').classList.remove('on'); toast(null, 'build'); if (D) return together(D, M); if (!demoMode && modeK === 'p') muster.march(!redo && muster.matched); redo = false; game.start({ seed, crews:M.crews, nations:M.nations, count: p.count, drones: p.count > 3 ? 2 : 1, army: M.army, men: M.men, pilots: M.pilots, mortars: M.mortars, sams: M.sams, snipers: M.snipers, perks: M.perks || ONE, vets: M.vets, hp: f.hp, human: TEST?.auto || demoMode ? -1 : 0, hold });
+  game.world.setCamera(ar.frame, game.toLocal, 1 / p.size); const cover = !demoMode && ar.virtual && M.army.flat().some(n => !lib[n]); if (cover) filled(.04, true); const late = cover && setTimeout(() => { if (my === deployN) $('#boot').classList.add('on'); }, 200), names = await need(M, cover ? k => filled(.04 + .8 * k) : null).catch(e => { console.warn('load', e?.message); return null; }); clearTimeout(late); if (!names) { $('#boot').classList.remove('on'); toast(null, 'build'); if (my === deployN) panel(T.broke, '', [[T.retry, () => { $('#panel').classList.remove('on'); deploy(); }, 'main']]); return; } grid = ar.virtual ? 0 : 1; gridT = 0; const cold = names.filter(n => !warmed.has(n + (ar.virtual ? 0 : 1))), hold = !mission && !demoMode && !D && modeK === 'p' && muster.hand && !TEST?.auto, seed = TEST?.seed ?? (Math.random() * 1e9 | 0), c = game.cam.position; const ask = { surface, size: p.size, count: p.count, drones: p.count > 3 ? 2 : 1, seed, viewer: [c.x, c.z] }, [f] = await Promise.all([{ hp: M.hp || [1, 1] }, !cold.length || TEST && !TEST.warm ? 0 : (cold.forEach(n => warmed.add(n + (ar.virtual ? 0 : 1))), game.warm(cold))]); if (!TEST) { filled(1); if (!TOUCH) await nap(500); } if (my !== deployN) return;   // another battle was picked meanwhile
+  $('#boot').classList.remove('on'); toast(null, 'build'); if (D) return together(D, M); if (!mission && !demoMode && modeK === 'p') muster.march(!redo && muster.matched); redo = false; game.start({ mission, operations:!demoMode, seed, crews:M.crews, nations:M.nations, count: p.count, drones: p.count > 3 ? 2 : 1, army: M.army, men: M.men, pilots: M.pilots, mortars: M.mortars, sams: M.sams, snipers: M.snipers, perks: M.perks || ONE, vets: M.vets, hp: f.hp, human: TEST?.auto || demoMode ? -1 : 0, hold });
   shown = left = ''; aim(null); paused = false; show(demoMode ? state === 'army' ? 'army' : 'home' : hold ? 'place' : 'fight'); paused = state === 'army'; if (hold) places(); if (ar.virtual) { ar.drift = demoMode; frameArmies(!!surface.domain); if (state === 'home') stage(staged !== ar); staged = ar; }
 }
 let staged = null;
@@ -219,8 +225,10 @@ function fight() { const L = game.battle.pieces(game.me).map(u => u.man ? [u.q.x
 /** wins in a row with the same build; from two on it can have a name */
 function streak(s) { const box = $('#streak'); box.hidden = !(s?.now > 1); if (box.hidden) return; box.querySelector('b').textContent = s.now; const b = box.querySelector('button'), say = () => { b.textContent = s.name || T.nameIt; b.setAttribute('aria-label', s.name ? `${T.rename}: ${s.name}` : T.nameIt); }; say(); b.onclick = () => nameBuild(s, say); }
 /** left in the middle of a fight: that is a defeat */
-const quit = () => { if (state === 'fight' && modeK === 'p' && !demoMode && !duo()) muster.tell(-1); };
-function onEvent(k, e) { if (k === 'present') { shown = left = ''; toast(null, 'foe'); show('fight'); frameArmies(); } if (k === 'over') { pilot.leave(false); if (demoMode) { deploy(); return; } const two = duo(), me = game.me, W1 = e.winner === me ? 0 : e.winner === 1 - me ? 1 : e.winner, w = W1 === 0 ? T.win : W1 === 1 ? T.lose : T.draw, n = game.battle.alive(me).length; $('#result h2').textContent = w; $('#result').dataset.win = W1; $('#result p').textContent = `${n} ${T.left}`; const own = modeK === 'p' || two, won = own && !two && e.winner === 0, s = own && !two ? muster.tell(e.winner === 0 ? 1 : e.winner === 1 ? -1 : 0) : null; $('#edit').hidden = !own; $('#next').hidden = !won; $('#again').classList.toggle('main', !won); $('#again').textContent = two ? T.re2 : own ? T.redo : T.again; $('#result .acts').classList.toggle('own', own); streak(s); honours(own ? muster.home(game.battle.report(me)) : []); show('over'); audio.quiet(); if (two) { seat(null); rival(); } } }
+const quit = () => { if (!mission && state === 'fight' && modeK === 'p' && !demoMode && !duo()) muster.tell(-1); };
+function onEvent(k, e) { if (k === 'present') { shown = left = ''; toast(null, 'foe'); show('fight'); frameArmies(); } if (k === 'over') { pilot.leave(false); if (demoMode) { deploy(); return; } const two = duo(), me = game.me, W1 = e.winner === me ? 0 : e.winner === 1 - me ? 1 : e.winner, w = W1 === 0 ? T.win : W1 === 1 ? T.lose : T.draw, n = game.battle.alive(me).length; $('#result h2').textContent = w; $('#result').dataset.win = W1; const op=game.battle.ops;
+    if(mission){finishChapter(game.battle,W1===0);show('over');audio.quiet();return;}
+    $('#result p').textContent = [n+' '+T.left, Math.floor(e.t/60)+' 分 '+Math.floor(e.t%60)+' 秒',op?.reason,op?.points && op.points[me]+' ∶ '+op.points[1-me]].filter(Boolean).join(' · '); const own = modeK === 'p' || two, won = own && !two && e.winner === 0, s = own && !two ? muster.tell(e.winner === 0 ? 1 : e.winner === 1 ? -1 : 0) : null; $('#edit').hidden = !own; $('#next').hidden = !won; $('#again').classList.toggle('main', !won); $('#again').textContent = two ? T.re2 : own ? T.redo : T.again; $('#result .acts').classList.toggle('own', own); streak(s); honours(own ? muster.home(game.battle.report(me)) : []); show('over'); audio.quiet(); if (two) { seat(null); rival(); } } }
 
 // ---------- sessions ----------
 let run = 0; async function stopAr() { run++; queued = false; found = scanEnd = null; clearTimeout(hereT); $('#place').hidden = true; if (ar) { ar.onFrame = () => { }; try { await ar.stop(); } catch { } ar = null; } }
@@ -411,7 +419,9 @@ const root = document.documentElement, isFull = () => !!(document.fullscreenElem
 function fullMark() { const on = isFull(); $('#full').classList.toggle('on', on); $('#full').setAttribute('aria-label', on ? T.unfull : T.full); resize(); setTimeout(resize, 300); }
 if (canFull) { $('#full').hidden = false; document.body.classList.add('canfull'); fullMark(); for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, fullMark); }
 $('#full').onclick = async () => { try { if (isFull()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else await (root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen()); } catch (e) { console.warn('full screen', e?.message); toast(T.nofull, 'msg', 2500); } };
-async function goHome() { part(); paused = false; audio.quiet(); aim(null); game?.sel.clear(); show('home'); if (stillHome) { demoMode=true; if (ar && !ar.virtual) await stopAr(); return; } await virtual(false); }
+async function goHome() {
+  if(mission)return location.assign(Desk.url('army.html',{t:plateK,campaign:mission.id}));
+  part(); paused = false; audio.quiet(); aim(null); game?.sel.clear(); show('home'); if (stillHome) { demoMode=true; if (ar && !ar.virtual) await stopAr(); return; } await virtual(false); }
 // the phone took the graphics away: pictures are not kept twice, so start again; while the game still loads it does so by itself, once
 let up = false, late = false; const lost = () => panel(T.gone, '', [[T.retry, () => location.reload(), 'main']]);
 canvas.addEventListener('webglcontextlost', () => { if (up) return lost(); try { if (!sessionStorage.getItem('tw-gl')) { sessionStorage.setItem('tw-gl', '1'); location.reload(); return; } } catch { } late = true; });
@@ -459,7 +469,7 @@ function pairing() {
 const goHome0 = () => { paused = false; show('home'); rival(); };
 /** the table is set for two: each sees his own side first and says where his units stand; or a fight that has to be made up for is computed from its beginning */
 function together(D, M) {
-  shown = left = ''; aim(null); paused = false; ar.drift = false; const back = D.lost; game.start({ crews:M.crews, nations:M.nations, duel: D, me: D.side, seed: D.setup.z, viewer: twin ? ours.viewer.map(v => v / game.tank) : [0, 9], human: 2, hold: !back, quiet: back, army: M.army, men: M.men, pilots: M.pilots, mortars: M.mortars, sams: M.sams, snipers: M.snipers, perks: M.perks, vets: M.vets, foeVets: M.foeVets });
+  shown = left = ''; aim(null); paused = false; ar.drift = false; const back = D.lost; game.start({ operations:true, crews:M.crews, nations:M.nations, duel: D, me: D.side, seed: D.setup.z, viewer: twin ? ours.viewer.map(v => v / game.tank) : [0, 9], human: 2, hold: !back, quiet: back, army: M.army, men: M.men, pilots: M.pilots, mortars: M.mortars, sams: M.sams, snipers: M.snipers, perks: M.perks, vets: M.vets, foeVets: M.foeVets });
   if (back) { D.setup.places.forEach((L, t) => game.battle.lay(t, L)); D.begin(game.battle); seat({ g: D.g, s: D.side, r: wire.code }); show('wait'); return; } if (muster.hand && !TEST?.auto) { show('place'); places(); frameArmies(); return; } show('wait'); frameArmies(); D.place([]);
 }
 muster.changed = () => { if (duo() && duel.phase === 'army') { duel.points(muster.budget); rival(); } };
@@ -503,6 +513,10 @@ async function ensureGame() {
     await loadBattlefield(); resize(); demoMode=true;
     if (!stillHome) { filled(.14); await prepare(); filled(.9); }
     window.tw = { get game() { return game; }, get ar() { return ar; }, get state() { return state; }, camera, virtual, deploy, fight, muster, renderer, audio, THREE, tap, get surface() { return surface; }, get duel() { return duel; } };
+    if (mission) {
+      ready(); await virtual(true); window.twReady=true;
+      addEventListener('pointerdown',()=>audio.unlock(),{once:true}); return;
+    }
     if (TEST) { show('home'); ready(); window.twReady = true; return; } if (!stillHome) { await virtual(false); filled(1); await nap(520); }
     if (state !== 'army') show('home'); ready(); if (!theater) twoPlayers().catch(e => console.warn('two', e?.message));
     try { if (sessionStorage.getItem(MARK)) { sessionStorage.removeItem(MARK); toast(T.allowed, 'msg', 6000); } } catch { }

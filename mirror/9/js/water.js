@@ -30,7 +30,7 @@ const advance = bowl + `
        +texture2D(lastWave,v+vec2(0.,dx.y)).x+texture2D(lastWave,v-vec2(0.,dx.y)).x-4.*m.x;
     float vel=(m.x-m.y)*.977+lap*.36;
     float h=(m.x+vel)*mix(.704,.998,smoothstep(-.02,.44,e));
-    gl_FragColor=vec4(clamp(h,-.235,.235),m.x,m.z*.951,1.);
+    gl_FragColor=vec4(clamp(h,-.235,.235),m.x,min(1.25,m.z)*.978,1.);
   }`;
 const impulseVertex = `
   uniform vec2 span;
@@ -268,7 +268,16 @@ const surfaceFragment = bowl + `
     #else
     c+=vec3(.50,.78,.81)*(.44*line(e-.069-.017*n.y,.049)+.21*exp(-e*8.));
     #endif
-    c=mix(c,vec3(.86,.967,.982),min(.82,w.w)*(.72+.22*sparkle));
+    // Advected white water stays in the wave buffer after a turn. Break
+    // only the crests into bubbles, leaving the rest of the surface clear.
+    if(w.w>.003){
+      vec2 drift=q*vec2(23.,19.)+n*5.+vec2(.7,-.56)*time;
+      float bubble=sin(drift.x+.93*sin(drift.y*.47))*sin(drift.y);
+      float foam=smoothstep(.025,.56,w.w*(.87+.34*bubble)+min(.12,w.w)*sparkle);
+      c=mix(c,vec3(.8,.946,.979),foam*(.69+.17*bubble));
+    }
+    float grazing=pow(1.-cosEye,3.);
+    c+=vec3(.89,.94,1.)*(.21+.27*grazing)*pow(spec,185.)*sunlit;
     c=mix(c,.58+.42*(1.-exp((.58-c)/.42)),step(.58,c));
     gl_FragColor=vec4(c,1.);
   }`;
@@ -277,7 +286,7 @@ export function makeWater(scene,root,surface,A,sun) {
   const {width,depth,radius}=A, sink=surface.table==='sink';
   const rain=surface.table==='puddle',pool=surface.table==='pool';
   const defines=rain?{PUDDLE:1}:pool?{POOL:1}:sink?{LAVATORY:1}:{};
-  const nx=width*7, ny=depth*7, count=96;
+  const nx=width*7, ny=depth*7, count=192;
   const target=(w,h=ny,options={})=>new T.WebGLRenderTarget(w,h,{
     type:T.HalfFloatType,depthBuffer:false, ...options
   });
@@ -329,16 +338,23 @@ export function makeWater(scene,root,surface,A,sun) {
     const q=surface.water.unit/A.tank;
     disturb(x*q,z*q,r*q,force*q,a,k);
   };
+
   surface.water={
     unit:surface.tank,
     impact(x,z,size){impulse(x,z,.75+size*.69,-.126*Math.min(size,1.6));},
     trail(x,z,a){impulse(x,z,.36,-.016,a,1.8);},
     wake(u){
-      const a=u.a,c=Math.cos(a),s=Math.sin(a), length=u.T.size;
+      // game.unit emits a wake at most once every 72 ms.
+      const a=u.a+(u.v<0?Math.PI:0),c=Math.cos(a),s=Math.sin(a), length=u.T.size;
       const q=Math.min(1,Math.abs(u.v)/u.T.speed);
       const x=u.x-c*length*.38, z=u.z-s*length*.38;
       impulse(u.x+c*length*.392,u.z+s*length*.392,.53,.014*q,a+Math.PI*.5,1.24);
-      impulse(x,z,.59,-.021*q,a,1.15);
+      impulse(x,z,.48,-.031*q,a,1.64);
+      const beam=length*.136;
+      for(const k of [-1,1]){
+        const f=length*.27;
+        impulse(u.x+c*f-s*k*beam,u.z+s*f+c*k*beam,.32,.012*q,a-k*.42,1.69);
+      }
       for(const k of [-1,1])impulse(x-s*k*.19,z+c*k*.19,.46,.009*q,a-k*.57,1.4);
     }
   };
@@ -371,12 +387,48 @@ export function makeWater(scene,root,surface,A,sun) {
 
   // Reflect the actual room and its floats. Clip the reflected frustum at
   // the waterline, keeping the submerged lip out of the reflected image.
+  // The room and game render at different scales. Reuse the closest hull
+  // meshes in the existing mirror pass; extra texture fetches and shadows
+  // are unnecessary for their distorted reflections.
+  const hulls=new T.Group(),nearby=[];
+  hulls.visible=false;scene.add(hulls);
+  let nextMirror=0;
+  function mirrorFleet(cam){
+    nearby.length=0;
+    const unit=surface.water.unit;
+    hulls.scale.setScalar(unit);
+    for(const v of surface.water.fleet?.values()||[]){
+      if(!v.unit.T.ship || !v.unit.alive || !v.root.visible)continue;
+      const dx=v.unit.x-cam.position.x/unit,dz=v.unit.z-cam.position.z/unit;
+      v.mirrorDistance=dx*dx+dz*dz;
+      if(v.mirrorDistance<18*18)nearby.push(v);
+    }
+    nearby.sort((a,b)=>a.mirrorDistance-b.mirrorDistance);
+    const count=Math.min(nearby.length,4);
+    for(let i=0;i<count;i++){
+      const v=nearby[i],group=v.parts.hull,hull=group.children[0];
+      if(i===hulls.children.length){
+        const mesh=new T.Mesh(hull.geometry,new T.MeshBasicMaterial({map:v.M.map}));
+        mesh.matrixAutoUpdate=false;hulls.add(mesh);
+      }
+      const mesh=hulls.children[i];
+      mesh.geometry=hull.geometry;mesh.material.map=v.M.map;
+      mesh.material.color.setRGB(.67,.66,.62);
+      mesh.matrix.copy(v.root.matrix).multiply(v.body.matrix).multiply(group.matrix).multiply(hull.matrix);
+      mesh.matrixWorldNeedsUpdate=true;mesh.visible=true;
+    }
+    for(let i=count;i<hulls.children.length;i++)hulls.children[i].visible=false;
+    hulls.visible=count>0;
+  }
   function reflect(r,cam) {
     vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
     const size=r.getDrawingBufferSize(pixelSize);
     const ratio=Math.min(.68,912/Math.max(size.x,size.y));
     const w=Math.ceil(size.x*ratio),h=Math.ceil(size.y*ratio);
-    if(prev.equals(vp)&&reflection.width===w&&reflection.height===h)return;
+    const close=cam.position.y<A.tank*7 && surface.water.fleet?.size;
+    if(prev.equals(vp)&&reflection.width===w&&reflection.height===h&&(!close||elapsed<nextMirror))return;
+    if(close)mirrorFleet(cam);
+    nextMirror=elapsed+.1;
     prev.copy(vp); reflection.setSize(w,h);
     eye.copy(cam.position); eye.y*=-1;
     cam.getWorldDirection(focus);focus.y*=-1;focus.add(eye);
@@ -394,7 +446,7 @@ export function makeWater(scene,root,surface,A,sun) {
     uniforms.reflectedVP.value.multiplyMatrices(P,mirror.matrixWorldInverse);
     water.visible=false;
     r.setRenderTarget(reflection); r.render(scene,mirror); r.setRenderTarget(null);
-    water.visible=true;
+    water.visible=true; hulls.visible=false;
   }
   const pixelSize=new T.Vector2();
   return {
@@ -417,6 +469,8 @@ export function makeWater(scene,root,surface,A,sun) {
       reflect(r,cam);
     },
     dispose(){
+      for(const m of hulls.children)m.material.dispose();
+      scene.remove(hulls);
       delete surface.water;
       for(const t of [...ping,waves,reflection,light]) t.dispose();
       for(const o of [flow,normals,rays,stamp,water]) o.material.dispose();

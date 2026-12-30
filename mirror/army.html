@@ -11,13 +11,13 @@
 <meta name="theme-color" content="#0b110f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
-<link rel="stylesheet" href="../desk.css"><link rel="stylesheet" href="../army.css"><script src="../desk.js"></script></head>
+<link rel="stylesheet" href="../desk.css"><link rel="stylesheet" href="../army.css"><link rel="stylesheet" href="../operations.css"><script src="../desk.js"></script></head>
 <body class="dw-army" data-state="boot">
   <canvas id="view"></canvas>
   <div id="lasso"></div>
 
   <div class="ui" id="homeUi">
-    <header class="dw-top"><a class="dw-back" href="../">大厅</a><nav id="links"><button data-guide>兵种图鉴</button><button id="credits" data-t="credits"></button></nav></header>
+    <header class="dw-top"><a class="dw-back" href="../">大厅</a><nav id="links"><button id="campaignOpen">任务战役</button><button data-guide>兵种图鉴</button><button id="credits" data-t="credits"></button></nav></header>
     <div class="acts">
       <h1>军团对战</h1>
       <a id="fieldCard" href="../maps.html?target=army"><i id="fieldShot"></i><span><small id="fieldKind"></small><b id="tableT"></b></span><em>更换战场</em></a>
@@ -53,7 +53,23 @@
   <div class="ui" id="findUi"><button class="round back" id="back"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><path d="M11.5 3 5.5 9l6 6"/></svg></button><button class="btn main" id="place" data-t="here" hidden></button></div>
   <div class="ui" id="scanUi"><div id="ring"></div><button class="btn main" id="scanDone" data-t="done"></button></div>
 
+  <dialog id="campaign" aria-labelledby="campaignTitle">
+    <header><h2 id="campaignTitle">任务战役</h2><span id="chapterCount"></span><button id="chapterClose" class="pill">返回</button></header>
+    <div class="briefing">
+      <div id="chapters"></div>
+      <article>
+        <div id="briefShot"></div>
+        <h3></h3><p></p><ol></ol>
+        <div class="actions"><button class="btn main" id="launch">开始任务</button><button class="btn" id="checkpoint" hidden>从阶段重整</button></div>
+      </article>
+    </div>
+  </dialog>
   <div class="ui" id="hud">
+    <div id="stratagem" hidden>
+      <button id="strategy" aria-expanded="false">计谋</button>
+      <div hidden><button data-skill="scan">侦察 · 揭示敌军</button><button data-skill="silent">静默 · 停火隐蔽</button><button data-skill="decoy">诱饵 · 干扰来弹</button></div>
+    </div>
+    <div id="operation"  hidden><time></time><b></b><span></span></div>
     <canvas id="tactics" hidden aria-hidden="true"></canvas>
     <div id="score"><div class="side" id="mine" role="img"></div><div class="side" id="foe" role="img"></div></div>
     <button class="round" id="pause" aria-label="暂停"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 1.500h3.600v13H3zM9.400 1.500H13v13H9.400z"/></svg></button>

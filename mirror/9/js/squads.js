@@ -1,3 +1,4 @@
+import {startOperation} from './operations.js';
 import { infantry, crewRole } from './infantry.js';
 // Soldiers in squads of five. The squad decides together: whom to fight, where to go, who runs while the others cover. Every man then acts for himself: his own place,
 // his own target, his own rhythm of aiming, firing, ducking and reloading. When men fall the rest carry on, pick up the rocket tube, or join another squad.
@@ -44,6 +45,7 @@ export class SquadBattle extends Battle {
       u.hp *= gain;
       u.max = u.hp;
     }
+    if(o.operations)startOperation(this,o.mission);
     this.homes = [0, 1].map(t => this.pieces(t).map(u => u.man ? [u.q.x, u.q.z] : [u.x, u.z]));
   }
   /** the units of a side as the army screen counts them: a squad and an operator are one unit each */
