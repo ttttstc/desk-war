@@ -1,0 +1,112 @@
+{
+  "01d9a26a": {
+    "id": "01d9a26a89dc4a17a9fa4c4c1f7ac39f",
+    "author": "robnewman76",
+    "username": "robnewman76",
+    "name": "Eurofighter Typhoon Game Prop",
+    "url": "https://sketchfab.com/3d-models/01d9a26a89dc4a17a9fa4c4c1f7ac39f",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "path": "glbs/000-006/01d9a26a89dc4a17a9fa4c4c1f7ac39f.glb",
+    "sha256": "7fc1e336a160b46b6ac1f03b7e9fd1b4ec0276e28b9fd24e374099bbb66702dc",
+    "heading": 90
+  },
+  "860942b0": {
+    "id": "860942b0faaa4ec693f7bda7fb4fb2da",
+    "author": "56665793",
+    "username": "56665793",
+    "name": "J20 V1",
+    "url": "https://sketchfab.com/3d-models/860942b0faaa4ec693f7bda7fb4fb2da",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "path": "glbs/000-058/860942b0faaa4ec693f7bda7fb4fb2da.glb",
+    "sha256": "3a094abaeb4d8e4bcacb1549d216b340e8c1a8be9d481bbd5ec2cc44b970f919",
+    "heading": 180
+  },
+  "1dec1597": {
+    "id": "1dec1597960e4f3cbbfa561dff2c04f8",
+    "author": "The_Arrow",
+    "username": "The_Arrow",
+    "name": "F-22",
+    "url": "https://sketchfab.com/3d-models/1dec1597960e4f3cbbfa561dff2c04f8",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "path": "glbs/000-033/1dec1597960e4f3cbbfa561dff2c04f8.glb",
+    "sha256": "99a32b35e9197abc44e3ece3e9370a231b3df00e37ddcc7dc9e2a41c56d7b675",
+    "heading": 180
+  },
+  "ce27aef8": {
+    "id": "ce27aef8f565405ab97345111f56cbcf",
+    "author": "PetriParkkinen",
+    "username": "PetriParkkinen",
+    "name": "F-35",
+    "url": "https://sketchfab.com/3d-models/ce27aef8f565405ab97345111f56cbcf",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "path": "glbs/000-033/ce27aef8f565405ab97345111f56cbcf.glb",
+    "sha256": "d111b7e8c822a8655bac5619cde002f65967bbd407af45a92c022e53c9378115",
+    "heading": 90
+  },
+  "f2364eca": {
+    "id": "f2364eca8001435b92a9e2e463e17aba",
+    "author": "Med_Mercenary",
+    "username": "Med_Mercenary",
+    "name": "SUKHOI Su-57 PAK FA Low poly",
+    "url": "https://sketchfab.com/3d-models/f2364eca8001435b92a9e2e463e17aba",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "path": "glbs/000-120/f2364eca8001435b92a9e2e463e17aba.glb",
+    "sha256": "72785777dc61195850621a20d18537397a91773e43f7227e3545344b3f81f44c",
+    "heading": 90
+  },
+  "e278943c": {
+    "id": "e278943cc81449ffbffed19e5fb289a3",
+    "author": "manilov.ap",
+    "username": "manilov.ap",
+    "name": "Su35",
+    "url": "https://sketchfab.com/3d-models/e278943cc81449ffbffed19e5fb289a3",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "path": "glbs/000-080/e278943cc81449ffbffed19e5fb289a3.glb",
+    "sha256": "f5d025871e7d9682b78b304e72c3ce7a13ca99eda84524e564a9094cc0f2d76f",
+    "heading": 90
+  },
+  "225c7fba": {
+    "id": "225c7fba25d54b4b98b1de1e38921f9d",
+    "author": "manilov.ap",
+    "username": "manilov.ap",
+    "name": "Rafale",
+    "url": "https://sketchfab.com/3d-models/225c7fba25d54b4b98b1de1e38921f9d",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "path": "glbs/000-106/225c7fba25d54b4b98b1de1e38921f9d.glb",
+    "sha256": "c101f621ab56505dc1520ac056f5ed3637b4bd7387d93cbf663725c416a3ea9a",
+    "heading": 213.895
+  },
+  "780348ee": {
+    "id": "780348ee7ef1499ebff0cad026196d27",
+    "author": "manilov.ap",
+    "username": "manilov.ap",
+    "name": "Ef2000",
+    "url": "https://sketchfab.com/3d-models/780348ee7ef1499ebff0cad026196d27",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "path": "glbs/000-008/780348ee7ef1499ebff0cad026196d27.glb",
+    "sha256": "25a86206f81e4efe3886b3ddc40af8affccc88fd4b78d5ff93e16cbcf5a40608",
+    "heading": 123.926
+  },
+  "3efefc5b": {
+    "id": "3efefc5b6230418eb5d39a4afcb95657",
+    "author": "manilov.ap",
+    "username": "manilov.ap",
+    "name": "Mirage2000",
+    "url": "https://sketchfab.com/3d-models/3efefc5b6230418eb5d39a4afcb95657",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "path": "glbs/000-088/3efefc5b6230418eb5d39a4afcb95657.glb",
+    "sha256": "fb3f7c08815f13da59ff440ac3b095c0762c69e07e969b5550e4b5abbcbc0115",
+    "heading": 140.914
+  },
+  "9fd925da": {
+    "id": "9fd925dabddc4c1998b7c3df5ac47bf8",
+    "author": "manilov.ap",
+    "username": "manilov.ap",
+    "name": "Tornado",
+    "url": "https://sketchfab.com/3d-models/9fd925dabddc4c1998b7c3df5ac47bf8",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "path": "glbs/000-068/9fd925dabddc4c1998b7c3df5ac47bf8.glb",
+    "sha256": "f57bfd08372ad116be3292631fe64f384d7eabfe17899022b4b7ff1482ca371b",
+    "heading": 137.235
+  }
+}

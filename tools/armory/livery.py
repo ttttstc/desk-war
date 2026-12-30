@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 # material: colour (sRGB 0-255), roughness, metalness, painted
 MATERIALS = {
+    'iridium': ((51, 46, 44), .13, .23, 0), 'deck': ((90, 94, 96), .78, .1, 1),
     'body': (None, .67, .06, 1), 'body2': (None, .69, .06, 1), 'wheel': (None, .72, .06, 1), 'under': (None, .82, .05, 1),
     'gun': ((74, 74, 70), .52, .52, 0), 'track': ((98, 88, 76), .62, .5, 0), 'steel': ((128, 124, 116), .46, .75, 0),
     'rubber': ((58, 55, 51), .88, .0, 0), 'dark': ((26, 26, 26), .85, .1, 0), 'glass': ((38, 56, 62), .16, .25, 0), 'amber': ((116, 72, 40), .2, .3, 0),
@@ -19,6 +20,7 @@ MATERIALS = {
 }
 # base coat, second coat (plain parts), wheels, dust
 NATIONS = {
+    'jp': dict(plain=(121,126,94), wheel=(108,114,87), dust=(148,139,107)),
     'cn': dict(plain=(140, 141, 104), wheel=(134, 135, 100), dust=(158, 142, 110)),
     'us': dict(plain=(188, 169, 133), wheel=(176, 157, 123), dust=(178, 160, 126)),
     'ru': dict(plain=(118, 124, 91), wheel=(116, 121, 90), dust=(152, 136, 106)),
@@ -26,7 +28,7 @@ NATIONS = {
     'fr': dict(plain=(121, 127, 93), wheel=(118, 123, 92), dust=(156, 140, 110)),
     'de': dict(plain=(111, 121, 91), wheel=(108, 117, 88), dust=(146, 134, 106)),
 }
-_modules = ['fleet_cn', 'fleet_us', 'fleet_ru', 'fleet_gb', 'fleet_fr', 'fleet_de']
+_modules = ['fleet_cn', 'fleet_us', 'fleet_ru', 'fleet_gb', 'fleet_fr', 'fleet_de', 'fleet_air', 'fleet_sea', 'fleet_aew', 'fleet_jetwing', 'fleet_rotor', 'fleet_motor']
 
 
 def vehicle(name):
@@ -122,6 +124,15 @@ def coat(nation, P, N, seed, style=None):
     s = style or nation
     if s == 'cn':
         return digital(P, N, seed, [(163, 162, 120), (116, 125, 88), (136, 119, 84), (82, 86, 69)])
+    if s in ('naval', 'jet'):
+        if s == 'naval':
+            base = (144, 151, 151)
+            return blobs(P, seed, base, [((128, 138, 141), .59, 3, (1, 2, 1))], .07)
+        if nation == 'ru':
+            return digital(P, N, seed, [(106, 123, 132), (145, 153, 152), (86, 101, 116), (133, 144, 151)], cell=.36)
+        base = dict(cn=(96, 104, 107), us=(109, 114, 115), de=(132, 140, 145),
+                    jp=(112,127,139), gb=(127, 132, 136), fr=(115, 129, 139))[nation]
+        return blobs(P, seed, base, [(tuple(x - 19 for x in base), .52, 1.8, (1, 1, 1))], .032)
     if s == 'cn-air':
         return blobs(P, seed, (88, 94, 98), [((76, 82, 87), .54, 1.8, (1, 1, 1))], .1)
     if s == 'us':
@@ -132,6 +143,8 @@ def coat(nation, P, N, seed, style=None):
         return blobs(P, seed, (115, 122, 88), [((164, 149, 113), .575, 1.15, (.75, 1.1, 1)), ((70, 72, 62), .655, 1.0, (.8, 1.2, 1))])
     if s == 'ru-green':
         return blobs(P, seed, (120, 126, 94), [((108, 115, 84), .55, 1.6, (1, 1, 1))], .1)
+    if s == 'jp':
+        return blobs(P, seed, (106,120,86), [((130,110,83), .517, 1.2, (.7,1.2,1)), ((81,85,62),.67,1.1,(1,1,1))])
     if s == 'gb':
         return blobs(P, seed, (122, 128, 95), [((86, 87, 77), .59, 1.15, (.6, 1.3, 1))])
     if s == 'fr':
@@ -269,6 +282,8 @@ def paint(V, comps, G, shade, bevel, tpu, DEST, RES, SUPER):
         else:
             q = {'body2': plain, 'wheel': V.opt.get('wheel') or theme['wheel'], 'under': tuple(v * .8 for v in plain)}.get(m, c)
         col[k], rough[k], metal[k], painted[k] = q, r, mm, p
+    if 'finish' in V.opt:
+        V.opt['finish'](col, rough, metal, painted, P, N, is_('body'))
     col, ink = letters(col, V, P, N, part)
     tone, seam, bolt = polygons(comps, G, tri, P, rng)
     seam, bolt = seam * painted, bolt * painted
@@ -359,7 +374,7 @@ def paint(V, comps, G, shade, bevel, tpu, DEST, RES, SUPER):
             a[dist > 6] = mean if suffix == 'a' else (0, 170, 20)
         if suffix == 'm':
             a = cv2.resize(a, (RES // 2, RES // 2), interpolation=cv2.INTER_AREA)
-        Image.fromarray(np.rint(np.clip(a, 0, 255)).astype(np.uint8)).save(DEST / f'{V.name}_{suffix}.webp', quality={'a': 84, 'n': 78, 'm': 74}[suffix], method=6)
+        Image.fromarray(np.rint(np.clip(a, 0, 255)).astype(np.uint8)).save(DEST / f'{V.name}_{suffix}.webp', quality=V.opt.get('webp', {'a': 84, 'n': 78, 'm': 74})[suffix], method=6)
     a = keep[used]
     print('   coat', a[painted > 0].mean(0).round(), 'fill %.2f' % used.mean())
 

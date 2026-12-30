@@ -1,12 +1,12 @@
 // Screens, camera session, touch control. The fight itself lives in game.js.
-import { campaignHud } from './campaign-hud.js';
+import { overviewHud } from './overview.js';
 import { tacticalControls } from './commands.js';
-import { SCALE, WIDTH, DEPTH, campaignById } from './campaigns.js';
-import { TABLES, TABLE_NAMES } from './table.js';
+import { TABLES, TABLE_NAMES, DOMAINS, room as arena } from './table.js';
 import * as THREE from 'three';
+import { cockpit } from './cockpit.js';
 import { Game } from './game.js';
 import { Field, deskTank } from './field.js';
-import { TANKS, PERKS, short } from './battle.js'; import { REACH } from './powers.js'; import { loadSoldier } from './crowd.js';
+import { TANKS, PERKS, short, TYPES } from './battle.js'; import { REACH } from './powers.js'; import { loadSoldier } from './crowd.js';
 import { loadModels, forget, TEAM } from './models.js'; import { forces, autoTake } from './army.js'; import { place, muster, buildMuster, honours, nameBuild } from './muster.js'; import { Duel, openWire, room, lobby, newCode, isCode } from './net.js'; import { svg } from './qr.js';
 import { loadFx, LATE } from './fx.js';
 import { Audio3 } from './audio.js';
@@ -50,11 +50,11 @@ function speak() {
   if (!TOUCH) { $('#play').hidden = true; $('#virtual').textContent = T.here1; $('#virtual').classList.add('main'); }
 }
 speak();
-const BASE = window.TW_BASE || './', TEST = window.TW_TEST || null; buildMuster(T, BASE);
+const BASE = window.TW_BASE || './', TEST = window.TW_TEST || null;
 
 const canvas = $('#view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!TEST });
 renderer.setPixelRatio(1); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
-const audio = new Audio3(BASE + 'snd/'); let lib, fxData, game, ar = null, state = 'boot', W = 1, H = 1, ratio = Math.min(2, devicePixelRatio || 1), last = 0, paused = false, sizeK = 1, frameN = 0, grid = 0, gridT = 0, muted = false;
+const audio = new Audio3(BASE + 'snd/'); let lib = {}, fxData, game, ar = null, state = 'boot', W = 1, H = 1, ratio = Math.min(2, devicePixelRatio || 1), last = 0, paused = false, sizeK = 1, frameN = 0, grid = 0, gridT = 0, muted = false;
 
 let upright = innerWidth < innerHeight;
 function resize() { W = innerWidth; H = innerHeight; const w = Math.round(W * ratio), h = Math.round(H * ratio); if (canvas.width !== w || canvas.height !== h) { renderer.setSize(w, h, false); } game?.world.u.uRes.value.set(w, h); ar?.resize?.(w, h); const o = W < H; if (o !== upright) { upright = o; if (state === 'fight' || state === 'place') frameArmies(); } if (state === 'home') stage(); }
@@ -67,8 +67,9 @@ function tick(f) {
   if (!ar.virtual && (state === 'scan' || state === 'find') && f.tracking === 'normal' && frameN % 5 === 0) w.probe(f);
   if (grid > 0) { gridT += dt * 13; if (gridT > 34) grid = Math.max(0, grid - dt * 1.6); w.u.uGrid.value = grid; w.u.uGridT.value = gridT; } else w.u.uGrid.value = 0;
   if (Desk.mobile && H > W && state === 'fight' && !paused && !duo()) $('#pause').click();
+  pilot.input();
   if (!paused) G.update(dt); else { G.fx?.beginFrame(); } w.render(dt < .024 && !TEST?.stepped); frameN++;
-  if (state === 'fight') { if (f.tracking !== 'normal' && f.tracking !== undefined) lostT += dt; else lostT = 0; toast(lostT > 1.2 ? T.lost : null, 'lost'); pips(); perkBar(); orders.sync(); overview.draw(W,H); } if (duel) line(dt);
+  if (state === 'fight') { if (f.tracking !== 'normal' && f.tracking !== undefined) lostT += dt; else lostT = 0; toast(lostT > 1.2 ? T.lost : null, 'lost'); pilot.sync(); if(!pilot.active){pips(); perkBar(); orders.sync(); overview.draw(W,H);} } if (duel) line(dt);
   if (state === 'fight' && !paused && !TEST?.stepped) pace(now);
 }
 let lostT = 0;
@@ -84,16 +85,18 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 function stage(now) {
   if (!ar?.frameAll || !demoMode || state !== 'home' || !game?.field) return;
   if (W < H) { ar.recenter(); return; }
-  const M = new THREE.Matrix4(), F = game.field.bounds, big = surface.table === 'campaign'; if (surface.toWorld) M.fromArray(surface.toWorld); const L = $('#homeUi .acts').getBoundingClientRect().right;
+  const M = new THREE.Matrix4(), F = game.field.bounds, big = !!surface.domain; if (surface.toWorld) M.fromArray(surface.toWorld); const L = $('#homeUi .acts').getBoundingClientRect().right;
   ar.frameAll([[F.minx, F.minz], [F.maxx, F.minz], [F.minx, F.maxz], [F.maxx, F.maxz]].map(([x, z]) => new THREE.Vector3(x * .84, 0, z * .84).multiplyScalar(game.tank).applyMatrix4(M)), [Math.min(.46, (L - 40) / W), big ? .1 : .06, .02, .05], big ? [Math.PI / 2] : [.55], now);
 }
 const show = s => { state = s; document.body.dataset.state = s;
   // The outgoing panel still fades for .3s. A second finger must reach
   // the same canvas even if it lands over the old map card or army shop.
   for (const panel of document.querySelectorAll('.ui:not(#hud)')) panel.inert = s === 'fight';
+  if (s !== 'fight') pilot.leave(false);
+  if (s === 'over') toast(null, 'hint');
   if (s === 'fight') {
     orders.reset(ar?.virtual); overview.reset();
-    toast(TOUCH ? '点选或框选部队，点地面移动，点敌人集火' : '左键选兵，右键移动或集火，Ctrl+数字编队', 'hint', 3300);
+    toast(surface?.domain==='air' ? '拖动旋转，点按选机，点「框选」选择多架' : TOUCH ? '点选或框选部队，点地面移动，点敌人集火' : '左键选兵，右键移动或集火，Ctrl+数字编队', 'hint', 3300);
   } }; let toastK = null;
 function toast(t, key = 'msg', ms = 0) { const e = $('#toast'); if (t == null) { if (toastK === key) { e.classList.remove('on'); toastK = null; } return; } if (toastK === key && e.textContent === t) return; toastK = key; e.dataset.kind = key; e.textContent = t; e.classList.add('on'); clearTimeout(e._t); if (ms) e._t = setTimeout(() => toast(null, key), ms); }
 function panel(title, text, buttons, code = '') { const p = $('#panel'); p.querySelector('.code').innerHTML = code && svg(code); p.querySelector('h2').textContent = title; p.querySelector('p').textContent = text || ''; const b = p.querySelector('.acts'); b.replaceChildren(...buttons.map(([t, f, cls, stay]) => { const e = document.createElement('button'); e.className = 'btn ' + (cls || ''); e.textContent = t; e.onclick = () => { if (!stay) p.classList.remove('on'); f(); }; return e; })); p.classList.add('on'); }
@@ -106,17 +109,17 @@ let left = ''; function perkBar() { const Q = game.battle?.perks?.[game.me]; if 
 // ---------- battle ----------
 const open = F => { let n = 0; for (let i = 0; i < F.wall.length; i++) if (!F.wall[i]) n++; return n * F.cell * F.cell; };
 function plan(surface, want = 0, own = sizeK) {
-  if (surface.table === 'campaign') return {size:surface.tank*own, count:TANKS, area:WIDTH*DEPTH*4};
+  if (surface.domain) return {size:surface.tank*own, count:Math.max(TANKS, Math.min(15,want)), area:surface.width*surface.depth/(surface.tank*surface.tank)};
   const u = surface.unitsPerMetre || 1; let size = .06 * u, F = new Field(surface, size), a = open(F); size = clamp(size * Math.sqrt(a / clamp(want, 135, 230)), .040 * u, .074 * u) * own; F = new Field(surface, size); a = open(F); return { size, count: clamp(Math.round(a / 16), 3, TANKS), area: a };
 }
 const VROOM = 150;      // how much army the drawn table takes before the units get smaller
 // virtual table: your side at the bottom, both armies in view, clear of the counters and the buttons
-function frameArmies(now) {
-  const B = game?.battle; if (!ar?.frameAll || !B || demoMode || !surface) return; const M = new THREE.Matrix4(); if (surface.toWorld) M.fromArray(surface.toWorld); const U = B.units.filter(u => u.alive && !u.air && (!game.hold || u.team === game.me)); if (game.hold) { frameHalf(M, now); return; } const pts = U.map(u => new THREE.Vector3(u.x, u.y, u.z).multiplyScalar(game.tank).applyMatrix4(M)); if (pts.length < 2) return;
-  if (surface.table === 'campaign') {
-    // Keep the direction of roads and rivers consistent with the briefing.
-    const corners = [-1,1].flatMap(s => [-1,1].map(t => new THREE.Vector3(s*WIDTH/2, 0, t*DEPTH/2).multiplyScalar(SCALE)));
-    ar.frameAll(corners, [.03, Math.min(52/H,.14), .03, Math.min(42/H,.12)], [Math.PI/2], now);
+function frameArmies(now, bearing=Math.PI/2) {
+  const B = game?.battle; if (!ar?.frameAll || !B || demoMode || !surface) return; const M = new THREE.Matrix4(); if (surface.toWorld) M.fromArray(surface.toWorld); const U = B.units.filter(u => u.alive && (!u.air || surface.domain === 'air') && (!game.hold || u.team === game.me)); if (game.hold) { frameHalf(M, now); return; } const pts = U.map(u => new THREE.Vector3(u.x, u.y, u.z).multiplyScalar(game.tank).applyMatrix4(M)); if (pts.length < 2) return;
+  if (surface.domain) {
+    const y = surface.domain === 'air' ? game.tank*2.7 : 0;
+    const corners = [-1,1].flatMap(s => [-1,1].map(t => new THREE.Vector3(s*surface.width*.48,y,t*surface.depth*.48)));
+    ar.frameAll(corners, [.03, Math.min(52/H,.14), .03, Math.min(42/H,.12)], [bearing], now);
     return;
   }
   const mid = t => { let x = 0, z = 0, n = 0; U.forEach((u, i) => { if (u.team === t) { x += pts[i].x; z += pts[i].z; n++; } }); return n ? [x / n, z / n] : null; }, a = mid(game.me), b = mid(1 - game.me); if (!a || !b) return; const az = Math.atan2(a[1] - b[1], a[0] - b[0]), low = H < 520;
@@ -131,18 +134,24 @@ function frameHalf(M, now) {
 const ONE = Object.fromEntries(PERKS.map(k => [k, 1])), EACH = ['segol', 'mech', 'plasma', 'pickup', 'mlrs', 'warthog', 'biker', 'sau', 'tos', 'heli', 'rail', 'jammer'];
 let customMap = null;
 const mapId = Desk.params.get('map');
-const campaign = !Desk.params.has('r') && !Desk.params.has('a') && !mapId && campaignById(Desk.params.get('battle'));
+const theater = !Desk.params.has('r') && !Desk.params.has('a') && !mapId && arena(Desk.params.get('t') || TEST?.table);
+const domain = theater?.domain || 'land';
+// A still of this battlefield replaces the unattended exhibition match on touch devices.
+const stillHome = TOUCH && !TEST && !Desk.params.has('r') && !Desk.params.has('a');
+document.body.dataset.domain = domain;
+buildMuster(T, BASE, domain);
 /** the card on the first screen: which battlefield it will be. It is chosen on one page only, maps.html */
 function fieldCard(kind, name, shot, at) {
   $('#fieldKind').textContent = kind; $('#tableT').textContent = name;
   const box = $('#fieldShot');
+  if (stillHome) { document.body.style.setProperty('--preview', shot); document.body.classList.add('stillHome'); }
   if (shot instanceof HTMLCanvasElement) box.replaceChildren(shot); else box.style.background = shot;
   $('#fieldCard').href = Desk.url('maps.html', { target: 'army', ...at });
 }
 async function loadBattlefield() {
-  if (campaign) {
-    const [{ layout }, { paint }] = await Promise.all([import('./campaigns.js'), import('./cartography.js')]);
-    fieldCard('历史战役 · ' + campaign.year, campaign.title, paint(layout(campaign.id), 12), { battle: campaign.id });
+  if (theater) {
+    fieldCard(DOMAINS[domain]+' · 预设战场',theater.name,photo(plateK),{t:plateK});
+    $('#virtual').textContent = '开始'+DOMAINS[domain];
   } else {
     if (mapId && !Desk.params.has('r') && !Desk.params.has('a')) try { customMap = await Desk.load(mapId); } catch { /* the preset table stays */ }
     if (!customMap) {
@@ -154,28 +163,29 @@ async function loadBattlefield() {
   }
   $('#homeUi').classList.add('picked');
   $('#virtual').classList.add('main'); $('#play').classList.remove('main');
-  $('#duo').textContent = T.duo + '（' + TABLE_NAMES[plateK] + '）';
+  if (!theater) $('#duo').textContent = T.duo + '（' + TABLE_NAMES[plateK] + '）';
 }
-let plateK = new URLSearchParams(location.search).get('t') || TEST?.table || (() => { try { return localStorage.getItem('tw-table'); } catch { } })() || '', roomT = null; if (!TABLES.includes(plateK)) plateK = TABLES[0]; try { localStorage.setItem('tw-table', plateK); } catch { }
-const MODES = { a: { men: [100, 0], army: [[], ['segol', 'segol', 'heavy']], hp: [1, 4.8], size: .072 }, b: { men: [100, 100], army: [[], []], size: .066 }, c: { men: [20, 20], pilots: [2, 2], mortars: [2, 2], sams: [2, 2], snipers: [1, 1], army: [EACH, EACH], size: .072 } }; let modeK = TEST?.mode || new URLSearchParams(location.search).get('m') || 'p'; if (!MODES[modeK] && modeK !== 'r') modeK = 'p';
-const SHOWN = [{ squad: 2, segol: 1, pickup: 1, hornet: 1, mlrs: 1 }, { mech: 1, squad: 2, warthog: 1, operator: 1 }], pair = (a, b) => ({ men: [a.men, b.men], pilots: [a.pilots, b.pilots], mortars: [a.mortars, b.mortars], sams: [a.sams, b.sams], snipers: [a.snipers, b.snipers], army: [a.army, b.army], perks: [a.perks, b.perks], vets: a.vets, size: .072, fit: true }), any = () => ({ ...forces(autoTake(Math.random, 100, {}, false)), perks: ONE });
+let plateK = new URLSearchParams(location.search).get('t') || TEST?.table || (() => { try { return localStorage.getItem('tw-table'); } catch { } })() || '', roomT = null; if (!theater) { if (!TABLES.includes(plateK)) plateK = TABLES[0]; try { localStorage.setItem('tw-table', plateK); } catch { } }
+const MODES = { a: { men: [100, 0], army: [[], ['segol', 'segol', 'heavy']], hp: [1, 4.8], size: .072 }, b: { men: [100, 100], army: [[], []], size: .066 }, c: { men: [20, 20], pilots: [2, 2], mortars: [2, 2], sams: [2, 2], snipers: [1, 1], army: [EACH, EACH], size: .072 } }; let modeK = TEST?.mode || new URLSearchParams(location.search).get('m') || 'p'; if (theater || !MODES[modeK] && modeK !== 'r') modeK = 'p';
+const SHOWN = domain === 'sea' ? [{fujian:1,nanchang:1,yueyang:1},{ford:1,burke:1,freedom:1}]
+  : domain === 'air' ? [{j20:2,j10:2},{f22:2,f35:2}] : [{ squad: 2, ztz99a: 1, pgz09: 1, manta: 1, phl191: 1 }, { mech: 1, squad_us: 2, warthog: 1, operator_us: 1 }], pair = (a, b) => ({ crews:[a.crews,b.crews], nations:[a.nation || '', b.nation || ''], men: [a.men, b.men], pilots: [a.pilots, b.pilots], mortars: [a.mortars, b.mortars], sams: [a.sams, b.sams], snipers: [a.snipers, b.snipers], army: [a.army, b.army], perks: [a.perks, b.perks], vets: a.vets, size: .072, fit: true }), any = () => ({ ...forces(autoTake(Math.random, 100, {}, false)), perks: ONE });
 /** who fights: a fixed battle, two random armies, or the player's army for points against a random one of the same worth */
 // foe: the enemy of the last fight; a rematch brings the same one, everything else a new one
 let foe = null, redo = false;
-const sides = () => modeK === 'r' ? pair(any(), any()) : modeK !== 'p' ? MODES[modeK] : demoMode ? pair(...SHOWN.map(A => ({ ...forces(A), perks: ONE }))) : pair(muster.forces(), foe = redo && foe || muster.opponent());
+const sides = () => modeK === 'r' ? pair(any(), any()) : modeK !== 'p' ? MODES[modeK] : demoMode ? pair(...SHOWN.map(A => theater ? forces(A) : ({ ...forces(A), perks: ONE }))) : pair(muster.forces(), foe = redo && foe || muster.opponent());
 function choose(k) { modeK = k; const own = k === 'p'; $('#own').setAttribute('aria-pressed', own); $('#quick').setAttribute('aria-pressed', !own); $('#quick b').textContent = own ? '' : T['m' + k]; for (const b of document.querySelectorAll('#quicks button')) b.setAttribute('aria-selected', b.dataset.m === k); }
 /** the list of quick battles */
 function drop(on) { $('#modes').classList.toggle('open', on); $('#quick').setAttribute('aria-expanded', on); }
 /** the loading bar: how much is here, 0 to 1; `now`: a new start, without running back */
 function filled(k, now) { const b = $('#boot'), put = v => b.style.setProperty('--k', v.toFixed(3)); if (now || !b.classList.contains('go')) { const c = now ? k : +getComputedStyle(b).getPropertyValue('--k') || 0; b.style.transition = 'none'; b.classList.add('go'); put(c); void getComputedStyle(b).getPropertyValue('--k'); b.style.transition = ''; } put(k); b.setAttribute('aria-valuenow', Math.round(k * 100)); }
 /** the vehicles this fight needs, fetched once */
-async function need(M, onProgress) { const names = [...new Set([...M.army.flat(), 'jet', ...(M.pilots?.some(n => n) ? ['hornet'] : [])])], fresh = names.filter(n => !lib[n]); if (game && Object.keys(lib).length + fresh.length > (TOUCH ? 10 : 99)) for (const n of Object.keys(lib)) if (!names.includes(n) && n !== 'hornet' && n !== 'jet') { forget(lib, n); for (const k of [0, 1]) warmed.delete(n + k); } if (fresh.length) { await loadModels(BASE + 'models/', renderer, fresh, onProgress, lib); game?.tips(fresh); } if (fxData) { const big = names.includes('tos'); await Promise.all(Object.keys(LATE).map(k => fxData.extra(k, big).catch(e => console.warn('blast', e?.message)))); for (const k in LATE) game?.fx?.late(k); } return names; }
+async function need(M, onProgress) { const names = [...new Set([...M.army.flat(), ...M.army.flat().flatMap(k => TYPES[k].wingOptions || TYPES[k].carrier).filter(Boolean), ...(theater ? [] : ['jet']), ...(M.pilots?.some(n => n) ? ['hornet'] : [])])], fresh = names.filter(n => !lib[n]); if (game && Object.keys(lib).length + fresh.length > (TOUCH ? 10 : 99)) for (const n of Object.keys(lib)) if (!names.includes(n) && n !== 'hornet' && n !== 'jet') { forget(lib, n); for (const k of [0, 1]) warmed.delete(n + k); } if (fresh.length) { await loadModels(BASE + 'models/', renderer, fresh, onProgress, lib); game?.tips(fresh); } if (fxData) { const big = names.includes('tos'); await Promise.all(Object.keys(LATE).map(k => fxData.extra(k, big).catch(e => console.warn('blast', e?.message)))); for (const k in LATE) game?.fx?.late(k); } return names; }
 /** how much table the armies need */
 const bulk = M => 2 * Math.max(...[0, 1].map(t => M.army[t].length * 7 + (M.men[t] / 5 + ((M.pilots?.[t] || 0) + (M.mortars?.[t] || 0) + (M.sams?.[t] || 0) + (M.snipers?.[t] || 0)) * .4) * 3));
 const sidesOf = D => ({ ...pair(...D.setup.forces), foeVets: D.setup.forces[1].vets });
 let deployN = 0;
 async function deploy() {
-  const my = ++deployN; toast(T.build, 'build'); while (ar && !ar.frame) await nap(16); const D = duel?.setup && ['load', 'fight', 'over'].includes(duel.phase) ? duel : null, M = D ? sidesOf(D) : sides(), big = bulk(M), p = plan(surface, big, D ? 1 : sizeK); if (ar.virtual && surface.table !== 'campaign') p.size = (deskTank.get(surface.table) ?? M.size) * (surface.unitsPerMetre || 1) * (D ? 1 : sizeK) * (M.fit ? clamp(Math.sqrt(VROOM / big), .72, 1) : 1); if (p.area < 26 && surface.table === 'photo') {
+  const my = ++deployN; toast(T.build, 'build'); while (ar && !ar.frame) await nap(16); const D = duel?.setup && ['load', 'fight', 'over'].includes(duel.phase) ? duel : null, M = D ? sidesOf(D) : sides(), big = bulk(M), p = plan(surface, big, D ? 1 : sizeK); if (ar.virtual && !surface.domain) p.size = (deskTank.get(surface.table) ?? M.size) * (surface.unitsPerMetre || 1) * (D ? 1 : sizeK) * (M.fit ? clamp(Math.sqrt(VROOM / big), .72, 1) : 1); if (p.area < 26 && surface.table === 'photo') {
     toast(null, 'build'); $('#boot').classList.remove('on');
     panel('可通行区域太小', '请调整掩体或桌面边界。', [['编辑战场', () => location.assign(Desk.url('desk-battle/', { map: mapId, target: 'army' })), 'main'], ['返回大厅', () => location.assign(Desk.url('./'))]]);
     return;
@@ -189,9 +199,9 @@ async function deploy() {
     ar.watchCover?.(surface,p.size,rows =>
       game.field === field && state === 'fight' && !paused && game.command(['cover',rows]));
   }
-  game.world.setCamera(ar.frame, game.toLocal, 1 / p.size); const cover = !demoMode && ar.virtual && M.army.flat().some(n => !lib[n]); if (cover) filled(.04, true); const late = cover && setTimeout(() => { if (my === deployN) $('#boot').classList.add('on'); }, 200), names = await need(M, cover ? k => filled(.04 + .8 * k) : null).catch(e => { console.warn('load', e?.message); return null; }); clearTimeout(late); if (!names) { $('#boot').classList.remove('on'); toast(null, 'build'); if (my === deployN) panel(T.broke, '', [[T.retry, () => { $('#panel').classList.remove('on'); deploy(); }, 'main']]); return; } grid = ar.virtual ? 0 : 1; gridT = 0; const cold = names.filter(n => !warmed.has(n + (ar.virtual ? 0 : 1))), hold = !demoMode && !D && modeK === 'p' && muster.hand && !TEST?.auto, seed = TEST?.seed ?? (Math.random() * 1e9 | 0), c = game.cam.position; const ask = { surface, size: p.size, count: p.count, drones: p.count > 3 ? 2 : 1, seed, viewer: [c.x, c.z] }, [f] = await Promise.all([{ hp: M.hp || [1, 1] }, !cold.length || TEST && !TEST.warm ? 0 : (cold.forEach(n => warmed.add(n + (ar.virtual ? 0 : 1))), game.warm(cold))]); if (!TEST) { filled(1); await nap(500); } if (my !== deployN) return;   // another battle was picked meanwhile
-  $('#boot').classList.remove('on'); toast(null, 'build'); if (D) return together(D, M); if (!demoMode && modeK === 'p') muster.march(!redo && muster.matched); redo = false; game.start({ seed, count: p.count, drones: p.count > 3 ? 2 : 1, army: M.army, men: M.men, pilots: M.pilots, mortars: M.mortars, sams: M.sams, snipers: M.snipers, perks: M.perks || ONE, vets: M.vets, hp: f.hp, human: TEST?.auto || demoMode ? -1 : 0, hold });
-  shown = left = ''; aim(null); paused = false; show(demoMode ? state === 'army' ? 'army' : 'home' : hold ? 'place' : 'fight'); paused = state === 'army'; if (hold) places(); if (ar.virtual) { ar.drift = demoMode; frameArmies(!!surface.campaign); if (state === 'home') stage(staged !== ar); staged = ar; }
+  game.world.setCamera(ar.frame, game.toLocal, 1 / p.size); const cover = !demoMode && ar.virtual && M.army.flat().some(n => !lib[n]); if (cover) filled(.04, true); const late = cover && setTimeout(() => { if (my === deployN) $('#boot').classList.add('on'); }, 200), names = await need(M, cover ? k => filled(.04 + .8 * k) : null).catch(e => { console.warn('load', e?.message); return null; }); clearTimeout(late); if (!names) { $('#boot').classList.remove('on'); toast(null, 'build'); if (my === deployN) panel(T.broke, '', [[T.retry, () => { $('#panel').classList.remove('on'); deploy(); }, 'main']]); return; } grid = ar.virtual ? 0 : 1; gridT = 0; const cold = names.filter(n => !warmed.has(n + (ar.virtual ? 0 : 1))), hold = !demoMode && !D && modeK === 'p' && muster.hand && !TEST?.auto, seed = TEST?.seed ?? (Math.random() * 1e9 | 0), c = game.cam.position; const ask = { surface, size: p.size, count: p.count, drones: p.count > 3 ? 2 : 1, seed, viewer: [c.x, c.z] }, [f] = await Promise.all([{ hp: M.hp || [1, 1] }, !cold.length || TEST && !TEST.warm ? 0 : (cold.forEach(n => warmed.add(n + (ar.virtual ? 0 : 1))), game.warm(cold))]); if (!TEST) { filled(1); if (!TOUCH) await nap(500); } if (my !== deployN) return;   // another battle was picked meanwhile
+  $('#boot').classList.remove('on'); toast(null, 'build'); if (D) return together(D, M); if (!demoMode && modeK === 'p') muster.march(!redo && muster.matched); redo = false; game.start({ seed, crews:M.crews, nations:M.nations, count: p.count, drones: p.count > 3 ? 2 : 1, army: M.army, men: M.men, pilots: M.pilots, mortars: M.mortars, sams: M.sams, snipers: M.snipers, perks: M.perks || ONE, vets: M.vets, hp: f.hp, human: TEST?.auto || demoMode ? -1 : 0, hold });
+  shown = left = ''; aim(null); paused = false; show(demoMode ? state === 'army' ? 'army' : 'home' : hold ? 'place' : 'fight'); paused = state === 'army'; if (hold) places(); if (ar.virtual) { ar.drift = demoMode; frameArmies(!!surface.domain); if (state === 'home') stage(staged !== ar); staged = ar; }
 }
 let staged = null;
 let surface = null, warmed = new Set(), demoMode = false;
@@ -199,7 +209,7 @@ let surface = null, warmed = new Set(), demoMode = false;
 // ---------- the army and its places ----------
 let onArmy = null, spots = null;
 /** the army screen; `next` starts the fight right inside the tap (Safari asks for the motion sensors only there) */
-function army(next) { redo = false; muster.turn(false); onArmy = next; paused = true; audio.quiet(); show('army'); }
+function army(next) { if (stillHome) prepare().catch(() => {}); redo = false; muster.turn(false); onArmy = next; paused = true; audio.quiet(); show('army'); }
 /** placing by hand: the places of the last fight come back when it is the same army on the same table */
 function places() { const B = game.battle, L = B.pieces(game.me), key = game.me + muster.key, k = game.tank; for (const u of L) u.home = u.man ? [u.q.x, u.q.z] : [u.x, u.z]; if (spots?.key === key && spots.on === surface) L.forEach((u, i) => { const s = spots.L[i]; if (s) B.put(u, s[0] / k, s[1] / k); }); else spots = { key, on: surface, L: [] }; }
 function fight() { const L = game.battle.pieces(game.me).map(u => u.man ? [u.q.x, u.q.z] : [u.x, u.z]); spots.L = L.map(q => q.map(v => v * game.tank));      // in metres: a tank is not always the same size
@@ -210,17 +220,46 @@ function fight() { const L = game.battle.pieces(game.me).map(u => u.man ? [u.q.x
 function streak(s) { const box = $('#streak'); box.hidden = !(s?.now > 1); if (box.hidden) return; box.querySelector('b').textContent = s.now; const b = box.querySelector('button'), say = () => { b.textContent = s.name || T.nameIt; b.setAttribute('aria-label', s.name ? `${T.rename}: ${s.name}` : T.nameIt); }; say(); b.onclick = () => nameBuild(s, say); }
 /** left in the middle of a fight: that is a defeat */
 const quit = () => { if (state === 'fight' && modeK === 'p' && !demoMode && !duo()) muster.tell(-1); };
-function onEvent(k, e) { if (k === 'present') { shown = left = ''; toast(null, 'foe'); show('fight'); frameArmies(); } if (k === 'over') { if (demoMode) { deploy(); return; } const two = duo(), me = game.me, W1 = e.winner === me ? 0 : e.winner === 1 - me ? 1 : e.winner, w = W1 === 0 ? T.win : W1 === 1 ? T.lose : T.draw, n = game.battle.alive(me).length; $('#result h2').textContent = w; $('#result').dataset.win = W1; $('#result p').textContent = `${n} ${T.left}`; const own = modeK === 'p' || two, won = own && !two && e.winner === 0, s = own && !two ? muster.tell(e.winner === 0 ? 1 : e.winner === 1 ? -1 : 0) : null; $('#edit').hidden = !own; $('#next').hidden = !won; $('#again').classList.toggle('main', !won); $('#again').textContent = two ? T.re2 : own ? T.redo : T.again; $('#result .acts').classList.toggle('own', own); streak(s); honours(own ? muster.home(game.battle.report(me)) : []); show('over'); audio.quiet(); if (two) { seat(null); rival(); } } }
+function onEvent(k, e) { if (k === 'present') { shown = left = ''; toast(null, 'foe'); show('fight'); frameArmies(); } if (k === 'over') { pilot.leave(false); if (demoMode) { deploy(); return; } const two = duo(), me = game.me, W1 = e.winner === me ? 0 : e.winner === 1 - me ? 1 : e.winner, w = W1 === 0 ? T.win : W1 === 1 ? T.lose : T.draw, n = game.battle.alive(me).length; $('#result h2').textContent = w; $('#result').dataset.win = W1; $('#result p').textContent = `${n} ${T.left}`; const own = modeK === 'p' || two, won = own && !two && e.winner === 0, s = own && !two ? muster.tell(e.winner === 0 ? 1 : e.winner === 1 ? -1 : 0) : null; $('#edit').hidden = !own; $('#next').hidden = !won; $('#again').classList.toggle('main', !won); $('#again').textContent = two ? T.re2 : own ? T.redo : T.again; $('#result .acts').classList.toggle('own', own); streak(s); honours(own ? muster.home(game.battle.report(me)) : []); show('over'); audio.quiet(); if (two) { seat(null); rival(); } } }
 
 // ---------- sessions ----------
 let run = 0; async function stopAr() { run++; queued = false; found = scanEnd = null; clearTimeout(hereT); $('#place').hidden = true; if (ar) { ar.onFrame = () => { }; try { await ar.stop(); } catch { } ar = null; } }
 // the drawn table: the one that was picked; two players stand on the table of the one who leads
-const tableNow = () => { const S = duo() && duel.setup; return S ? S.tb ? TABLES[S.tb - 1] : TABLES[(S.z >>> 0) % TABLES.length] : campaign ? 'campaign-' + campaign.id : customMap ? 'photo-' + customMap.id : plateK; };
+const tableNow = () => { const S = duo() && duel.setup; return S ? S.tb ? TABLES[S.tb - 1] : TABLES[(S.z >>> 0) % TABLES.length] : customMap ? 'photo-' + customMap.id : plateK; };
+let preview = null;
+function discardPreview() {
+  const pending = preview;
+  preview = null;
+  pending?.then(a => { if (a) { a.stop(); a.envT.dispose(); } });
+}
+function prepareTable() {
+  if (ar || preview) return;
+  const pending = makeTable(tableNow()).catch(() => {
+    if (preview === pending) preview = null;
+  });
+  preview = pending;
+}
+async function makeTable(name) {
+  const { createDemo, createCustomDemo } = await import('./demo.js');
+  const create = name.startsWith('photo-') || arena(name) ? createCustomDemo : createDemo;
+  return create({ renderer, base: BASE, table: name, record: customMap });
+}
 async function virtual(play) {
-  if (play) audio.unlock(); $('#panel').classList.remove('on'); const name = tableNow(); let old = null;
-  if (ar?.name !== name) { await stopAr(); const my = run; toast(T.load, 'load'); const { createDemo, createCustomDemo } = await import('./demo.js');
-    const create = name.startsWith('photo-') || name.startsWith('campaign-') ? createCustomDemo : createDemo;
-    const a = await create({ renderer, base: BASE, table: name, record: customMap }); if (my !== run) { a.stop(); a.envT.dispose(); return; } old = roomT; roomT = a.envT; ar = a; ar.onFrame = tick; resize(); await ar.start(TEST?.stepped ? { stepped: true } : {}); surface = await ar.finishScan(); toast(null, 'load'); }
+  if (stillHome && !play) { demoMode = true; return show('home'); }
+  if (stillHome && play) {
+    audio.unlock(); show('wait'); filled(.08,true); $('#boot').classList.add('on');
+    if (!await ensureGame()) return;
+  }
+  if (play && !stillHome) audio.unlock();
+  $('#panel').classList.remove('on'); const name = tableNow(); let old = null;
+  if (ar?.name !== name) { await stopAr(); const my = run; toast(T.load, 'load'); const pending = preview; preview = null;
+    let a = await pending;
+    if (a && a.name !== name) { a.stop(); a.envT.dispose(); a=null; }
+    if (!a) { try { a=await makeTable(name); } catch(e) { return loadingError(e); } }
+    if (my !== run) { a.stop(); a.envT.dispose(); return; } old = roomT; roomT = a.envT; ar = a; ar.onFrame = tick;
+    // A full-screen loadout editor covers the entire render target.
+    ar.skipFrame = () => state === 'army' || document.hidden || stillHome && (state === 'home' || state === 'fight' && paused && !duo());
+    ar.frameLimit = () => !TOUCH ? 0 : paused || state === 'over' ? 12 : state === 'home' ? 30 : 60; resize(); await ar.start(TEST?.stepped ? { stepped: true } : {}); surface = await ar.finishScan(); toast(null, 'load'); }
   demoMode = !play; audio.hush = demoMode; audio.quiet(); ar.recenter(); if (play) show('wait'); await deploy(); if (old && game.world.scene.environment !== old.texture) old.dispose();
 }
 const photo = k => `url(${BASE}ui/fields/${k}.webp) center / cover`;
@@ -234,8 +273,9 @@ async function allowed() {
 /** Safari only asks right inside a tap */
 const mayMove = () => { let m = null; try { m = window.DeviceMotionEvent?.requestPermission?.(); m?.catch?.(() => { }); } catch { } return m; };
 async function camera() {
+  discardPreview();
   const motion = moved || mayMove(); moved = null;
-  audio.unlock(); demoMode = paused = false; audio.hush = false; const S = TEST?.src; await stopAr(); game.clear?.(); game.toLocal = null; show('wait'); toast(T.camera, 'cam');
+  audio.unlock(); demoMode = paused = false; audio.hush = false; const S = TEST?.src; show('wait'); if (!await ensureGame()) return; await stopAr(); game.clear?.(); game.toLocal = null; show('wait'); toast(T.camera, 'cam');
   try {
     if (!S) { await allowed(); if (motion && await motion.catch(() => 'denied') !== 'granted') throw Object.assign(new Error('motion'), { code: 'motion-denied' }); }
     const gl = renderer.getContext(); if (S) { const { createReplay } = await import('./replay.js'); ar = await createReplay({ canvas, gl, src: S }); } else { const { createAR } = await import('./ar.js'); ar = await createAR({ canvas, gl, base: BASE, motion, anyDevice: !!(TEST?.any || window.TW_ANY), model: !twin || duel?.side === 0 && !ours, onStatus: s => onStatus(s) }); }
@@ -282,15 +322,22 @@ const drawn = () => { if (twin && duo() && duel.phase === 'load') duel.draw(); e
 
 // ---------- touch ----------
 const P = new Map(); let mode = null, held = null, lasso = $('#lasso'), aiming = null, pin = null;
-const overview = campaignHud({
-  current: () => ({ game, ar }), full: () => frameArmies(still.matches), active: () => state === 'fight' && !paused
+const overview = overviewHud({
+  current: () => ({ game, ar }), full: () => frameArmies(still.matches, surface?.domain==='air' ? ar.orb.taz : undefined), active: () => state === 'fight' && !paused && !pilot.active
 });
 const orders = tacticalControls({
-  getGame: () => game, active: () => state === 'fight' && !paused,
+  getGame: () => game, active: () => state === 'fight' && !paused && !pilot.active,
   cancelPower: () => aim(null), message: text => toast(text, 'order', 1700),
   look: units => overview.look(units), base: BASE
 });
-// Left drag selects, right/Alt drag or camera mode orbits the table.
+const pilot=cockpit({
+  game:()=>game,view:()=>ar,touch:TOUCH,
+  enabled:()=>state==='fight' && !!ar?.virtual && !duo() && !demoMode,
+  ready:()=>!paused && game?.deploy<=0 && !game?.hold,
+  onEnter:()=>{ aim(null); toast(null,'hint'); },
+  onExit:()=>{ if(state==='fight' && !game.battle?.over && surface?.domain!=='air') frameArmies(); }
+});
+// Air defaults to orbit, ground and sea to box select. Alt/right drag always orbits.
 // Keep the signed vector as well as the span so a twist can cross ±π.
 const NEARER = 1.35;
 function grip() {
@@ -322,7 +369,7 @@ canvas.addEventListener('pointermove', e => {
   if (mode === 'move') { if (ar?.virtual) ar.grab((p.x - dx) / W, (p.y - dy) / H, p.x / W, p.y / H); return; }
   if (mode === 'carry') { const s = Math.min(1, Math.hypot(p.x - p.x0, p.y - p.y0) / 70); if (s > .06) game.carry(held.u, (p.x + held.dx) / W, (p.y + held.dy - held.up * s) / H); return; }
   if (mode === 'point') { point(game.pickTable(...at(e))); return; } if (mode === 'aim') { const q = game.pickTable(...at(e)); if (q) setAim(aim0, q); return; } if (!far && !mode) return;
-  if (ar?.virtual && (state !== 'fight' || orders.camera || p.turn || p.button === 2)) {
+  if (ar?.virtual && (state !== 'fight' || (orders.camera && !(surface?.domain==='air' && p.shift)) || p.turn || p.button === 2)) {
     mode = 'orbit'; ar.turn(dx / W, dy / H); return;
   }
   if (state !== 'fight' || paused) return;
@@ -338,14 +385,23 @@ let sideT = 0, side = false; canvas.addEventListener('wheel', e => { if (!ar?.vi
 let scaled = 1; addEventListener('gesturechange', e => { if (!P.size && ar?.virtual && e.target === canvas) near(e, (scaled / e.scale) ** NEARER); scaled = e.scale; }); addEventListener('gesturestart', () => { scaled = 1; });      // Safari on a computer tells of a pinch like this
 for (const n of ['gesturestart', 'gesturechange', 'contextmenu', 'dblclick']) addEventListener(n, e => e.preventDefault(), { passive: false });
 function tap(x, y, e) { toast(null,'hint'); orders.tap(x,y,e); }
-function aim(k) { if (k) orders.disarm(); aiming = k; for (const b of document.querySelectorAll('#perks button')) b.classList.toggle('live', b.dataset.p === k); game.setAim(null); game.setPoint(null); spot = null; toast(k ? T[k] + ' · ' + (k === 'strike' ? T.aim : T.spot) : null, 'aim'); }
+function aim(k) { if (k) orders.disarm(); aiming = k; for (const b of document.querySelectorAll('#perks button')) b.classList.toggle('live', b.dataset.p === k); game?.setAim(null); game?.setPoint(null); spot = null; toast(k ? T[k] + ' · ' + (k === 'strike' ? T.aim : T.spot) : null, 'aim'); }
 for (const b of document.querySelectorAll('#perks button')) b.onclick = () => aim(aiming === b.dataset.p ? null : b.dataset.p);
 const setMode = k => { drop(false); if (k === modeK) return; choose(k); if (state === 'home' && ar?.virtual) deploy(); }, quicks = [...document.querySelectorAll('#quicks button')]; $('#own').onclick = () => setMode('p'); for (const b of quicks) b.onclick = () => { setMode(b.dataset.m); $('#quick').focus({ preventScroll: true }); }; choose(modeK);
 $('#quick').onclick = () => { const on = !$('#modes').classList.contains('open'); drop(on); if (on) (quicks.find(b => b.dataset.m === modeK) || quicks[0]).focus({ preventScroll: true }); }; addEventListener('pointerdown', e => { if (!e.target.closest?.('#quicks, #quick')) drop(false); }, true);
 $('#modes').onkeydown = e => { const i = quicks.indexOf(document.activeElement), d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (e.key === 'Escape' && i >= 0) { drop(false); $('#quick').focus(); } else if (d && i >= 0) quicks[(i + d + quicks.length) % quicks.length].focus(); else if (d && document.activeElement === $('#quick')) $('#quick').click(); else if (e.key === 'Tab') { drop(false); return; } else return; e.preventDefault(); };
 for (const i of document.querySelectorAll('#quicks i')) i.style.cssText = place(i.dataset.u, BASE);
- const start_ = f => () => modeK === 'p' ? army(f) : f(); $('#play').onclick = start_(camera); $('#virtual').onclick = start_(() => virtual(true)); $('#edit').onclick = () => army(() => { show('wait'); deploy(); });
-$('#go').onclick = () => { if (duo()) { if (twin && !duel.set) moved = mayMove() || moved; duel.ready(duel.set ? null : muster.build); return; } paused = false; onArmy?.(); }; $('#leaveArmy').onclick = () => { if (muster.editingEnemy) return muster.turn(false); if (demoMode) { paused = false; show('home'); } else goHome(); }; $('#fight').onclick = fight; $('#autoPlace').onclick = () => { for (const u of game.battle.pieces(game.me)) game.battle.setDown(u, ...u.home); }; $('#leavePlace').onclick = () => army(() => { show('wait'); deploy(); }); $('#scanDone').onclick = () => scanEnd?.(); $('#again').onclick = () => { if (duo()) { duel.again(); if (duel.phase === 'army') choice(); return; } redo = modeK === 'p'; show('wait'); deploy(); }; $('#next').onclick = () => { show('wait'); ar?.virtual ? virtual(true) : deploy(); }; $('#home').onclick = goHome;
+ const start_ = f => () => {
+   if (modeK !== 'p') return f();
+   army(f);
+   if (!stillHome) return;
+   if (f === camera) {
+     discardPreview();
+     import('./ar.js').then(m => m.preload({base:BASE,model:false})).catch(() => {});
+   } else prepareTable();
+ }; $('#play').onclick = start_(camera); $('#virtual').onclick = start_(() => virtual(true)); $('#edit').onclick = () => army(() => { show('wait'); deploy(); });
+$('#go').onclick = () => { if (duo()) { if (twin && !duel.set) moved = mayMove() || moved; duel.ready(duel.set ? null : muster.build); return; } paused = false; onArmy?.(); }; $('#leaveArmy').onclick = () => { if (muster.editingEnemy) return muster.turn(false); if (demoMode) { discardPreview(); paused = false; show('home'); } else goHome(); }; $('#fight').onclick = fight; $('#autoPlace').onclick = () => { for (const u of game.battle.pieces(game.me)) game.battle.setDown(u, ...u.home); }; $('#leavePlace').onclick = () => army(() => { show('wait'); deploy(); }); $('#scanDone').onclick = () => scanEnd?.(); $('#again').onclick = () => { if (duo()) { duel.again(); if (duel.phase === 'army') choice(); return; } redo = modeK === 'p'; show('wait'); deploy(); }; $('#next').onclick = () => { show('wait'); ar?.virtual ? virtual(true) : deploy(); }; $('#home').onclick = goHome;
+$('#changeMap').onclick = () => { if (!duo()) location.assign($('#fieldCard').href); };
 $('#pause').onclick = () => { if (!duo()) { paused = true; audio.quiet(); } $('#sheet').classList.add('on'); $('#rescan').hidden = !!ar?.virtual; }; const closeSheet = () => { paused = false; $('#sheet').classList.remove('on'); }; $('#resume').onclick = closeSheet; $('#sheet .shade').onclick = closeSheet; $('#rescan').onclick = () => { closeSheet(); if (duo()) { location.reload(); return; } scan().catch(failed); }; $('#restart').onclick = () => { closeSheet(); quit(); show('wait'); deploy(); }; $('#leave').onclick = () => { closeSheet(); quit(); goHome(); };
 $('#mute').onclick = () => { muted = !muted; audio.mute(muted); $('#mute span').textContent = muted ? T.off : T.on; }; $('#mute span').textContent = T.on; for (const b of document.querySelectorAll('#sizes button')) b.onclick = () => { sizeK = +b.dataset.k; for (const q of document.querySelectorAll('#sizes button')) q.setAttribute('aria-pressed', q === b); closeSheet(); show('wait'); deploy(); };
 $('#credits').onclick = () => $('#about').classList.add('on'); $('#aboutClose').onclick = () => $('#about').classList.remove('on'); $('#about .shade').onclick = () => $('#about').classList.remove('on');
@@ -355,7 +411,7 @@ const root = document.documentElement, isFull = () => !!(document.fullscreenElem
 function fullMark() { const on = isFull(); $('#full').classList.toggle('on', on); $('#full').setAttribute('aria-label', on ? T.unfull : T.full); resize(); setTimeout(resize, 300); }
 if (canFull) { $('#full').hidden = false; document.body.classList.add('canfull'); fullMark(); for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, fullMark); }
 $('#full').onclick = async () => { try { if (isFull()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else await (root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen()); } catch (e) { console.warn('full screen', e?.message); toast(T.nofull, 'msg', 2500); } };
-async function goHome() { part(); paused = false; audio.quiet(); aim(null); game.sel.clear(); show('home'); await virtual(false); }
+async function goHome() { part(); paused = false; audio.quiet(); aim(null); game?.sel.clear(); show('home'); if (stillHome) { demoMode=true; if (ar && !ar.virtual) await stopAr(); return; } await virtual(false); }
 // the phone took the graphics away: pictures are not kept twice, so start again; while the game still loads it does so by itself, once
 let up = false, late = false; const lost = () => panel(T.gone, '', [[T.retry, () => location.reload(), 'main']]);
 canvas.addEventListener('webglcontextlost', () => { if (up) return lost(); try { if (!sessionStorage.getItem('tw-gl')) { sessionStorage.setItem('tw-gl', '1'); location.reload(); return; } } catch { } late = true; });
@@ -403,7 +459,7 @@ function pairing() {
 const goHome0 = () => { paused = false; show('home'); rival(); };
 /** the table is set for two: each sees his own side first and says where his units stand; or a fight that has to be made up for is computed from its beginning */
 function together(D, M) {
-  shown = left = ''; aim(null); paused = false; ar.drift = false; const back = D.lost; game.start({ duel: D, me: D.side, seed: D.setup.z, viewer: twin ? ours.viewer.map(v => v / game.tank) : [0, 9], human: 2, hold: !back, quiet: back, army: M.army, men: M.men, pilots: M.pilots, mortars: M.mortars, sams: M.sams, snipers: M.snipers, perks: M.perks, vets: M.vets, foeVets: M.foeVets });
+  shown = left = ''; aim(null); paused = false; ar.drift = false; const back = D.lost; game.start({ crews:M.crews, nations:M.nations, duel: D, me: D.side, seed: D.setup.z, viewer: twin ? ours.viewer.map(v => v / game.tank) : [0, 9], human: 2, hold: !back, quiet: back, army: M.army, men: M.men, pilots: M.pilots, mortars: M.mortars, sams: M.sams, snipers: M.snipers, perks: M.perks, vets: M.vets, foeVets: M.foeVets });
   if (back) { D.setup.places.forEach((L, t) => game.battle.lay(t, L)); D.begin(game.battle); seat({ g: D.g, s: D.side, r: wire.code }); show('wait'); return; } if (muster.hand && !TEST?.auto) { show('place'); places(); frameArmies(); return; } show('wait'); frameArmies(); D.place([]);
 }
 muster.changed = () => { if (duo() && duel.phase === 'army') { duel.points(muster.budget); rival(); } };
@@ -415,11 +471,40 @@ async function twoPlayers() { if (!ROOMS) wire = await openWire(window.TW_NET); 
   const text = kept(OURS), t = text && await import('./share.js').then(m => m.unpack(text)).catch(() => null), out = () => { keep(ROOM); keep(OURS); keep(PAST, r); seat(null); goHome(); }; if (!t) return out(); panel(T.duo, '', [[T.resume, () => { moved = mayMove(); audio.unlock(); enter(r, /h/i.test(w[0]), true); ours = t; back(); }, 'main'], [T.exit, out]]); }
 
 // ---------- start ----------
+let preparing;
+function prepare() {
+  // The shop and the start button share the same pending downloads. Actual
+  // models (including deck aircraft) are resolved once both sides are known.
+  if (game) return Promise.resolve();
+  if (preparing) return preparing;
+  preparing = Promise.all([
+    stillHome ? [] : need(sides(), k => filled(.14 + .5*k)),
+    loadFx(BASE+'fx/'),
+    theater ? null : loadSoldier(BASE+'models/', renderer)
+  ]).then(([names, f, man]) => {
+    Object.defineProperty(lib,'soldier',{value:man, configurable:true});
+    fxData=f;
+    game=new Game({ renderer, lib, fxData, audio, onEvent });
+    game.tips(names); resize();
+  }).finally(() => { preparing=null; });
+  return preparing;
+}
+function loadingError(e) {
+  console.error(e);
+  $('#boot').classList.remove('on');
+  panel(T.broke,'请检查游戏资源是否可用，然后重试。',[[T.retry,() => location.reload(),'main']]);
+  return false;
+}
+async function ensureGame() {
+  try { await prepare(); return true; } catch(e) { return loadingError(e); }
+}
 (async () => {
   try {
-    await loadBattlefield(); resize(); const m = lib = {}, part = [0, 0, 0], step = (i, k) => { part[i] = Math.max(part[i], k); filled(.14 + .5 * part[0] + .14 * part[1] + .08 * part[2]); }, on = (i, p) => p.then(v => { step(i, 1); return v; }); step(0, 0);
-    const [names, f, man] = await Promise.all([on(0, need((demoMode = true, sides()), k => step(0, k))), on(1, loadFx(BASE + 'fx/')), on(2, loadSoldier(BASE + 'models/', renderer))]); Object.defineProperty(m, 'soldier', { value: man }); fxData = f; game = new Game({ renderer, lib, fxData, audio, onEvent }); game.tips(names); resize(); filled(.9);
+    await loadBattlefield(); resize(); demoMode=true;
+    if (!stillHome) { filled(.14); await prepare(); filled(.9); }
     window.tw = { get game() { return game; }, get ar() { return ar; }, get state() { return state; }, camera, virtual, deploy, fight, muster, renderer, audio, THREE, tap, get surface() { return surface; }, get duel() { return duel; } };
-    if (TEST) { show('home'); ready(); window.twReady = true; return; } demoMode = true; await virtual(false); filled(1); await nap(520); if (state !== 'army') show('home'); ready(); twoPlayers().catch(e => console.warn('two', e?.message)); if (TOUCH) setTimeout(() => import('./ar.js').then(m => m.preload({ base: BASE, model: false })).catch(e => console.warn('preload', e?.message)), 1500); try { if (sessionStorage.getItem(MARK)) { sessionStorage.removeItem(MARK); toast(T.allowed, 'msg', 6000); } } catch { }
+    if (TEST) { show('home'); ready(); window.twReady = true; return; } if (!stillHome) { await virtual(false); filled(1); await nap(520); }
+    if (state !== 'army') show('home'); ready(); if (!theater) twoPlayers().catch(e => console.warn('two', e?.message));
+    try { if (sessionStorage.getItem(MARK)) { sessionStorage.removeItem(MARK); toast(T.allowed, 'msg', 6000); } } catch { }
   } catch (e) { console.error(e); panel(T.broke, '请检查游戏资源是否可用，然后重试。', [[T.retry, () => location.reload(), 'main']]); }
 })();

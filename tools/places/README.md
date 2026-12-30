@@ -5,7 +5,7 @@
 | 名称 | 目录 | 沿用的房间（命令里用这个名字） | 海报 |
 |---|---|---|---|
 | 办公桌 | `office` | `table` | `lobby`（大厅） |
-| 出租屋 | `dorm` | `kids` | `campaigns`（历史战役） |
+| 出租屋 | `dorm` | `kids` | 无单独海报 |
 | 家常厨房 | `cook` | `kitchen` | `army`（军团对战） |
 | 维修台 | `repair` | `workshop` | `maps`（战场） |
 | 快递角 | `parcels` | `shelves` | `squad`（小队对战） |
@@ -72,3 +72,25 @@ python grade.py out.png graded.png 1920
 - 场景单位是米，物件按真实尺寸建。游戏里一张桌子的新增物件约 6 万个三角形，`LITE` 和 `thin` 负责减面。
 - 只用现代日常用品和真实包装。不要复古物件、口号标语、国学或自创品牌。
 - 贴图只取授权明确的照片，来源记入 `art/CREDITS.md`。
+
+## 海空战房间
+
+浴缸、洗手池、客厅和阳台通过 `mirror/9/js/rooms.js` 生成，碰撞边界和浮物坐标仍由 `arena.js` 定义。浴室和起居空间分别在 `washroom.js`、`apartment.js` 中搭建。物件几何见 `furnishings.js`。更改照明时，窗框、太阳方向、光束和水底受光区应对照同一窗洞检查。上方视角会自动去掉遮挡相机的墙和天花板。
+
+运行只需静态文件。制作时从仓库根目录启动 `node tools/serve.mjs`，另开 PowerShell。需要安装 Playwright 及 Chromium，Python 环境需要 numpy、scipy、Pillow 和 embreex。以下命令仅在重新制作时运行。
+
+```powershell
+$env:ROOM_WORK = Join-Path $env:TEMP 'desk-war-interiors'
+$env:PYTHON = (Get-Command python).Source
+# 仅首次准备材质或改变图像处理时需联网，原图缓存在站点外
+& $env:PYTHON tools/places/interiors/maps.py (Join-Path $env:ROOM_WORK 'ph')
+# 几何、顶点顺序、位置或遮挡改变后，指定受影响的场景重烘
+node tools/places/interiors/occlusion.cjs tub sink living balcony
+# Windows 实机显卡，未设置 DESK_GPU 时用软件渲染检查
+$env:DESK_GPU = '1'
+node tools/places/interiors/check.cjs
+```
+
+`occlusion.cjs` 在浏览器里直接采样游戏网格，交给 Python 和 Embree 计算天空可见度和接触阴影。`mirror/9/rooms/*.bin` 是按网格顺序存放的 gzip 顶点明暗值，`*-light.webp` 用于地板、地毯和台面。顶点数检查不能识别顶点数量相同的位置变化。更换布局后仍需重烘，将场景脚本与对应缓存一同更新。材质来源见[署名](art/CREDITS.md)。
+
+验收时浏览 `army.html?t=tub`、`sink`、`living`、`balcony`，逐一转动镜头、拉近和切换第一人称，检查倒影、水线、浮物、光影及墙体让位。自动检查会回读水面高度，验证固定镜头缓存、转动、改变窗口尺寸和卸载后资源计数。将隐藏界面的 960×540 实战画面保存到 `mirror/9/ui/fields/<场景名>.webp`，最后运行 `node tools/manifest.mjs` 和项目验证。

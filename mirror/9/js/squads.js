@@ -1,5 +1,8 @@
+import { infantry, crewRole } from './infantry.js';
 // Soldiers in squads of five. The squad decides together: whom to fight, where to go, who runs while the others cover. Every man then acts for himself: his own place,
 // his own target, his own rhythm of aiming, firing, ducking and reloading. When men fall the rest carry on, pick up the rocket tube, or join another squad.
+import { targetInSight } from './control.js';
+import { nationalGain } from './arsenal.js';
 import * as SM from './same.js'; import { Battle, TYPES, SHIELD, bonus, short } from './battle.js';
 
 const wrap = a => { a %= 6.283185307; return a > Math.PI ? a - 6.283185307 : a < -Math.PI ? a + 6.283185307 : a; }, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -25,10 +28,26 @@ export class SquadBattle extends Battle {
       for (let i = 0; i < pl[team]; i++) { const g = i / per[team] | 0, m = i % per[team], s0 = sp[(sp.length - 1 - g % sp.length + sp.length) % sp.length], w = (g / sp.length | 0) * .3, x0 = s0[0] + (m & 1) * .3 + w, z0 = s0[1] + (m >> 1) * .3 - w, s = !m && !w || field.open(x0, z0, .05) ? [x0, z0] : field.nearestOpen(x0, z0, .05, 2) || s0, q = { id: ++this.qid, team, men: [], x: s[0], z: s[1], st: 'wait', until: 0, think: .1 + this.rand() * .5, tgt: null, goal: null, path: null, phase: 0, swap: 0, hot: -9, order: null, late: this.rand() * .8, solo: true }; this.squads.push(q); const u = this.add('soldier', team, s[0], s[1], a); this.enlist(u, q, 0); u.gren = 0; if (i < (po[team] || 0)) { u.pilot = true; u.drone = 2; u.gren = MAN.gren.n; } else if (i >= pl[team] - (o.snipers?.[team] || 0)) { u.snipe = true; u.load = 1 + this.rand() * 2; u.slook = this.rand() * .5; u.prey = null; } else if (i >= (po[team] || 0) + (o.mortars?.[team] || 0)) { u.sam = true; u.load = .8 + this.rand() * 2; } else Object.assign(u, { mort: true, mm: 'mortar', set: 0, mload: 1.2 + this.rand() * 1.6, mlook: this.rand() * .4, mt: null }); }
     });
     const A = mid(spots[0]), B = mid(spots[1]), l = SM.hypot(B[0] - A[0], B[1] - A[1]) || 1; this.half = { x: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, dx: (B[0] - A[0]) / l, dz: (B[1] - A[1]) / l };      // the middle of the table and the way to the enemy
-    this.hash(); this.enroll(0, o.vets || []); this.enroll(1, o.foeVets || []); this.homes = [0, 1].map(t => this.pieces(t).map(u => u.man ? [u.q.x, u.q.z] : [u.x, u.z]));
+    const assigned=[{},{}];
+    for(const q of this.squads){
+      const role=crewRole(q.men[0]), n=assigned[q.team][role] || 0;
+      assigned[q.team][role]=n+1;
+      q.slot=o.crews?.[q.team]?.[role]?.[n];
+    }
+    this.hash(); this.enroll(0, o.vets || []); this.enroll(1, o.foeVets || []);
+    this.nations = o.nations || ['', ''];
+    for (const u of this.units) {
+      u.nation = this.nations[u.team] || infantry[u.q?.slot]?.country || '';
+      const gain = nationalGain(this.nations[u.team], field.surface.domain);
+      if (gain === 1) continue;
+      u.pow = (u.pow || 1) * gain;
+      u.hp *= gain;
+      u.max = u.hp;
+    }
+    this.homes = [0, 1].map(t => this.pieces(t).map(u => u.man ? [u.q.x, u.q.z] : [u.x, u.z]));
   }
   /** the units of a side as the army screen counts them: a squad and an operator are one unit each */
-  roster(team) { return [...this.veh.filter(u => u.team === team && u.type !== 'fpv').map(u => ({ k: u.type, L: [u] })), ...this.squads.filter(q => q.team === team && q.crew).map(q => ({ k: q.crew[0].pilot ? 'operator' : q.crew[0].mort ? 'mortar' : q.crew[0].sam ? 'sam' : q.crew[0].snipe ? 'sniper' : 'squad', L: q.crew }))]; }
+  roster(team) { return [...this.veh.filter(u => u.team === team && u.type !== 'fpv').map(u => ({ k: u.type, L: [u] })), ...this.squads.filter(q => q.team === team && q.crew).map(q => ({ k: q.slot || crewRole(q.crew[0]), L: q.crew }))]; }
   /** veterans { id, k, r } take the places of ordinary units of their kind: a little more armour, a little more harm */
   enroll(team, V) {
     for (const q of this.squads) q.crew ||= [...q.men]; const R = V.length ? this.roster(team) : [];
@@ -152,7 +171,7 @@ export class SquadBattle extends Battle {
   /** he waits lying or kneeling, takes aim for a while and fires one round; the men with the special weapons first. Somebody comes near: he fights like the others. False: nobody in sight */
   sniper(u, dt) {
     const M = MAN.snipe, r = this.rand, f = this.f, e = u.foe; if (e?.alive && this.t - u.saw < .8 && SM.hypot(e.x - u.x, e.z - u.z) < (u.hid ? 1.2 : M.near)) { u.prey = null; return false; }
-    if ((u.slook -= dt) <= 0 || u.prey && !u.prey.alive) {
+    if (!u.hand && ((u.slook -= dt) <= 0 || u.prey && !u.prey.alive)) {
       u.slook = .45 + r() * .3; const L = [], H = u.q.hunt?.men ? u.q.hunt : null; for (const m of H ? H.men : this.men) { if (!m.alive || m.team === u.team || m.hid) continue; const d = SM.hypot(m.x - u.x, m.z - u.z); if (d < M.max && d > .8) L.push([d * .3 - (m.mort || m.sam || m.pilot || m.snipe ? 6 : m.tube ? 2 : 0) + (m.v || 0) * 1.5 + (m.flat > 0 ? 1 : 0) - (m === u.prey ? 2.5 : 0) + m.id * 1e-4, m]); } L.sort((a, b) => a[0] - b[0]); const was = u.prey; u.prey = null;
       for (let i = 0; i < L.length && i < 7; i++) { const m = L[i][1], y = this.mid(m) + .02; if (this.shut(u.team, u.x, u.y + KNEEL * .88, u.z, m)) continue; const lie = f.see(u.x, u.y + LAY * .9, u.z, m.x, y, m.z); if (!lie && !f.see(u.x, u.y + KNEEL * .88, u.z, m.x, y, m.z)) continue; u.prey = m; u.lie = lie; break; } if (u.prey !== was) u.sure = 0;
     }
@@ -164,8 +183,8 @@ export class SquadBattle extends Battle {
   throwable(team, x, z, e) { const M = MAN.mortar, d = SM.hypot(e.x - x, e.z - z); if (d < M.min || d > M.max) return null; return this.vault(team, x, this.f.ground(x, z) + .2, z, e.x, this.mid(e), e.z, M.high[0] + d * M.high[1], M.time[0] + d * M.time[1], LOFT); }
   /** he kneels behind his cover, sets the tube up and drops bomb after bomb into it; somebody comes near: he takes the rifle. False: nothing to do with the mortar */
   mortar(u, dt) {
-    const M = MAN.mortar, r = this.rand, e = u.foe; if (u.q.st !== 'post' || e?.alive && this.t - u.saw < .8 && SM.hypot(e.x - u.x, e.z - u.z) < M.near) { u.mt = null; return false; }
-    if ((u.mlook -= dt) <= 0 || u.mt && !u.mt.alive) {
+    const M = MAN.mortar, r = this.rand, e = u.foe; if (!u.hand && (u.q.st !== 'post' || e?.alive && this.t - u.saw < .8 && SM.hypot(e.x - u.x, e.z - u.z) < M.near)) { u.mt = null; return false; }
+    if (!u.hand && ((u.mlook -= dt) <= 0 || u.mt && !u.mt.alive)) {
       u.mlook = .7 + r() * .4; let b = null, bs = 1e9; const H = u.q.hunt && !u.q.hunt.air ? u.q.hunt : null; for (const e of H ? H.men || [H] : this.units) { if (!e.alive || e.air || e.hid || e.team === u.team || e.T.ram && !H) continue; const d = SM.hypot(e.x - u.x, e.z - u.z); if (d < M.min || d > M.max) continue; const s = d * .35 + Math.abs(e.v || 0) * 2.2 + (e.man ? 1.4 : 0) - (e === u.mt ? 2 : 0) - (e === u.q.tgt || e.q && e.q === u.q.tgt ? 1.5 : 0) + r() * 1.5; if (s < bs && this.throwable(u.team, u.x, u.z, e)) { bs = s; b = e; } } u.mt = b;
     }
     const t = u.mt; if (!t) return false; u.face = SM.atan2(t.z - u.z, t.x - u.x); u.set = Math.min(1, u.set + dt / .8); if (u.set < 1 || Math.abs(wrap(u.face - u.a)) > .2) return true; u.mload -= dt; u.mm = u.mload > M.reload - .75 ? 'mdown' : u.mload < .55 ? 'mload' : 'mortar'; if (u.mload > 0) return true;
@@ -225,6 +244,7 @@ export class SquadBattle extends Battle {
     if (u.snipe) this.veil(u, dt); else u.hid = false; const q = u.q, f = this.f, r = this.rand; u.cool -= dt; u.load -= dt; u.act -= dt; u.flinch = Math.max(0, u.flinch - dt * 4); let gx = u.x, gz = u.z, go = false, fast = 1, mode = 'ready', high = STAND;
     if (u.th) { this.throwing(u, dt); return; }
     if (u.flat > 0) { u.flat -= dt; u.mode = 'flat'; this.walk(u, 0, 0, dt); u.high += (FLAT - u.high) * Math.min(1, dt * 8); return; }
+    if (u.hand) return this.directMan(u,dt);
     if ((u.look -= dt) <= 0) { u.look = .3 + r() * .25; this.scan(u); } const e = u.foe && u.foe.alive ? u.foe : null, sees = e && this.t - u.saw < .8, over = this.over;
     u.gload -= dt; const low = this.t < u.low, warn = this.danger.length ? this.away(u) : null;
     // a tank rolls up: out of its way
@@ -268,6 +288,37 @@ export class SquadBattle extends Battle {
     if (u.mort && mode[0] !== 'm') u.set = Math.max(0, u.set - dt * 2.2); u.mode = mode; u.high += (high - u.high) * Math.min(1, dt * 7);
   }
   /** moves him: speeds up and turns like a body, keeps off his mates, walks along walls and round vehicles */
+  directMan(u,dt) {
+    const h=u.hand, a=h.yaw, c=SM.cos(a), s=SM.sin(a);
+    const aim=h.alt && (u.mort || u.tube || u.sam || u.snipe);
+    const speed=MAN.speed*(aim?.23:h.fire?.6:1)/Math.max(1,SM.hypot(h.gas,h.turn));
+    this.walk(u,speed*(h.gas*c-h.turn*s),speed*(h.gas*s+h.turn*c),dt);
+    u.a=u.face=a; u.hid=false; u.gload-=dt;
+    u.high+=((aim?KNEEL:STAND)-u.high)*Math.min(1,dt*10);
+    u.mode=h.fire?'ready':u.v>.13?'run':'ready';
+    const t=targetInSight(this,u), d=t?SM.hypot(t.x-u.x,t.z-u.z):Infinity;
+    u.foe=null;
+    if(!h.alt) {
+      u.set=u.ready_=u.sure=0;
+      if(h.fire) this.fire(u,d<=MAN.range?t:null,dt);
+      else u.aimT=0;
+      return;
+    }
+    if (u.pilot) {
+      if (!u.drone || u.flying?.alive) {h.reason=u.drone?'无人机在空中':'已用尽';return;}
+      this.steer(u,dt);
+      if (u.flying && t && !t.air) u.flying.order={kind:'attack',target:t,t:this.t};
+      return;
+    }
+    if (!t) { h.reason='瞄准目标'; return; }
+    if (u.sam && t.air && d<=MAN.sam.max) this.loose(u,t,dt);
+    else if (u.tube && !t.air && d>MAN.rocket.min && d<MAN.rocket.max) this.launch(u,t,dt);
+    else if (u.mort && !t.air && d>=MAN.mortar.min && d<=MAN.mortar.max) {u.mt=t; this.mortar(u,dt);}
+    else if (u.snipe && t.man && d<=MAN.snipe.max) {u.prey=t; u.lie=false; this.sniper(u,dt);}
+    else if (!aim && !t.air && u.gren>0 && u.gload<=0 && d<MAN.gren.range+t.rad) {
+      u.th={t:0,e:t,out:false}; u.mode='throw';
+    } else h.reason='目标或距离不符';
+  }
   walk(u, wx, wz, dt) {
     if (this.f.terrain && (wx || wz)) { const k = GAIT[this.f.kind(u.x, u.z)]; wx *= k; wz *= k; }
     const f = this.f; let px = 0, pz = 0; const i0 = clamp((u.x - .2 - this.hx) / GC | 0, 0, this.hw - 1), i1 = clamp((u.x + .2 - this.hx) / GC | 0, 0, this.hw - 1), j0 = clamp((u.z - .2 - this.hz) / GC | 0, 0, this.hd - 1), j1 = clamp((u.z + .2 - this.hz) / GC | 0, 0, this.hd - 1);
@@ -288,8 +339,8 @@ export class SquadBattle extends Battle {
     const f = this.f, lo = u.y + KNEEL * .88, hi = u.y + STAND * .9; for (let k = 0; k < 4; k++) { const e = B[k]; if (!e) break; const y = this.mid(e) + (e.man ? .02 : .06); u.layOk = this.t < u.low && f.see(u.x, u.y + LAY * .9, u.z, e.x, y, e.z); if (f.see(u.x, lo, u.z, e.x, y, e.z)) { u.foe = e; u.saw = this.t; u.kneelOk = true; return; } if (f.see(u.x, hi, u.z, e.x, y, e.z)) { u.foe = e; u.saw = this.t; u.kneelOk = false; return; } } u.foe = null;
   }
   fire(u, e, dt) {
-    if (this.shut(u.team, u.x, u.y + u.high * .84, u.z, e)) { u.foe = null; u.look = 0; return; } u.face = SM.atan2(e.z + (e.vz || 0) * .1 - u.z, e.x + (e.vx || 0) * .1 - u.x); const off = Math.abs(wrap(u.face - u.a)); u.aimT = off < .2 ? (u.aimT || 0) + dt : 0; if (u.aimT < .22 + .2 * u.nerve || u.cool > 0) return; u.loud = this.t + 1.6; const r = this.rand, g = MAN.burst, n = 2 + r() * 3 | 0; u.cool = .55 + r() * .8 + n * g.gap;
-    for (let k = 0; k < n; k++) this.queue.push({ t: k * g.gap, f: () => { if (!u.alive || u.flat > 0 || u.th || u.mode === 'run' || u.mode === 'crawl') return; const s = () => (r() + r() + r() - 1.5) * 1.3 * g.spread * (1 + k * .15), t = u.foe?.alive ? u.foe : e, h = u.high * .84, a = SM.atan2(t.z + (t.vz || 0) * .12 - u.z, t.x + (t.vx || 0) * .12 - u.x) + s(), d = SM.hypot(t.x - u.x, t.z - u.z), p = SM.atan2(this.mid(t) - u.y - h, d) + s() * .7, l = MAN.size * .45; this.shots.push({ id: 0, kind: 'round', small: 1, x: u.x + SM.cos(a) * l, y: u.y + h, z: u.z + SM.sin(a) * l, vx: SM.cos(a) * SM.cos(p) * g.v, vy: SM.sin(p) * g.v, vz: SM.sin(a) * SM.cos(p) * g.v, g: 0, dmg: g.dmg, air: 1, splash: 0, team: u.team, by: u, life: .4 }); this.emit('mshot', { u, a, p, first: !k }); } });
+    if (e && this.shut(u.team, u.x, u.y + u.high * .84, u.z, e)) { u.foe = null; u.look = 0; return; } u.face = !e ? u.a : SM.atan2(e.z + (e.vz || 0) * .1 - u.z, e.x + (e.vx || 0) * .1 - u.x); const off = Math.abs(wrap(u.face - u.a)); u.aimT = off < .2 ? (u.aimT || 0) + dt : 0; if (u.aimT < .22 + .2 * u.nerve || u.cool > 0) return; u.loud = this.t + 1.6; const r = this.rand, g = MAN.burst, n = 2 + r() * 3 | 0; u.cool = .55 + r() * .8 + n * g.gap;
+    for (let k = 0; k < n; k++) this.queue.push({ t: k * g.gap, f: () => { if (!u.alive || u.flat > 0 || u.th || u.mode === 'run' || u.mode === 'crawl') return; const s = () => (r() + r() + r() - 1.5) * 1.3 * g.spread * (1 + k * .15), t = u.foe?.alive ? u.foe : e, h = u.high * .84, a = (t ? SM.atan2(t.z + (t.vz || 0) * .12 - u.z, t.x + (t.vx || 0) * .12 - u.x) : u.a) + s(), d = t && SM.hypot(t.x - u.x, t.z - u.z), p = (t ? SM.atan2(this.mid(t) - u.y - h, d) : u.hand?.pitch || 0) + s() * .7, l = MAN.size * .45; this.shots.push({ id: 0, kind: 'round', small: 1, x: u.x + SM.cos(a) * l, y: u.y + h, z: u.z + SM.sin(a) * l, vx: SM.cos(a) * SM.cos(p) * g.v, vy: SM.sin(p) * g.v, vz: SM.sin(a) * SM.cos(p) * g.v, g: 0, dmg: g.dmg, air: 1, splash: 0, team: u.team, by: u, life: .4 }); this.emit('mshot', { u, a, p, first: !k }); } });
     if (u.snipe) u.shown = this.t + 2; if (--u.bursts <= 0 && u.q.st === 'post') { this.queue.push({ t: n * g.gap + .15, f: () => { if (u.alive) { u.up = false; u.act = 1 + r() * 1.3; } } }); u.bursts = 9; }
   }
   /** thick armour: rifles are no use against it */
@@ -315,7 +366,7 @@ export class SquadBattle extends Battle {
   }
   /** the operator: takes a moment, then his drone goes up; he stays bent over the screen until it is gone. Some seconds later the second one, smaller and with half the charge */
   steer(u, dt) {
-    if (u.flying?.alive || !u.drone) return true; if (!this.units.some(e => e.alive && e.team !== u.team && !e.air && !e.hid)) return false; if (u.q.st === 'move') { u.up_ = Math.min(u.up_ || 0, 0); return false; } u.up_ = (u.up_ || 0) + dt; if (u.up_ < 1.5) return true;
+    if (u.flying?.alive || !u.drone) return true; if (!this.units.some(e => e.alive && e.team !== u.team && !e.air && !e.hid)) return false; if (!u.hand && u.q.st === 'move') { u.up_ = Math.min(u.up_ || 0, 0); return false; } u.up_ = (u.up_ || 0) + dt; if (u.up_ < 1.5) return true;
     u.drone--; u.up_ = -3.2; const d = this.add('fpv', u.team, u.x + SM.cos(u.a) * .18, u.z + SM.sin(u.a) * .18, u.a); d.pow = u.pow; if (!u.drone) { d.nano = 1; d.pow *= .5; d.hp = d.max *= .7; } d.y = u.y + .12; d.pilot = u; d.vy = 1.5; d.think = 0; if (u.q.hunt && !u.q.hunt.air) d.order = { kind: 'attack', target: u.q.hunt.men ? this.aimAt(u.q) : u.q.hunt, t: this.t }; u.flying = d; this.emit('spawn', { u: d }); return true;
   }
   /** the man with the tube looks for a tank */

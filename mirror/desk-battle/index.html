@@ -778,7 +778,7 @@ document.documentElement.classList.toggle('touch',touchGame);
     <div><kbd>Esc</kbd><span>暂停或继续</span></div>
    </section>
   </div>
-  <div class="choices"><button id="begin" class="primary" hidden>继续战斗</button><button id="mobileSound" class="phone">声音</button><button id="restart" hidden>重新比赛</button><button id="homeBtn" hidden>回到首页</button><button class="back">返回</button></div>
+  <div class="choices"><button id="begin" class="primary" hidden>继续战斗</button><button id="mobileSound" class="phone">声音</button><button id="restart" hidden>重新比赛</button><button id="changeMap" hidden>更换战场</button><button id="homeBtn" hidden>回到首页</button><button class="back">返回</button></div>
  </div>
 </section>
 <section id="editor" hidden>
@@ -59946,7 +59946,7 @@ window.roundUI=function($){
   const [a,b]=w.score,[ours,theirs]=match.wins,p=w.pad;
   $('sheet').dataset.view=state;show('menu',true);menu.classList.add('over');ui.hidden=true;
   for(const id of ['sheet','homeBtn','begin'])show(id,true);
-  show('restart',pause);show('guide',pause);show('plan',!(pause||end));
+  show('changeMap',end);show('restart',pause);show('guide',pause);show('plan',!(pause||end));
   show('rules',!round);show('recap',round||end);
   show('quality',false);
   const next=match.number+Number(round);
@@ -60321,6 +60321,7 @@ function begin(){
  overlay();document.activeElement?.blur()
 }
 $('begin').onclick=begin;
+$('changeMap').onclick=()=>location.assign($('fieldCard').href);
 $('homeBtn').onclick=()=>location.assign(Desk.url('desk-battle/'));
 $('restart').onclick=restart;
 $('pause').onclick=()=>{if(state==='play'||state==='count')menu('pause')};
@@ -61085,16 +61086,6 @@ window.mapper=(()=>{
  });
  screen('home');
  if(Desk.params.has('map'))loadSaved(Desk.params.get('map'));
- else if(Desk.params.has('battle')){
-  const ticket=token;
-  import('../9/js/squad-campaign.js').then(async({squadCampaign})=>{
-    if(ticket!==token||window.game)return;
-    const campaign=squadCampaign(Desk.params.get('battle'),makeBoard);
-    window.Board=campaign.board;
-    projectTable(campaign.canvas,[0,0,1,1],campaign.board);
-    await start(false)
-  }).catch(e=>{console.warn('战役载入失败',e.message);$('homeHint').textContent='战役载入失败，请重新选择。'})
- }
  else if(target)empty();
  return {open,debug:()=>({board,draft,view,markers:preview.markers(),camera:preview.camera,frames:frames.length,photo,idx,history:history.length,rotated})}
 })();

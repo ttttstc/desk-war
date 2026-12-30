@@ -52,7 +52,6 @@
 
 /* ---- battlefields: one place to choose one, for both modes ---- */
 .dw-maps main { height:100vh; height:100svh; display:grid; grid-template:auto minmax(0,1fr) / clamp(290px,25vw,372px) minmax(0,1fr); background:linear-gradient(90deg,#0b110ff0,#0b110fd9 40%,#0b110fb8),url("scenes/maps.webp") 72% 50% / cover }
-.dw-maps[data-tab=history] main { background-image:linear-gradient(90deg,#0b110ff0,#0b110fd9 40%,#0b110fb8),url("scenes/campaigns.webp") }
 .dw-maps header { grid-column:1/-1; display:flex; align-items:stretch; gap:clamp(12px,2.4vw,36px); padding:env(safe-area-inset-top) var(--r) 0 var(--l); border-bottom:1px solid var(--line-2); background:#0b110fcc }
 .dw-maps h1 { align-self:center; font:400 clamp(24px,2.4vw,34px)/1 var(--title) }
 .dw-back { display:flex; align-items:center; gap:8px; padding:0 6px 0 0; font-weight:800; font-size:15px; white-space:nowrap }
@@ -77,8 +76,6 @@
 #map canvas { display:block; width:100%; height:100% }
 #map > p { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:14px; padding:0 8%; text-align:center; background:#0b110fa8; font-size:clamp(15px,1.5vw,20px); line-height:1.6 }
 #map svg.code { width:min(210px,42cqh); height:auto; background:#fff }
-.pin { position:absolute; transform:translate(-50%,-50%); padding:.1em .5em; background:#0b110fe0; font-size:clamp(11px,1.5cqw,16px); font-weight:800; white-space:nowrap }
-.pin.left { transform:translate(-78%,-50%) }
 .dw-maps article footer { display:flex; align-items:flex-end; justify-content:space-between; gap:14px 28px }
 #brief { font-size:clamp(14px,1.15vw,17px); max-width:46em; line-height:1.65 }
 #land { display:flex; flex-wrap:wrap; gap:2px 18px; margin-top:6px; color:var(--muted); font-size:clamp(12px,.95vw,14px) }

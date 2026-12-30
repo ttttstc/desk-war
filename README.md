@@ -20,17 +20,23 @@ node tools/serve.mjs            # 默认 8787；也可 node tools/serve.mjs 9000
 
 ### 战场
 
-大厅只有两种玩法和「管理战场」。所有战场集中在 `maps.html`，分三类：
+大厅只有两种玩法和「管理战场」。可以在 `maps.html` 选择战场。
 
 - **我的桌面**：导入照片或视频，检查掩体轮廓、高度和路径后保存，两种玩法都能用。手机上还可以用相机扫描真实桌面。
-- **历史战役**：16 场二战陆战，地图全部由代码绘制，见下文。
+- **海战与空战**在军团模式开放。浴缸、洗手池、泳池和雨后水洼用于海战，舰船经过和炮弹落水都会推开水纹，窗光穿过波面投在池底。空战可选客厅、阳台、泳馆和雨后街口。详见[房间制作流程](tools/places/README.md#海空战房间)。
 - **预设桌面**：11 张立体桌面，其中 5 张是国内日常的办公桌、出租屋、家常厨房、维修台和快递角，6 张是原有场景。小队对战另有一张实拍木桌。
 
 「我的桌面」用 IndexedDB 在当前浏览器保存一张画面和可编辑的地图数据，不保存整段视频。不同设备、端口或主机名（包括 localhost 和 127.0.0.1）之间不共享数据，清除站点数据会删除地图。军团模式把同一份掩体轮廓和高度转换为地形网格，用于绕行、视线和弹道检测。网格边缘有采样误差，高度来自估算，可在编辑器中校正。
 
-### 历史战役
+### 国战与第一人称
 
-大型战役使用更大的战场，不按统一比例尺，优先突出地形特点。地形会影响战斗：高地增加射程和伤害；树林和草丛里不开火就不容易被发现；战壕保护步兵；碉堡是坚固掩体；河流只能从桥梁或浅滩通过。两种玩法都能选用。
+编队时可选自由混编或一个国家。我方和敌方可以分别设置。自动编队按用途分配点数，国战只使用该国装备和对应的步兵。海战由水面舰艇交战，航母会放飞和回收舰载机。陆战、海战、空战分别保存常用搭配。结算后可换图。
+
+在单人虚拟战场选中己方单位，点「第一人称」接管。手机左手操纵，右手滑动瞄准，点按或按住屏幕上的武器键。电脑用 V 接管或返回，Tab 切换，WASD 移动，鼠标调整瞄准方向，左键或空格开火，右键或 Q 使用副武器，F 投放诱饵或发射鱼雷。接管时其余单位继续自动作战。相机和双人对战保留指挥视角。
+
+空战俯视时，单指或鼠标拖动旋转，点「框选」再拖动可选多架。驾驶战斗机时，手机左侧摇杆转向和俯仰，右侧滑动微调，按住「加力」或「减速」机动。电脑用 Shift 加力、W/S 调速、A/D 转向、上下方向键调整俯仰、R 改平、T 换目标、Q 发射导弹、F 释放诱饵、Z 放大。其他单位仍用 Shift 放大。
+
+详见[海陆空玩法、计分和模型来源](docs/domains.md)。
 
 ### 局部指挥
 
@@ -44,9 +50,9 @@ node tools/serve.mjs            # 默认 8787；也可 node tools/serve.mjs 9000
 
 ### 军团对战
 
-选择「自选部队」或「快速开局」，再点「开始游戏」。触屏设备选择「不用相机，直接玩」即可进入虚拟战场。
+陆战中可自选部队或快速开局。触屏设备选择「在这个战场玩」可直接进入虚拟桌面。
 
-兵种图鉴可以从军团首页、编队页和暂停菜单打开。编队页可以按国家筛选，中、美、俄、英、法、德共有 26 款专属装备。双人对战中打开暂停菜单不会暂停对局。
+兵种图鉴可以从军团首页、编队页和暂停菜单打开。编队页可以按国家和用途筛选。中、美、俄、英、法、德、日有 48 款陆战增补装备、23 艘舰船和 27 种空战机型。双人对战中打开暂停菜单不会暂停对局。
 
 ### 小队对战（六国小队）
 
@@ -58,7 +64,7 @@ node tools/serve.mjs            # 默认 8787；也可 node tools/serve.mjs 9000
 
 ### 验收
 
-运行 `node tools/verify.mjs` 校验文件，并运行 `node tools/check-armory.mjs` 与 `node tools/check-tactics.mjs` 校验六国装备解码和战术/战役/动态掩体回归。已安装 Playwright 和 Chromium 时，在服务运行期间执行 `node tools/check-modes.cjs`（可加端口和 `image`、`video`、`tables` 分段运行），可复验两个入口、图片和视频生成障碍物、跨玩法地图读取、军团地形采样与阻挡、部署、实战及扫描恢复。军团测试使用项目已有的 TW_TEST 跳过首页演示。真机摄像头需要另行验收。
+运行 `node tools/verify.mjs` 校验文件，并运行 `node tools/check-armory.mjs` 与 `node tools/check-tactics.mjs` 校验六国装备解码和战术和动态掩体回归。用 `node tools/check-domains.mjs` 验证国战、飞机、舰船和接管，用 `node tools/check-routes.mjs` 检查通路，用 `node tools/check-balance.mjs` 对调出生点进行等预算对战。已安装 Playwright 和 Chromium 时，在服务运行期间执行 `node tools/check-modes.cjs`（可加端口和 `image`、`video`、`tables`、`domains` 分段运行），可复验两个入口、图片和视频生成障碍物、跨玩法地图读取、军团地形采样与阻挡、部署、实战及扫描恢复。`domains` 用真实入口检查横屏触控和手机首页请求，其余军团测试使用 TW_TEST 跳过首页演示。真机摄像头需要另行验收。
 
 
 - 必须经 HTTP 提供；直接双击 `mirror/index.html`（`file://`）不行（ES Module + `fetch` 受浏览器限制）。
@@ -70,7 +76,7 @@ node tools/serve.mjs            # 默认 8787；也可 node tools/serve.mjs 9000
 ```
 mirror/            离线站点根（也可整个拿去做静态托管）
   index.html       大厅
-  maps.html        战场：我的桌面、历史战役、预设桌面
+  maps.html        战场：我的桌面、预设桌面、海战与空战
   campaigns.html   旧地址，跳转到历史战役
   scenes/          各页背景图，由 tools/places/poster.py 渲染
   fonts/           界面字体子集
@@ -78,14 +84,15 @@ mirror/            离线站点根（也可整个拿去做静态托管）
   army.css         军团对战样式
   army.html        军团对战，含本地 importmap 和图鉴布局
   desk-battle/     六国小队，含内联游戏、图像识别、地图编辑和分享图
-  9/js/            51 个 ES 模块，含历史战役、局部指挥、实景动态掩体与装备解码模块
-  9/models/        22 个原有/派生模型（含由 hornet 缩放派生的 fpv）+ 26 款六国专属装备 .bin 及 PBR 贴图
+  9/js/            含海空战房间与水面渲染、局部指挥、实景动态掩体与装备解码模块
+  9/models/        陆海空装备 .bin 及 PBR 贴图
+  9/rooms/         8 张海空战场景的本地材质、窗景及烘焙光照
   9/tables/        6 张原有桌面（table/store/kitchen/shelves/kids/workshop），每张 9 个文件（table.json、shape.bin、near/near-s/gloss/metal/far/env/grain.webp）
                    5 张新桌面（office/dorm/cook/repair/parcels），每张 6 个文件，房间沿用原有桌面，桌上物件换新
   9/fx/            fx.json + 16 张序列帧/运动矢量贴图
   9/snd/           21 个音效 mp3
   9/lib/           深度模型 depth.json + depth-0.bin + depth-1.bin（30.7 MB）
-  9/ui/            logo.webp、fight.mp4、fight.webp、tables.webp、units.webp 、fields/ 下 11 张桌面预览及 armory/ 下 26 张装备缩略图
+  9/ui/            logo.webp、fight.mp4、fight.webp、tables.webp、units.webp 、fields/ 下 15 张战场预览及 armory/ 下 60 张装备缩略图
   9/vendor/        three.module.min.js + three.core.min.js（three@0.183.0 原样）
                    xr.js + xr-slam.js（@8thwall/engine-binary@1.0.0 原样；xr.js 运行时会 import 同目录的 xr-slam.js）
 docs/              六国装备外观参考与挂接说明

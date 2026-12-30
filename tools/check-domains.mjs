@@ -1,0 +1,237 @@
+// Node 22+. Use live shop prices, real nav grids and the ordinary hit solver.
+import assert from 'node:assert/strict';
+import {infantry,roleOf} from '../mirror/9/js/infantry.js';
+import {Field} from '../mirror/9/js/field.js';
+import {arenaSurface,ARENAS} from '../mirror/9/js/arena.js';
+import {SquadBattle} from '../mirror/9/js/squads.js';
+import {autoTake,BUDGETS,eligible,forces,worth,checked} from '../mirror/9/js/army.js';
+import {EQUIPMENT,NATIONS,nationalGain} from '../mirror/9/js/arsenal.js';
+import {sweep,lockRange} from '../mirror/9/js/airspace.js';
+import {take,release} from '../mirror/9/js/control.js';
+import {TYPES} from '../mirror/9/js/battle.js';
+
+const nations=Object.keys(NATIONS);
+assert.equal(nations.length,7);
+for(const retired of ['segol','biker','centauro','jammer','mlrs','sau','pickup','rocket','flak']){
+  assert(!eligible(retired));
+  assert(!checked({a:{[retired]:1},v:[]},50));
+}
+assert(eligible('f35','air','jp') && eligible('heli','land','gb'));
+assert.deepEqual(nations.filter(k=>eligible('mech','land',k)),['cn','us']);
+assert.equal(nationalGain('cn'),nationalGain('us'));
+for(const k of nations.filter(k=>!['cn','us'].includes(k)))assert(nationalGain(k)<nationalGain('cn'));
+assert.equal(nationalGain(''),1);
+// Infantry sight checks may use a point in the air without a unit profile.
+assert.equal(SquadBattle.prototype.eye({air:true, y:1.2}),1.2);
+assert.equal(SquadBattle.prototype.eye({man:true, y:0, high:1}),.9);
+assert(!checked({a:{j20:1},v:[]},50));
+assert(!checked({a:{abrams:1},nation:'cn',v:[]},50));
+for(const domain of ['land','sea','air'])for(const nation of ['',...nations])for(const budget of BUDGETS) {
+  for(let i=0;i<12;i++){
+    let seed=32684+i;
+    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    const bag=autoTake(rand,budget,{},true,domain,nation), keys=Object.keys(bag);
+    const tag=[nation,domain,budget,JSON.stringify(bag)].join(' ');
+    assert(keys.every(k=>eligible(k,domain,nation)),tag);
+    assert(worth(bag)>=budget-1 && worth(bag)<=budget,tag);
+    const roles=keys.map(k=>EQUIPMENT[k]?.role);
+    if(domain==='land') {
+      assert(keys.some(k=>TYPES[k]?.up||roleOf(k)==='sam'),tag+' AA');
+      assert(keys.some(k=>['heavy','segol'].includes(EQUIPMENT[k]?.base||k)),tag+' armor');
+      assert(keys.some(k=>roleOf(k)==='squad'),tag+' infantry');
+    }else if(domain==='air')assert(roles.includes('intercept')&&roles.includes('escort')&&roles.filter(r=>r==='awacs').length===1,tag);
+    else assert(roles.includes('line')&&roles.includes('screen')&&(nation==='de'||roles.includes('carrier')),tag);
+  }
+}
+console.log('国别、费用、自动配兵、联机输入校验通过');
+
+const fields=Object.fromEntries(Object.keys(ARENAS).map(id=>{const s=arenaSurface(id);return [id,new Field(s,s.tank)];}));
+function duel(id,a,b,extra={}) {
+  return new SquadBattle(fields[id],{seed:345,army:[[a],[b]],men:[0,0],human:2,strikes:0,...extra});
+}
+// Mixed crews retain their own national kit without gaining the national bonus.
+{
+  const keys=Object.keys(infantry);
+  const A=Object.fromEntries(keys.map(k=>[k,1]));
+  const f=forces(A,[{k:'squad_jp',n:4,id:13}]);
+  const options=Object.fromEntries(['men','pilots','sams','mortars','snipers','crews'].map(k=>[k,[f[k],undefined]]));
+  const B=duel('living','ztz99a','abrams',{...options,vets:f.vets});
+  const mixed=B.roster(0).filter(p=>infantry[p.k]);
+  assert.equal(mixed.length,keys.length+1);
+  for(const k of keys){
+    const crew=mixed.find(p=>p.k===k);
+    assert(crew?.L.every(u=>u.nation===infantry[k].country),k);
+    assert.equal(crew.L.length,roleOf(k)==='squad'?5:1);
+    assert.deepEqual(nations.filter(n=>eligible(k,'land',n)),[infantry[k].country]);
+  }
+  assert.equal(B.report(0).find(p=>p.id===13)?.k,'squad_jp');
+  assert.equal(mixed.find(p=>p.k==='squad').L[0].hp,mixed.find(p=>p.k==='squad_fr').L[0].hp);
+}
+for (const id of Object.keys(ARENAS)) {
+  const domain=fields[id].surface.domain;
+  const simulate=()=>{
+    const army=['cn','us'].map(c=>forces(autoTake(()=>.2,50,{},true,domain,c)).army);
+    const B=duel(id,'','',{army,nations:['cn','us']});
+    const snap=[];
+    for(let i=0;i<1800;i++){
+      B.step(1/60);
+      if(i%30===0)for(const u of B.units)if(u.alive) {
+        assert(Number.isFinite(u.x+u.z+u.y+u.hp+u.a),id+' '+u.type);
+        const b=B.f.bounds;
+        assert(u.x>=b.minx && u.x<=b.maxx && u.z>=b.minz && u.z<=b.maxz,id+' bounds');
+        snap.push([u.x,u.y,u.z,u.a,u.hp,u.kills]);
+      }
+    }
+    return snap;
+  };
+  assert.deepEqual(simulate(),simulate(),id+' deterministic');
+}
+
+// Direct fire must generate real rounds, not just flash the HUD. Park a target
+// without a return salvo so different models can be tested on the same bearing.
+function exercise(type,alt=false) {
+  const T=TYPES[type], id=T.ship?'tub':'living', events=[];
+  const B=duel(id,type,T.ship?'burke':T.plane?'j20':'heavy',{emit:(k,e)=>events.push(k)});
+  const [u,e]=B.veh;
+  Object.assign(u,{x:-3,z:0,a:0,cool:0,cool2:0});
+  Object.assign(e,{x:3,z:0,a:Math.PI,cool:999,cool2:999,aps:0,flares:0,think:900,hp:1000,max:1000});
+  e.mg.cool=999; u.mg.cool=999;
+  assert(!take(B,e,0));
+  assert(take(B,u,0));
+  Object.assign(u.hand,{fire:!alt,alt,gas:.4});
+  let damage=0;
+  for(let i=0;i<(T.carrier?1500:480);i++) {
+    Object.assign(e,{x:3,z:0,y:T.plane?T.alt0:0,a:Math.PI,v:0,vx:0,vy:0,vz:0,aps:0});
+    B.step(1/60);
+    damage=Math.max(damage,1000-e.hp);
+    if(T.carrier && events.includes('land') || !T.carrier && damage>0)break;
+  }
+  if(T.carrier) assert(events.includes('jet')&&events.includes('land'),type+' return');
+  assert(damage>0,type+' impact '+events.slice(0,8));
+  assert(u.x> -3,type+' motion');
+  if(T.plane && alt)assert(u.racks<T.racks && events.includes('launch'),type+' missile');
+  release(B);assert(!B.driver&&!u.hand);
+}
+for(const [k,item] of Object.entries(EQUIPMENT)) {
+  if(item.domain==='sea')exercise(k);
+  if(item.role==='awacs') {
+    const B=duel('living',k,'j20',{army:[[k,'j10'],['j20']]});
+    const [u,friend,e]=B.veh;
+    Object.assign(u,{x:-34,z:0});
+    Object.assign(friend,{x:-14,z:0});
+    Object.assign(e,{x:24,z:0});
+    sweep(B);
+    assert(e.linked && e.tracked && lockRange(friend,e)>friend.T.lock,k+' relay');
+    assert(take(B,u,0));
+    u.hand.fire=true;
+    B.step(1/60);
+    assert(u.scanUntil>B.t && !B.shots.length && !B.canHit(u,e),k+' scan');
+    u.alive=false;B.nextSweep=0;B.step(1/60);
+    assert(!e.linked && !e.tracked && lockRange(friend,e)===friend.T.lock,k+' lost link');
+  } else if(item.domain==='air')exercise(k,true);
+}
+exercise('segol'); exercise('nanchang',true);
+{
+  const B=duel('pool','fujian','burke'),[u]=B.veh;
+  assert(take(B,u,0));
+  u.hand.flare=true;
+  for(let i=0;i<6;i++) B.step(1/60);
+  assert.equal(u.wing,'j15t');
+  u.hand.flare=false;B.step(1/60);u.hand.flare=true;B.step(1/60);
+  assert.equal(u.wing,'j35');
+}
+{
+  const B=duel('living','j20','f22'),[u]=B.veh;
+  assert(take(B,u,0));
+  const move=(climb,n)=>{u.hand.climb=climb;for(let i=0;i<n;i++)B.step(1/60);};
+  move(1,22);const up=u.hand.pitch;
+  move(0,22);assert(up>.25 && u.g>.1 && u.hand.pitch===up);
+  move(-1,48);assert(u.hand.pitch<-.25);
+  u.hand.level=true;move(0,1);assert.equal(u.hand.pitch,0);
+}
+console.log('八图双端回放、舰炮、反舰及空空导弹命中、起降、接管与交还通过');
+
+// Same shot and initial heading. Turning across the approach at speed can
+// force an overshoot. Neither the boost input nor the turn grants immunity.
+function evade(boost, turn) {
+  const B=duel('living','j20','f22',{seed:87});
+  const [u,e]=B.veh;
+  Object.assign(u,{x:0,z:0,a:Math.PI*.6,cool:999,cool2:999,side:1});
+  Object.assign(e,{x:-25,z:0,a:0,cool:999,cool2:999,think:999,side:1});
+  assert(take(B,u,0));
+  B.missile(e,e.T.alt,u,.22);
+  const m=B.shots[0];
+  u.hand.boost=boost;
+  for(let i=0;i<300 && B.shots.includes(m);i++) {
+    u.hand.turn=turn && B.t<1.7?1:0;
+    B.step(1/60);
+  }
+  assert(!B.shots.includes(m));
+  return [u.hp<u.max,!!m.lost,u.flares,u.x,u.z];
+}
+for(const [boost,turn] of [[false,false],[false,true],[true,false],[true,true]]) {
+  const replay=evade(boost,turn);
+  assert.deepEqual(replay,evade(boost,turn));
+  assert.deepEqual(replay.slice(0,3),[!(boost&&turn),boost&&turn,TYPES.j20.flares]);
+}
+{
+  const B=duel('balcony','j20','f22'),[u]=B.veh;
+  assert(take(B,u,0));
+  const run=frames=>{for(let i=0;i<frames;i++)B.step(1/60);};
+  u.hand.boost=true;
+  run(60);
+  assert(u.boosting && u.v>u.T.speed*1.8 && u.reserve<.8 && u.reserve>.7);
+  const reserve=u.reserve;
+  release(B);
+  assert(!u.boosting && take(B,u,0) && u.reserve===reserve);
+  u.hand.boost=true;
+  run(190);
+  assert(u.cooling && !u.boosting && u.reserve<.04);
+  u.hand.boost=false;
+  u.hand.gas=-1;
+  run(65);
+  assert(u.cooling && u.v<u.T.speed*.75);
+  run(125);
+  assert(!u.cooling && u.reserve>.25);
+  u.hand.boost=true;
+  u.hand.gas=0;
+  run(4);
+  assert(u.boosting);
+  release(B);
+  const balance=u.reserve;
+  run(18);
+  assert(u.reserve>balance && !u.boosting);
+}
+console.log('加力、减速、交还、储量恢复及相同来袭角度下的机动摆脱通过');
+
+// A combat patrol must fire from outside visual range, then separate.
+for (const id of ['living','balcony']) {
+  let first, guns=0, closest=Infinity;
+  const army=['cn','us'].map(c=>forces(autoTake(()=>.2,50,{},true,'air',c)).army);
+  const B=duel(id,'','',{army,emit:(k,e)=>{
+    if(k==='launch' && e.missile && !first) {
+      const t=B.shots.at(-1).tgt;
+      first=[B.t,Math.hypot(e.x-t.x,e.z-t.z)];
+    }
+  }});
+  for(let i=0;i<60*60 && !B.over;i++) {
+    B.step(1/60);
+    if(B.shots.some(s=>s.kind==='round')) guns++;
+    for(const u of B.alive(0))for(const t of B.alive(1))
+      closest=Math.min(closest,Math.hypot(u.x-t.x,u.z-t.z));
+  }
+  assert(first && first[0]>12 && first[1]>25 && !guns && closest>4,id+' intercept '+first+' closest '+closest);
+}
+for(const id of ['tub','sink']) {
+  const B=duel(id,'yueyang','burke'), [u,t]=B.veh;
+  Object.assign(u,{x:-10,z:0,a:0,cool:999,cool2:0});
+  Object.assign(t,{x:10,z:0,a:Math.PI,think:999,cool:999,cool2:999});
+  assert(take(B,u,0));u.hand.alt=true;
+  B.step(1/60); B.step(1/60);
+  assert(B.shots.some(s=>s.vls && s.vy>4),id+' independent launch');
+  B.shots.length=0;u.hand.alt=false;u.hand.flare=true;
+  t.x=-1; t.tubeCD=999; t.aps=5;
+  for(let i=0;i<270;i++)B.step(1/60);
+  assert(t.hp<t.max && t.aps===5 && u.tubeCD>0,id+' torpedo');
+}
+console.log('远距交战、舰炮装填期间垂直发射、直航鱼雷通过');

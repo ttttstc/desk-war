@@ -77,13 +77,14 @@ export async function createDemo({ renderer, base, table = 'table', onStatus = (
 }
 
 export async function createCustomDemo({ renderer: r, base, record, table }) {
-  const { scene, surface, dispose } = table.startsWith('campaign-')
-    ? (await import('./landscape.js')).campaignScene(table.slice('campaign-'.length))
-    : await (await import('./photo-field.js')).photoScene(record);
+  const { scene, surface, dispose } = table.startsWith('photo-')
+    ? await (await import('./photo-field.js')).photoScene(record)
+    : await (await import('./rooms.js')).roomScene(table);
   const sky = await light(base + 'tables/table/env.webp');
   const pm = new THREE.PMREMGenerator(r), envT = pm.fromEquirectangular(sky);
   pm.dispose(); sky.dispose();
-  const cam = new THREE.PerspectiveCamera(44, 1, .03, 40);
+  if (surface.domain) { scene.environment = envT.texture; }
+  const cam = new THREE.PerspectiveCamera(44, 1, .003, 40);
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
   return drive({ r, J: { light: [.52, 1.08, 1, .92] }, cam, scene, surface, rt, envT, table, dispose });
 }
@@ -104,39 +105,89 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
   function frameAll(pts, m, azs, now) {
     let best = null; const v = new THREE.Vector3(), L = m[0] * 2 - 1, R = 1 - m[2] * 2, T = 1 - m[1] * 2, B = m[3] * 2 - 1; let cx = 0, cz = 0; for (const q of pts) { cx += q.x / pts.length; cz += q.z / pts.length; }
     if (J.limits) { const ok = azs.filter(a => Math.cos(a - keep(a)) > .95); azs = (ok.length ? ok : azs).map(keep); }
-    for (const az of azs) for (const el of !blur ? [1.24,1.12] : W < HH ? [1.02, .8] : HH / W < .62 ? [.6, .8] : [.72, .9]) for (let d = .6; d < 2.4 && (!best || d < best.d - .05); d += .04) {
+    for (const az of azs) for (const el of !blur ? [1.24,1.12] : W < HH ? [1.02, .8] : HH / W < .62 ? [.6, .8] : [.72, .9]) for (let d = .6; d < (surface.domain ? 4.2 : 2.4) && (!best || d < best.d - .05); d += .04) {
       const o = { az, el, d, x: cx, z: cz }; let ok = false; for (let k = 0; k < 7; k++) {
         aim(o); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const q of pts) { v.copy(q).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
         ok = x0 >= L && x1 <= R && y0 >= B && y1 <= T; if (ok || x1 - x0 > R - L + .02 || y1 - y0 > T - B + .02) break; const h = Math.tan(cam.fov * Math.PI / 360) * cam.position.distanceTo(v.set(o.x, .01, o.z)), ex = ((x0 + x1) - (L + R)) / 2 * h * cam.aspect, ey = ((y0 + y1) - (T + B)) / 2 * h / Math.sin(el), c = Math.cos(az), n = Math.sin(az); o.x += n * ex - c * ey; o.z += -c * ex - n * ey;
       }
       if (ok) { best = o; break; }
     }
-    if (best) { orb.speed = 9; let t = best.az; while (!J.limits && t - orb.taz > Math.PI) t -= 2 * Math.PI; while (!J.limits && t - orb.taz < -Math.PI) t += 2 * Math.PI; orb.taz = t; orb.tel = best.el; orb.td = best.d; orb.tx = best.x; orb.tz = best.z; if (now || (!blur && !surface.campaign)) { orb.az = orb.taz; orb.el = orb.tel; orb.d = orb.td; orb.x = orb.tx; orb.z = orb.tz; } } return best;
+    if (best && surface.domain==='air') fitAir={distance:best.d,scale:best.d/airSpan(best.az)};
+    if (best) { orb.speed = 9; let t = best.az; while (!J.limits && t - orb.taz > Math.PI) t -= 2 * Math.PI; while (!J.limits && t - orb.taz < -Math.PI) t += 2 * Math.PI; orb.taz = t; orb.tel = best.el; orb.td = best.d; orb.tx = best.x; orb.tz = best.z; if (now || (!blur && !surface.domain)) { orb.az = orb.taz; orb.el = orb.tel; orb.d = orb.td; orb.x = orb.tx; orb.z = orb.tz; } } return best;
+  }
+  const defaultNear = cam.near;
+  // When looking along the long axis a whole-airspace view needs more
+  // headroom. Keep the scale chosen by a manual zoom or a unit focus.
+  function airSpan(az) {
+    return Math.hypot(surface.width*Math.cos(az),surface.depth*Math.sin(az));
+  }
+  let fitAir;
+  // Reuse the full-resolution camera texture on stationary views. The battle
+  // and its effects advance on every tick. Waves and floating props never freeze.
+  const cached = new THREE.Matrix4(), view = new THREE.Matrix4();
+  let valid = false, focusX, focusZ;
+  function unchanged() {
+    if (!valid || focusX !== orb.x || focusZ !== orb.z) return false;
+    return cached.equals(view);
   }
   function draw(dt) {
-    orb.idle += dt; if (blur && orb.idle > 3 && !manual && api.drift) orb.taz += dt * .035; orb.taz = keep(orb.taz); const k = 1 - Math.exp(-dt * orb.speed); orb.az += (orb.taz - orb.az) * k; orb.el += (orb.tel - orb.el) * k; orb.d += (orb.td - orb.d) * k; orb.x += (orb.tx - orb.x) * k; orb.z += (orb.tz - orb.z) * k;
-    aim(orb);
-    const sm = r.shadowMap.autoUpdate, tm = r.toneMapping, ac = r.autoClear; r.toneMapping = THREE.NoToneMapping; r.shadowMap.autoUpdate = false; r.autoClear = true; blur?.(orb,eye,W,HH); r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(null); r.autoClear = ac; r.shadowMap.autoUpdate = sm; r.toneMapping = tm;
+    orb.idle += dt; if (blur && orb.idle > 3 && !manual && api.drift) orb.taz += dt * .035; orb.taz = keep(orb.taz); const settled = Math.abs(orb.taz-orb.az) + Math.abs(orb.tel-orb.el) + Math.abs(orb.td-orb.d) + Math.abs(orb.tx-orb.x) + Math.abs(orb.tz-orb.z) < 1e-7;
+    const k = settled ? 1 : 1 - Math.exp(-dt * orb.speed); orb.az += (orb.taz - orb.az) * k; orb.el += (orb.tel - orb.el) * k; orb.d += (orb.td - orb.d) * k; orb.x += (orb.tx - orb.x) * k; orb.z += (orb.tz - orb.z) * k;
+    const driving = api.firstPerson?.(cam,W/HH);
+    if (!driving) {
+      cam.near=defaultNear;
+      aim(orb);
+    }
+    const still = !driving && surface.domain !== 'sea';
+    if (still) view.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    if (!still || !unchanged()) {
+
+      const sm = r.shadowMap.autoUpdate, tm = r.toneMapping, ac = r.autoClear;
+      r.toneMapping = THREE.NoToneMapping; r.shadowMap.autoUpdate = false; r.autoClear = true;
+      scene.userData.animate?.(dt,cam,r);
+      if(scene.userData.drawRoom) scene.userData.drawRoom(r,cam,rt);
+      else { blur?.(orb,eye,W,HH); r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(null); }
+      r.autoClear = ac; r.shadowMap.autoUpdate = sm; r.toneMapping = tm;
+      valid = still;
+      if (still) { cached.copy(view); focusX=orb.x; focusZ=orb.z; }
+    }
     cam.position.toArray(f.position); cam.quaternion.toArray(f.quaternion); cam.projectionMatrix.toArray(f.projection); last = f; api.onFrame(f);
   }
-  const loop = t => { if (!running) return; raf = requestAnimationFrame(loop); const dt = Math.min(.05, (t - t0) / 1000 || .016); t0 = t; draw(dt); };
+  let lastDraw=0;
+  const loop = t => {
+    if (!running) return;
+    raf = requestAnimationFrame(loop);
+    if (api.skipFrame?.()) { t0=lastDraw=t; return; }
+    const hz=api.frameLimit?.(), elapsed=t-lastDraw;
+    if (hz && elapsed+.55 < 1000/hz) return;
+    lastDraw = hz ? t - Math.max(0, (elapsed+.55) % (1000/hz) - .55) : t;
+    const dt=Math.min(.05,(t-t0)/1000 || .016);
+    t0=t; draw(dt);
+  };
   const api = {
     kind: 'demo', virtual: true, name: table, drift: false, frameAll, env, envT, orb, onFrame: () => { }, unitsPerMetre: 1, table: { found: true, point: [0, 0, 0], normal: [0, 1, 0] }, get frame() { return last; },
     async start(o = {}) { running = true; manual = !!o.stepped; onStatus({ state: 'table' }); if (!manual) raf = requestAnimationFrame(loop); else draw(.016); }, async step(dt = 1 / 60) { draw(dt); return f; },
-    turn(dx, dy) { hand(); orb.taz = keep(orb.taz + dx * 3.4); orb.tel = clamp(orb.tel + dy * 2.4, blur ? .2 : .72, 1.38); },
+    turn(dx, dy) {
+      hand();
+      orb.taz = keep(orb.taz + dx * 3.4);
+      orb.tel = clamp(orb.tel + dy * 2.4, blur ? .2 : surface.domain ? .33 : .72, 1.38);
+      if (fitAir && fitAir.distance===orb.td) {
+        orb.td=fitAir.distance=clamp(fitAir.scale*airSpan(orb.taz),.2,4.2);
+      }
+    },
     /** the table follows the hand: what lay under (u0, v0) of the screen lies under (u1, v1) afterwards, seen from k times as far */
     grab(u0, v0, u1, v1, k = 1, speed, twist = 0) {
-      hand(speed);
+      hand(speed); fitAir=null;
       const low = Math.max(0, .5 - Math.tan(orb.tel * .4) / (2 * Math.tan(cam.fov * Math.PI / 360)) - Math.min(v0, v1));
       const a = under(u0, v0 + low);
-      orb.td = clamp(orb.td * k, .2, 2.4);
+      orb.td = clamp(orb.td * k, .2, surface.domain==='air' ? 4.2 : surface.domain ? 3.6 : 2.4);
       orb.taz = keep(orb.taz + twist);
-      const b = under(u1, v1 + low), edge = surface.campaign ? .78 : .6;
+      const b = under(u1, v1 + low), edge = surface.domain ? surface.width/2 : .6, depth = surface.domain ? surface.depth/2 : .4;
       orb.tx = clamp(orb.tx + a[0] - b[0], -edge, edge);
-      orb.tz = clamp(orb.tz + a[1] - b[1], -.4, .4);
+      orb.tz = clamp(orb.tz + a[1] - b[1], -depth, depth);
     },
     hitTable() { return null; }, startScan(cb) { cb?.({ progress: 1, keyframes: 12, hint: 'done' }); }, async finishScan() { return surface; }, lockTable() { }, recenter() { orb.speed = 9; orb.taz = blur ? .55 : Math.PI / 2; orb.tel = blur ? .72 : 1.23; orb.td = blur ? 1.12 : 1.44; orb.tx = 0; orb.tz = .02; }, pause() { running = false; cancelAnimationFrame(raf); }, resume() { if (!running && !manual) { running = true; t0 = performance.now(); raf = requestAnimationFrame(loop); } },
-    resize(w, h) { W = w; HH = h; rt.setSize(w, h); resize?.(w,h); f.textureSize = [w,h]; }, 
+    resize(w, h) { valid = false; W = w; HH = h; rt.setSize(w, h); resize?.(w,h); f.textureSize = [w,h]; },
     /** gives all of the room back before the camera or another table starts; the light `env` stays, the game may still use it */
     stop() { running = false; cancelAnimationFrame(raf); rt.dispose(); dispose(); },
   };

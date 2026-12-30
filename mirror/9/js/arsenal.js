@@ -1,5 +1,8 @@
 // These are game roles and values, not specifications of the real vehicles.
-export const NATIONS = { cn:'中国', us:'美国', ru:'俄罗斯', gb:'英国', fr:'法国', de:'德国' };
+import { FLEET } from './fleet.js';
+// A game handicap for national rosters. Mixed forces use the base values.
+export const nationalGain = (nation,domain = 'land') => nation === 'cn' || nation === 'us' ? (domain === 'land' ? 1.12 : 1.06) : 1;
+export const NATIONS = { cn:'中国', us:'美国', ru:'俄罗斯', gb:'英国', fr:'法国', de:'德国', jp:'日本' };
 export const EQUIPMENT = {
   ztz99a: {
     mount:[0.00645,0.1419,0.24252,0.7353], short:'99A 坦克', country:'cn', label:'99A 主战坦克', base:'segol', cost:13,
@@ -17,17 +20,17 @@ export const EQUIPMENT = {
     stats:{ speed:2.06, hp:84, range:[1.5,7.4], gun:{ kind:'round', dmg:3.6, n:8, gap:.08, air:1.2, reload:2.2, splash:0 } }
   },
   pgz09: {
-    mount:[-0.05005,0.0572,0.30316,0.53625], short:'09 双管高炮', country:'cn', label:'09 式双管自行高炮', base:'flak', cost:10,
+    mount:[-0.05005,0.0572,0.30316,0.53625], short:'09 双管高炮', country:'cn', label:'09 式双管自行高炮', base:'flak', cost:9,
     help:'双管交替打出密集曳光，优先压制低空飞行器。短射击间隔有利于护卫车队。',
     stats:{ hp:96, speed:1.52, aa:1, up:10.4, gun:{ mini:0, spin:.04, dmg:1.23, air:4, n:18, gap:.065, reload:2.1 } }
   },
   abrams: {
-    mount:[-0.0063,0.1638,0.23688,0.6615], short:'M1A2', country:'us', label:'M1A2 艾布拉姆斯', base:'segol', cost:14,
+    mount:[-0.0063,0.1638,0.23688,0.6615], short:'M1A2', country:'us', label:'M1A2 艾布拉姆斯', base:'segol', cost:13,
     help:'正面装甲厚，持续推进时可以为轻型车辆挡住直射火力。注意侧后方。',
     stats:{ hp:181, speed:1.06, arm:[.50,1,1.42], alt:null, gun:{ dmg:39, reload:3.6 } }
   },
   bradley: {
-    mount:[-0.0518,0.1332,0.33744,0.3848], short:'M2A3 步战车', country:'us', label:'M2A3 布雷德利', base:'centauro', cost:10,
+    mount:[-0.0518,0.1332,0.33744,0.3848], short:'M2A3 步战车', country:'us', label:'M2A3 布雷德利', base:'centauro', cost:9,
     help:'短点射机炮配合间歇发射的导弹。持续支援步兵，遭遇重甲时需要掩护。',
     stats:{ hp:100, speed:1.59, range:[1.6,7.6], gun:{kind:'round',v:22,dmg:3.8,n:7,gap:.09,spread:.018,air:1.5,reload:2.35,splash:0},
       alt:{kind:'missile',dmg:27,reload:10,n:1,gap:.3,v:7,splash:.44} }
@@ -99,7 +102,7 @@ export const EQUIPMENT = {
     stats:{hp:90,speed:1.04,fix:0,perch:null,range:[6.3,20.2],gun:{dmg:60,reload:4.55,splash:1.28}}
   },
   ztz100: {
-    mount:[-0.03475,0.17375,0.2502,0.68805], short:'100 式坦克', country:'cn', label:'100 式主战坦克', base:'segol', cost:15,
+    mount:[-0.03475,0.17375,0.2502,0.68805], short:'100 式坦克', country:'cn', label:'100 式主战坦克', base:'segol', cost:14,
     help:'无人炮塔搭配四面雷达，可主动拦截两次来袭导弹，装填和转向都快。车体较轻，正面硬拼不如重装坦克。',
     stats:{ hp:141, speed:1.5, turn:1.8, slew:2.1, aps:2, alt:null, range:[3,9.35], gun:{ dmg:31, reload:2.18, spread:.014 } }
   },
@@ -109,7 +112,7 @@ export const EQUIPMENT = {
     stats:{ size:1.12, hp:88, speed:2.45, turn:1.9, alt0:2.4, range:[2.8,7.2], gun:{ dmg:25, reload:7.4, n:2, gap:.36, v:6.8, splash:.72 } }
   },
   mshorad: {
-    mount:[-0.2363,0,0.41422,0.06116], short:'激光防空车', country:'us', label:'斯特赖克 定向能防空车', base:'laser', cost:12,
+    mount:[-0.2363,0,0.41422,0.06116], short:'激光防空车', country:'us', label:'斯特赖克 定向能防空车', base:'laser', cost:11,
     help:'车顶激光持续照射目标，打无人机和直升机时射程更远。装甲薄，应跟在坦克后方提供掩护。',
     stats:{ aa:1, hp:82, speed:1.86, turn:2, wide:.42, arm:[.9,1.05,1.3], slew:3, up:9.4, range:[2.2,6.8], gun:{ dps:46, air:1.8, time:1.15, reload:2.9 } }
   },
@@ -119,7 +122,7 @@ export const EQUIPMENT = {
     stats:{ hp:70, speed:1.08, turn:1.3, jam:6.1 }
   },
   ajax: {
-    mount:[-0.07315,0.16625,0.29792,0.39501], short:'阿贾克斯', country:'gb', label:'阿贾克斯 侦察战车', base:'centauro', cost:10,
+    mount:[-0.07315,0.16625,0.29792,0.39501], short:'阿贾克斯', country:'gb', label:'阿贾克斯 侦察战车', base:'centauro', cost:11,
     help:'40 毫米机炮短点射，射程和精度较好，适合在坡顶观察并压制轻型车辆。履带底盘比轮式侦察车耐打。',
     stats:{ hp:107, speed:1.62, turn:1.85, mass:.9, wide:.46, arm:[.72,1,1.3], range:[2,8.8], gun:{ kind:'round', v:25, dmg:5.85, n:5, gap:.15, air:1.1, reload:2.3, spread:.013, splash:0 } }
   },
@@ -133,7 +136,119 @@ export const EQUIPMENT = {
     mount:[-0.1488,0.1178,0.3348,0.43772], short:'空中游骑兵', country:'de', label:'空中游骑兵 30 防空车', base:'flak', cost:11,
     help:'八轮底盘搭载 30 毫米转膛炮，用短促点射拦截远处的无人机。弹幕不如双管高炮密，胜在射程和转移速度。',
     stats:{ aa:1, hp:92, speed:1.78, turn:1.95, up:11.4, range:[2.4,7.2], gun:{ mini:0, spin:.04, n:12, dmg:1.7, air:4.6, gap:.08, reload:1.95, v:29, spread:.017 } }
-  }
+  },
+  df26: {
+    mount:[-0.473,-0.043,0.2924,1.13348], short:'东风-26', country:'cn', label:'火箭军 · 东风-26', base:'mlrs', cost:15,
+    help:'远程单发区域打击。威力高，装填慢，近处有射击盲区。游戏中使用常规弹头。',
+    stats:{ speed:.83, hp:72, turn:1.02, fix:.14, size:1.34, range:[8.4,22],
+      gun:{ standoff:5.2, dmg:113, splash:1.82, n:1, reload:9.5, wide:.64 } }
+  },
+  ztq15: {
+    mount:[-0.02675,0.19082,0.26753,0.72895], short:'15 式轻坦', country:'cn', label:'15 式轻坦', base:'segol', cost:10,
+    help:'轻型履带车。利用高机动绕侧，避免正面换血。',
+    stats:{hp:98,speed:1.91,size:.98,aps:0,arm:[.78,1.04,1.28],alt:null,gun:{dmg:30,reload:2.85}}
+  },
+  plz05: {
+    mount:[-0.13258,0.20036,0.28476,0.86316], short:'PLZ-05 自行加榴炮', country:'cn', label:'PLZ-05 自行加榴炮', base:'sau', cost:14,
+    help:'长炮管履带火炮，弹着范围较大，适合打击集结点。',
+    stats:{hp:78,speed:1.07,range:[5.8,20],gun:{dmg:62,reload:4.16,splash:1.38}}
+  },
+  m109a7: {
+    mount:[-0.10676,0.23416,0.33347,0.75089], short:'M109A7 帕拉丁', country:'us', label:'M109A7 帕拉丁', base:'sau', cost:13,
+    help:'履带自行榴弹炮。射击间隔较短，需要近防掩护。',
+    stats:{hp:82,speed:1.06,gun:{dmg:55,reload:3.62,splash:1.25}}
+  },
+  m1126: {
+    mount:[0.03833,0.03079,0.31063,0.18863], short:'M1126 斯特赖克', country:'us', label:'M1126 斯特赖克', base:'centauro', cost:6,
+    help:'轮式输送车，遥控机枪扫射步兵和轻型目标。',
+    stats:{hp:74,speed:2.27,range:[.65,6.2],gun:{kind:'round',dmg:1.94,n:12,gap:.064,v:23,reload:2.6,splash:0}}
+  },
+  type10: {
+    mount:[0.02202,0.23388,0.25601,0.67953], short:'10 式主战坦克', country:'jp', label:'10 式主战坦克', base:'segol', cost:13,
+    help:'楔形装甲与快速装填，适合在短窗口内抢射。',
+    stats:{hp:146,speed:1.53,arm:[.57,.97,1.31],alt:null,gun:{dmg:34,reload:2.59}}
+  },
+  type16: {
+    mount:[-0.09405,0.17583,0.29028,0.56513], short:'16 式机动战斗车', country:'jp', label:'16 式机动战斗车', base:'centauro', cost:10,
+    help:'八轮直射火力车。转移快，侧面防护较薄。',
+    stats:{hp:94,speed:2.19,gun:{dmg:32,reload:3.1}}
+  },
+  type99: {
+    mount:[-0.13692,0.21369,0.3044,0.85855], short:'99 式自行榴弹炮', country:'jp', label:'99 式自行榴弹炮', base:'sau', cost:14,
+    help:'远程曲射，擅长压制掩体后的重甲。',
+    stats:{hp:77,speed:1.01,range:[6.3,20.6],gun:{dmg:67,reload:4.4,splash:1.32}}
+  },
+  sprut: {
+    mount:[-0.02366,0.14076,0.24361,0.80279], short:'2S25 章鱼-SD', country:'ru', label:'2S25 章鱼-SD', base:'centauro', cost:10,
+    help:'轻型履带反坦克车。单发威力高，耐久较低。',
+    stats:{hp:84,speed:1.89,gun:{dmg:39,reload:3.65}}
+  },
+  archer: {
+    mount:[-0.43434,0.06465,0.24012,0.66954], short:'弓箭手自行榴弹炮', country:'gb', label:'弓箭手自行榴弹炮', base:'sau', cost:14,
+    help:'轮式自行榴弹炮。两发短促齐射后转移。',
+    stats:{hp:69,speed:1.58,range:[6,20],gun:{dmg:36,n:2,gap:.52,reload:4.96}}
+  },
+  bmp3: {
+    mount:[0.01158,0.10964,0.24962,0.50915], short:'BMP-3', country:'ru', label:'BMP-3', base:'centauro', cost:9,
+    help:'双炮武器站，机炮点射与大口径直射配合。',
+    stats:{hp:93,speed:1.84,size:0.96,range:[1.15,7.9],gun:{kind:'round',v:24,dmg:4.16,n:6,gap:.104,reload:2.43,splash:0},alt:{kind:'missile',dmg:31,n:1,gap:.2,v:8.9,reload:9.35,splash:.411}}
+  },
+  type89: {
+    mount:[-0.03252,0.12827,0.30892,0.38168], short:'89式步战车', country:'jp', label:'89式步战车', base:'centauro', cost:9,
+    help:'机炮压制步兵，导弹用于反装甲。',
+    stats:{hp:99,speed:1.69,size:0.96,range:[1.15,7.9],gun:{kind:'round',v:24,dmg:4.16,n:6,gap:.104,reload:2.43,splash:0},alt:{kind:'missile',dmg:31,n:1,gap:.2,v:8.9,reload:9.35,splash:.411}}
+  },
+  puma: {
+    mount:[-0.03562,0.10149,0.28988,0.39023], short:'美洲狮步战车', country:'de', label:'美洲狮步战车', base:'centauro', cost:10,
+    help:'机炮压制步兵，导弹用于反装甲。',
+    stats:{hp:112,speed:1.7,size:0.96,range:[1.15,7.9],gun:{kind:'round',v:24,dmg:4.16,n:6,gap:.104,reload:2.43,splash:0},alt:{kind:'missile',dmg:31,n:1,gap:.2,v:8.9,reload:9.35,splash:.411}}
+  },
+  wiesel: {
+    mount:[-0.12051,0.07536,0.28766,0.36871], short:'鼬鼠1型', country:'de', label:'鼬鼠1型', base:'centauro', cost:6,
+    help:'轻型履带火力车，机炮快射，适合袭扰。',
+    stats:{hp:55,speed:2.27,size:0.72,range:[1.15,7.9],gun:{kind:'round',v:24,dmg:2.76,n:6,gap:.104,reload:2.43,splash:0}}
+  },
+  patriot: {
+    mount:[-0.44551,0,0.18916,0.45796], short:'爱国者', country:'us', label:'爱国者', base:'pickup', cost:14,
+    help:'远程防空导弹车。双弹拦截空中目标，近距离需要友军保护。',
+    stats:{hp:72,speed:1.2,aa:1,size:1.12,up:15,range:[3.5,6.8],gun:{dmg:20,air:3.7,reload:5.7,n:2,gap:.33,v:10.4}}
+  },
+  type03: {
+    mount:[-0.41555,0,0.23865,0.45219], short:'03式中程防空', country:'jp', label:'03式中程防空', base:'pickup', cost:12,
+    help:'远程防空导弹车。双弹拦截空中目标，近距离需要友军保护。',
+    stats:{hp:72,speed:1.2,aa:1,size:1.12,up:13.8,range:[3.5,6.8],gun:{dmg:17,air:3.7,reload:5.7,n:2,gap:.33,v:10.4}}
+  },
+  mamba: {
+    mount:[-0.40994,0,0.24792,0.46975], short:'曼巴SAMP/T', country:'fr', label:'曼巴SAMP/T', base:'pickup', cost:13,
+    help:'远程防空导弹车。双弹拦截空中目标，近距离需要友军保护。',
+    stats:{hp:72,speed:1.2,aa:1,size:1.12,up:14.5,range:[3.5,6.8],gun:{dmg:18,air:3.7,reload:5.7,n:2,gap:.33,v:10.4}}
+  },
+  z10: {
+    short:'直-10', country:'cn', label:'直-10', base:'heli', cost:14,
+    help:'武装直升机。利用遮蔽升起发射火箭弹，齐射后退回低空。',
+    stats:{hp:104,speed:3.01,size:1.36,perch:[.415,-.087,0],gun:{dmg:13,reload:6.7}}
+  },
+  ka52: {
+    short:'卡-52', country:'ru', label:'卡-52', base:'heli', cost:16,
+    help:'武装直升机。利用遮蔽升起发射火箭弹，齐射后退回低空。',
+    stats:{hp:122,speed:2.81,size:1.36,perch:[.415,-.087,0],gun:{dmg:15,reload:6.7}}
+  },
+  ah1s: {
+    short:'AH-1S眼镜蛇', country:'jp', label:'AH-1S眼镜蛇', base:'heli', cost:12,
+    help:'武装直升机。利用遮蔽升起发射火箭弹，齐射后退回低空。',
+    stats:{hp:89,speed:3.06,size:1.36,perch:[.415,-.087,0],gun:{dmg:11,reload:6.7}}
+  },
+  tigerhad: {
+    short:'虎式HAD', country:'fr', label:'虎式HAD', base:'heli', cost:14,
+    help:'武装直升机。利用遮蔽升起发射火箭弹，齐射后退回低空。',
+    stats:{hp:101,speed:3.13,size:1.36,perch:[.415,-.087,0],gun:{dmg:13,reload:6.7}}
+  },
+  tigeruht: {
+    short:'虎式UHT', country:'de', label:'虎式UHT', base:'heli', cost:14,
+    help:'武装直升机。利用遮蔽升起发射火箭弹，齐射后退回低空。',
+    stats:{hp:99,speed:3.16,size:1.36,perch:[.415,-.087,0],gun:{dmg:13,reload:6.7}}
+  },
+  ...FLEET
 };
 export function addEquipment(types) {
   for (const [id, item] of Object.entries(EQUIPMENT)) {
@@ -156,7 +271,10 @@ const PORTS = {
   himars:[[0.53656,0.10245,-0.08478], [0.53656,0.10245,0], [0.53656,0.10245,0.08478], [0.53656,0.04651,-0.08478], [0.53656,0.04651,0], [0.53656,0.04651,0.08478]],
   pantsir:[[0.19712,0.08624,-0.14672], [0.19712,0.08624,0.14672], [0.19712,0.08624,-0.17864], [0.19712,0.08624,0.17864]],
   stormer:[[0.20664,0.03192,-0.17976], [0.20664,0.03192,0.17976], [0.20664,-0.01512,-0.13272], [0.20664,-0.01512,0.13272]],
-  gepard:[[0.62491,0.00143,-0.17732], [0.62491,0.00143,0.17732]]
+  gepard:[[0.62491,0.00143,-0.17732], [0.62491,0.00143,0.17732]],
+  patriot:[[0.45796,0.02655,-0.04708], [0.45796,0.02655,0.04708], [0.45796,-0.02655,-0.04708], [0.45796,-0.02655,0.04708]],
+  type03:[[0.45219,0.0335,-0.0792], [0.45219,0.0335,0], [0.45219,0.0335,0.0792], [0.45219,-0.0335,-0.0792], [0.45219,-0.0335,0], [0.45219,-0.0335,0.0792]],
+  mamba:[[0.46975,0.0348,-0.09256], [0.46975,0.0348,-0.03085], [0.46975,0.0348,0.03085], [0.46975,0.0348,0.09256], [0.46975,-0.0348,-0.09256], [0.46975,-0.0348,-0.03085], [0.46975,-0.0348,0.03085], [0.46975,-0.0348,0.09256]]
 };
 const MISSILE_PORTS = {
   bradley:[[-0.01184,0.01036,-0.1924]],

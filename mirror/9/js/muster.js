@@ -1,26 +1,33 @@
+import { infantry, roleOf, savedKey } from './infantry.js';
 // The army screen: units and strikes for points, veterans of earlier fights, the army the computer picks, and who places the units. The rules (prices, ranks) are in army.js.
-import { EQUIPMENT, NATIONS } from './arsenal.js';
-import { PERKS, TYPES } from './battle.js';
+import { EQUIPMENT, NATIONS, nationalGain } from './arsenal.js';
+import { MGS, PERKS, TYPES } from './battle.js';
 import { MAN } from './squads.js';
-import { BUDGETS, SHOP, KINDS, ALL, HERO, worth, many, units, fits, forces, autoTake, autoArmy, rank, homecoming, famed, sign, tally } from './army.js';
+import { BUDGETS, SHOP, KINDS, ALL, HERO, worth, many, units, fits, forces, autoTake, autoArmy, rank, homecoming, famed, sign, tally, branch, eligible, origin, rivals } from './army.js';
 
-const $ = s => document.querySelector(s), KEY = 'tw-army', any = () => Math.random(), el = (n, c, t) => { const e = document.createElement(n); if (c) e.className = c; if (t != null) e.textContent = t; return e; };
+const $ = s => document.querySelector(s), any = () => Math.random(), el = (n, c, t) => { const e = document.createElement(n); if (c) e.className = c; if (t != null) e.textContent = t; return e; };
 /** army: new units and strikes; vets: all veterans at home; along: the ids of those who come along; builds: armies with a streak or a name; sent: the army of the last fight */
 export const muster = {
-  enemy: { army:{}, budget:null }, editingEnemy:false,
+  domain:'land', nation:'', enemy: { army:{}, budget:null, nation:'' }, editingEnemy:false,
+  get faction() { return this.editingEnemy ? this.enemy.nation : this.nation; },
   opponent() {
-    const { army, budget } = this.enemy;
-    return forces(units(army) ? army : autoTake(any,budget ?? this.worth));
+    const { army, budget, nation } = this.enemy;
+    if (units(army)) return forces(army,[],nation);
+    const flag = nation || rivals(this.nation,any);
+    return forces(autoTake(any,budget ?? this.worth,{},true,this.domain,flag),[],flag);
   },
   get matched() { return !this.enemy.budget && !worth(this.enemy.army); },
   turn(enemy) {
     this.editingEnemy = enemy;
+    if (enemy && this.nation && !this.enemy.nation)
+      this.enemy = {nation:rivals(this.nation,any),budget:this.enemy.budget,army:{}};
+    told = '';
     $('#armyUi').dataset.side = enemy ? 'foe' : 'own';
     for (const b of $('#armySide').children) b.setAttribute('aria-pressed', +b.dataset.side === +enemy);
-    filterCards(''); paint();
+    $('#roleFilter').value = ''; filterCards(''); paint();
   },
   changed: null, budget: 50, army: {}, vets: [], along: [], builds: [], sent: null, hand: false,
-  get team() { return this.along.map(id => this.vets.find(v => v.id === id)).filter(Boolean); }, get worth() { return worth(this.army, this.team); }, get key() { const V = this.team; return KINDS.map(k => many(this.army, k, V)).join(); }, get build() { return { b: this.budget, a: { ...this.army }, v: this.team.map(v => [v.k, rank(v), v.id]) }; }, forces() { return forces(this.army, this.team); },
+  get team() { return this.along.map(id => this.vets.find(v => v.id === id)).filter(v => v && (v.nation || '') === this.nation && eligible(v.k,this.domain,this.nation)); }, get worth() { return worth(this.army, this.team); }, get key() { const V = this.team; return this.nation + '/' + KINDS.map(k => many(this.army, k, V)).join(); }, get build() { return { nation:this.nation, b: this.budget, a: { ...this.army }, v: this.team.map(v => [v.k, rank(v), v.id]) }; }, forces() { return forces(this.army, this.team, this.nation); },
   /** other points: an army that used all of them, or is now too dear, is picked anew */
   limit(b) {
     if (this.editingEnemy) {
@@ -34,14 +41,18 @@ export const muster = {
   tell(end) { const q = this.sent; if (!q?.fresh) return null; q.fresh = false; const [L, s] = tally(this.builds, q, end); this.builds = L; keep(); return s; },
   /** a saved army once more: its veterans who are still there, new units for all the others */
   load(q) {
-    this.budget = q.b; this.army = { ...q.a }; this.along = [];
-    for (const [k, , was] of q.v) if (this.vets.some(v => v.id === was && v.k === k) && !this.along.includes(was)) this.along.push(was); else this.army[k] = (this.army[k] || 0) + 1;
+    this.nation = validNation(q.nation);
+    if (this.nation && !this.enemy.nation) this.enemy = {nation:'',budget:null,army:{}};
+    this.budget = q.b; this.army = validBag(q.a,this.nation,q.b); this.along = [];
+    filterCards('');
+    for (const [k, , was] of q.v) if (!eligible(k,this.domain,this.nation)) continue; else if (this.vets.some(v => v.id === was && v.k === k && (v.nation || '') === this.nation) && !this.along.includes(was)) this.along.push(was); else this.army[k] = (this.army[k] || 0) + 1;
     // saved when something was cheaper: the smallest thing that brings it back into the points stays at home
     for (let over; (over = this.worth - q.b) > 0;) { const L = ALL.filter(k => this.army[k] > 0).sort((a, b) => SHOP[a].cost - SHOP[b].cost), k = L.find(k => SHOP[k].cost >= over) || L.at(-1); if (k) { if (!--this.army[k]) delete this.army[k]; } else if (this.along.length) this.along.pop(); else break; } paint();
   },
   /** the fight is over: ranks for the survivors, a new unit for each of the fallen, and the same army stands ready again. Returns what happened, for the result screen */
   home(report) {
-    const A = this.army, V = this.team, had = new Set(this.along); let id = this.vets.reduce((m, v) => Math.max(m, v.id), 0); const N = Object.fromEntries(KINDS.map(k => [k, many(A, k, V)])), [all, out] = homecoming(this.vets, report, () => ++id); this.vets = all; this.along = [];
+    const A = this.army, V = this.team, had = new Set(this.along); let id = this.vets.reduce((m, v) => Math.max(m, v.id), 0); const N = Object.fromEntries(KINDS.map(k => [k, many(A, k, V)])), [all, out] = homecoming(this.vets, report, () => ++id); for (const v of all) if (v.id && !this.vets.some(o => o.id === v.id)) v.nation = this.nation;
+    this.vets = all; this.along = [];
     for (const k of KINDS) if (N[k]) A[k] = N[k]; else delete A[k];
     for (const o of [...out].filter(o => !o.fell && all.some(v => v.id === o.id)).sort((a, b) => had.has(b.id) - had.has(a.id) || b.r - a.r)) { const v = all.find(v => v.id === o.id); if (A[v.k]) { if (!--A[v.k]) delete A[v.k]; this.along.push(v.id); } }
     paint(); return out;
@@ -49,23 +60,63 @@ export const muster = {
 };
 /** a name as it is kept: one line, no more than 18 signs */
 export const clean = s => [...String(s).replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, 18).join('').trim();
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ b: muster.budget, a: muster.army, h: muster.hand, v: muster.vets, w: muster.along, s: muster.builds })); } catch { } };
-try {
-  const q = JSON.parse(localStorage.getItem(KEY)); if (BUDGETS.includes(q?.b)) {
-    muster.budget = q.b; muster.hand = !!q.h; muster.vets = (q.v || []).filter(v => KINDS.includes(v?.k) && v.n >= 1 && v.id > 0).map(v => ({ id: v.id | 0, k: v.k, n: v.n | 0, f: v.f | 0, ...(v.name ? { name: clean(v.name) } : {}) }));
-    muster.builds = (q.s || []).filter(s => s?.key && s.a && Array.isArray(s.v) && BUDGETS.includes(s.b)).map(s => ({ key: String(s.key), b: s.b, a: Object.fromEntries(ALL.filter(k => s.a[k] > 0).map(k => [k, s.a[k] | 0])), v: s.v.filter(([k, r]) => KINDS.includes(k) && r > 0 && r <= HERO), now: s.now | 0, best: s.best | 0, won: s.won | 0, ...(s.name ? { name: clean(s.name) } : {}) })).map(s => ({ ...s, key: sign(s) })).filter((s, i, L) => L.findIndex(o => o.key === s.key) === i);
-    for (const id of q.w || []) { const v = muster.vets.find(v => v.id === id); if (v && !muster.along.includes(id) && fits(muster.army, v.k, q.b, muster.team)) muster.along.push(id); } for (const k of ALL) for (let n = q.a?.[k] | 0; n > 0 && fits(muster.army, k, q.b, muster.team); n--) muster.army[k] = (muster.army[k] || 0) + 1;
+const keyFor = () => 'tw-army' + (muster.domain === 'land' ? '' : '-' + muster.domain);
+const keep = () => { try { localStorage.setItem(keyFor(), JSON.stringify({ nation:muster.nation, b:muster.budget, a:muster.army, h:muster.hand, v:muster.vets, w:muster.along, s:muster.builds })); return true; } catch { return false; } };
+const take = () => {
+  const [A,V] = autoArmy(any,muster.budget,muster.vets,muster.domain,muster.nation);
+  muster.army = A; muster.along = V.map(v => v.id);
+};
+const validNation = n => Object.hasOwn(NATIONS,n) ? n : '';
+function validBag(a, nation, budget) {
+  const bag = {};
+  for (const k of ALL) if (eligible(k,muster.domain,nation)) {
+    const n = a?.[k] ?? (infantry[k] && nation ? a?.[roleOf(k)] : undefined);
+    if (Number.isInteger(n) && n > 0 && n * SHOP[k].cost + worth(bag) <= budget) bag[k] = n;
   }
-} catch { }
-const take = () => { const [A, V] = autoArmy(any, muster.budget, muster.vets); muster.army = A; muster.along = V.map(v => v.id); }; if (!units(muster.army, muster.team)) take();
+  return bag;
+}
+function restore(domain) {
+  muster.domain = domain;
+  try {
+    const q = JSON.parse(localStorage.getItem(keyFor()));
+    if (BUDGETS.includes(q?.b)) {
+      muster.nation = validNation(q.nation);
+      muster.budget = q.b; muster.hand = !!q.h;
+      muster.vets = (q.v || []).map(v=>v && ({...v,k:savedKey(v.k,validNation(v.nation))})).filter(v => v?.n >= 1 && v.id > 0 && KINDS.includes(v.k) &&
+        eligible(v.k,domain,validNation(v.nation))).map(v => ({ id:v.id|0, k:v.k, n:v.n|0, f:v.f|0,
+        nation:validNation(v.nation), ...(v.name ? {name:clean(v.name)} : {}) }));
+      for (const s of q.s || []) {
+        if (!s?.key || !s.a || !Array.isArray(s.v) || !BUDGETS.includes(s.b)) continue;
+        const nation = validNation(s.nation), a = validBag(s.a,nation,s.b);
+        const v = s.v.map(e=>Array.isArray(e)?[savedKey(e[0],nation),...e.slice(1)]:e).filter(e => Array.isArray(e) && KINDS.includes(e[0]) &&
+          eligible(e[0],domain,nation) && e[1] > 0 && e[1] <= HERO).slice(0,75);
+        if (!v.length && !units(a)) continue;
+        const key = sign({nation,a,v});
+        if (!muster.builds.some(o => o.key === key)) muster.builds.push({key,nation,b:s.b,a,v,
+          now:s.now|0,best:s.best|0,won:s.won|0,...(s.name ? {name:clean(s.name)} : {})});
+      }
+      muster.army = validBag(q.a,muster.nation,q.b);
+      for (const id of q.w || []) {
+        const v = muster.vets.find(v => v.id === id && v.nation === muster.nation);
+        if (v && !muster.along.includes(id) && fits(muster.army,v.k,q.b,muster.team)) muster.along.push(id);
+      }
+    }
+  } catch { /* browser storage unavailable */ }
+  if (!units(muster.army,muster.team)) take();
+}
 
 const cards = {}; let T = {}, BASE = './';
 /** where a unit's picture is in the sheet (4 across, 6 down, in the order of the shop) */
 export const place = (k, base) => {
+  if (infantry[k]) {
+    const {country,role}=infantry[k];
+    return 'background:url('+base+'ui/armory/infantry-'+country+(role==='squad'?'':'-'+role)+'.webp) center/contain no-repeat';
+  }
   if (EQUIPMENT[k]) return `background:url("${base}ui/armory/${k}.webp") center/contain no-repeat`;
   const i = KINDS.indexOf(k); return `background-image:url(${base}ui/units.webp);background-position:${(i % 4) / 3 * 100}% ${(i / 4 | 0) / 5 * 100}%`; };
 const face = k => { const e = el('i'); e.style.cssText = place(k, BASE); return e; };
-export const called = k => EQUIPMENT[k]?.label || T.units[KINDS.indexOf(k)] || T[k];
+const legacyNames = {heli:'AH-64E 阿帕奇',warthog:'A-10 雷电Ⅱ',tos:'TOS-1A',heavy:'玄武 · 重型坦克',rail:'惊雷 · 电磁轨道炮',manta:'飞廉 · 导弹无人机',mech:'泰坦 · 步行机甲'};
+export const called = k => infantry[k] ? infantry[k].label + T.units[KINDS.indexOf(roleOf(k))] : k==='mech' && muster.faction==='cn' ? '刑天 · 步行机甲' : legacyNames[k] || EQUIPMENT[k]?.label || T.units[KINDS.indexOf(k)] || T[k];
 /** the sign of a rank: one to five gold angles, a star for the hero */
 const STAR = 'M8 .9l2.1 4.6 5 .6-3.7 3.4 1 5L8 12l-4.4 2.5 1-5L.9 6.1l5-.6z';
 function stripes(r, up = 0) { const e = el('u', up ? 'up' : ''), d = r > 3 ? 3.9 : 5, h = r >= HERO ? 16 : 4 + (r - 1) * d + 5; e.innerHTML = `<svg viewBox="0 0 16 ${h}" width="${r >= HERO ? 20 : 16}" height="${r >= HERO ? 20 : h}">${r >= HERO ? `<path class="star${up ? ' new' : ''}" d="${STAR}"/>` : Array.from({ length: r }, (_, i) => `<path class="${i < up ? 'new' : ''}" d="M1.5 ${i * d + 6.6} 8 ${i * d + 1.6}l6.5 5"/>`).join('')}</svg>`; return e; }
@@ -105,14 +156,97 @@ const descriptions = {
   warthog: '反复飞越战场，用机炮扫射并发射导弹。机炮只能向前射击，需要转弯再进攻。',
 };
 
+const roleNotes=Object.fromEntries(['squad','operator','sam','mortar','sniper'].map(role=>[role,descriptions[role]]));
+for(const [k,kit] of Object.entries(infantry)){
+  const intro=kit.pattern+(kit.role==='squad'?' · '+kit.rifle:'');
+  descriptions[k]=intro+'。'+roleNotes[kit.role];
+}
+
+// One full burst against an unarmoured target. Secondary guns count only
+// when the main weapon cannot engage that class of target.
+const rifle = MAN.burst.dmg * MAN.burst.n;
+function capability(k) {
+  k=roleOf(k);
+  const t = TYPES[k], g = t?.gun;
+  if (t?.awacs) return {ground:0,air:0,radar:t.radar};
+  if (t?.jam) return {ground:0, air:0, jam:true};
+  if (!t) {
+    const ground = {squad:rifle * MAN.squad, operator:TYPES.fpv.gun.dmg,
+      mortar:MAN.mortar.dmg, sniper:MAN.snipe.dmg, sam:rifle}[k];
+    return {ground, air:k === 'sam' ? MAN.sam.dmg * MAN.sam.air : rifle * .3 * (k === 'squad' ? MAN.squad : 1),
+      aa:k === 'sam', guns:k === 'mortar'};
+  }
+  const ground = g.dps ? g.dps * g.time : g.dmg * (g.n || 1);
+  if (t.fighter) return {ground:0, air:ground*g.air, missile:t.alt.dmg*t.alt.n};
+  if (t.ship) return {ground, air:MGS[t.roof].jetDmg*MGS[t.roof].n};
+  const mainAA = ['round','beam','missile'].includes(g.kind);
+  const mg = !t.noAA && (!t.air || t.copter) && MGS[t.roof || 'light'];
+  const air = mainAA ? ground * (g.air || 1) : !mg ? 0 : mg.sky
+    ? mg.sky.n * mg.sky.dmg * mg.sky.air : mg.n * mg.dmg * (t.guns ? 1.4 : 1);
+  return {ground, air, aa:!!(mainAA && t.up), mainAA, flight:!!t.air,
+    guns:['lob','salvo','rocket'].includes(g.kind)};
+}
+const profiles = Object.fromEntries(KINDS.map(k => [k, capability(k)]));
+const rating = v => v ? String(Math.round(v + 1e-9)) : '—';
+function ratings(k,gain=1) {
+  const p = profiles[k], row = el('div','ratings');
+  row.dataset.gain = gain;
+  if (p.radar) {
+    row.append(el('div','interference','预警范围'),el('strong','',p.radar));
+    return row;
+  }
+  if (p.jam) {
+    row.append(el('div','interference','电子干扰'), el('strong','',TYPES[k].jam));
+    return row;
+  }
+  const values = TYPES[k]?.fighter ? [['机炮',p.air],['空导',p.missile]] :
+    [[TYPES[k]?.ship ? '对舰' : '对地',p.ground],['对空',p.air]];
+  for (const [label,v] of values) {
+    const item = el('div','',label+' ');
+    item.append(el('strong','',rating(v*gain)));
+    row.append(item);
+  }
+  return row;
+}
+const duties = {line:'主力舰',screen:'护航舰',carrier:'航母',intercept:'截击机',escort:'护航机',awacs:'预警机'};
+function roleName(k) {
+  if (EQUIPMENT[k]?.role) return duties[EQUIPMENT[k].role];
+  const p = profiles[k];
+  return p.jam ? '电子干扰' : p.aa ? '主力防空' : p.air ? (p.mainAA ? '对地对空' : '辅助防空') : '仅对地';
+}
+function matches(k, role) {
+  const p = profiles[k];
+  if (!role) return true;
+  if (!p) return false;
+  if (Object.hasOwn(duties,role)) return EQUIPMENT[k]?.role === role;
+  if (role === 'ground') return p.ground > 0 && roleOf(k) !== 'sam';
+  if (role === 'cover') return p.air > 0 && !p.aa;
+  return !!p[role];
+}
+const ratingHelp = '战力按一轮主武器全命中的基础伤害估算，未计装甲、散布、溅射和装填。主武器不能对空时计入机枪或步枪自卫火力。防空兵对地使用步枪，干扰车显示干扰半径，不直接造成伤害。';
+
 function buildGuide() {
   const dialog = $('#guide'), list = $('#guideList');
-  for (const [title, keys] of [['战场技能', PERKS], ['各国专属装备', Object.keys(EQUIPMENT)], ['地面与空中单位', KINDS.filter(k=>!EQUIPMENT[k])]]) {
+  const note = muster.domain === 'air' ? '空导和机炮为一轮基础伤害。战机远射后脱离，导弹耗尽后整备 19 秒。预警机共享航迹，锁定距离增加 20%。'
+    : muster.domain === 'sea' ? '对舰为一轮舰炮或舰载机攻击的基础伤害，对空为近防炮一轮全命中舰载机的伤害。护航舰可拦截导弹，鱼雷可转向躲避。'
+    : ratingHelp;
+  const bonus = Math.round((nationalGain('cn',muster.domain)-1)*100);
+  list.append(el('p','ratingHelp',note+' 国战中，中国、美国为一档，耐久和武器伤害提高 '+bonus+'%。其他五国为二档，自由混编使用基础数值。'));
+  for (const [title, keys] of [['战场技能', PERKS], ...Object.entries(NATIONS).map(([id,name])=>[name,KINDS.filter(k=>origin(k)===id)])]) {
+    const members = keys.filter(k => eligible(k,muster.domain));
+    if (!members.length) continue;
     list.append(el('h3', '', title));
-    for (const k of keys) {
+    for (const k of members) {
       const row = el('article'), body = el('div'), name = el('strong', '', called(k));
       name.append(el('small', '', SHOP[k].cost + ' 点'));
-      body.append(name, el('p', '', descriptions[k]));
+      body.append(name);
+      if (profiles[k]) body.append(el('div','roleName',roleName(k)), ratings(k));
+      body.append(el('p', '', descriptions[k]));
+      for (const type of TYPES[k]?.wingOptions || (TYPES[k]?.carrier?[TYPES[k].carrier]:[])) {
+        const wing = el('img'); wing.loading='lazy'; wing.src = BASE+'ui/armory/'+type+'.webp';
+        wing.alt = type==='j15t'?'歼-15T':TYPES[k].aircraft; wing.width = 110; wing.height = 73;
+        body.append(wing);
+      }
       row.append(PERKS.includes(k) ? $(`#perks [data-p=${k}] svg`).cloneNode(true) : face(k), body);
       list.append(row);
     }
@@ -128,27 +262,62 @@ function current() {
   return {army:muster.enemy.army, budget:muster.enemy.budget ?? muster.budget, vets:[]};
 }
 // The shop is one long shelf in sections; a tab shows one of them.
-const groupOf = k => EQUIPMENT[k]?.country || 'common';
+const groupOf = k=>cards[k]?.e.dataset.country || origin(k);
 let tab = '';
 function filterCards(to = tab) {
-  tab = to;
+  const lock = muster.faction;
+  $('#national').value = lock;
+  const lockedEnemy = muster.editingEnemy && muster.nation;
+  $('#national').options[0].text = lockedEnemy ? '随机国家' : '自由混编';
+  const gain = nationalGain(lock,muster.domain);
+  for (const [k,card] of Object.entries(cards)) {
+    const node = card.add.querySelector('.ratings');
+    if (node && node.dataset.gain !== String(gain)) node.replaceWith(ratings(k,gain));
+  }
+  tab = lock ? '' : to;
+  $('#country').hidden = !!lock;
+  if(cards.mech) cards.mech.add.querySelector('span').textContent = cards.mech.name = (lock || tab)==='cn'?'刑天 · 步行机甲':called('mech');
+  for (const k of ['mech','heli','f35']) {
+    const card=cards[k];
+    if(!card) continue;
+    const selected=lock || tab;
+    const country=selected && eligible(k,muster.domain,selected) ? selected : origin(k);
+    const row=document.querySelector('#shop [data-group="'+country+'"] .cards');
+    if(row && card.e.parentNode!==row) row.append(card.e);
+    card.e.dataset.country=country;
+    card.add.setAttribute('aria-label',NATIONS[country]+' · '+called(k)+' '+SHOP[k].cost+' 点');
+  }
   for (const b of $('#country').children) b.setAttribute('aria-pressed', b.dataset.c === tab);
-  for (const s of document.querySelectorAll('#shop > section')) s.hidden = !!tab && s.dataset.group !== tab;
-  $('#extra').hidden = !!tab;
+  const select = $('#roleFilter');
+  if (tab === 'perks') select.value = '';
+  const role = select.value;
+  let first;
+  for (const section of document.querySelectorAll('#shop > section')) {
+    const active = !tab || section.dataset.group === tab;
+    let visible = false;
+    for (const card of section.querySelectorAll('[data-k]')) {
+      const k = card.dataset.k;
+      card.hidden = !active || !eligible(k,muster.domain,lock) || !matches(k, role);
+      if (!card.hidden) { visible = true; first ??= k; }
+    }
+    section.hidden = !visible;
+  }
+  $('#noMatches').hidden = !!first;
+  $('#extra').hidden = !!tab || !!role;
+  $('#intel').hidden = !first;
+  if (first && (role || tab || !told || cards[told]?.e.hidden)) intel(first);
   $('#shop').scrollTop = 0;
 }
 
 // The sheet beside the shelf: a large picture and how the unit compares with the best of all.
-const footman = { squad:[MAN.hp * MAN.squad, MAN.range, MAN.speed, 16], operator:[MAN.hp, 13, MAN.speed, 40], mortar:[MAN.hp, MAN.mortar.max, MAN.speed, MAN.mortar.dmg], sam:[MAN.hp, MAN.sam.max, MAN.speed, 34], sniper:[MAN.hp, MAN.snipe.max, MAN.speed, MAN.snipe.dmg] };
+const footman = { squad:[MAN.hp * MAN.squad, MAN.range, MAN.speed], operator:[MAN.hp, 13, MAN.speed], mortar:[MAN.hp, MAN.mortar.max, MAN.speed], sam:[MAN.hp, MAN.sam.max, MAN.speed], sniper:[MAN.hp, MAN.snipe.max, MAN.speed] };
 function force(k) {
   const t = TYPES[k];
-  if (!t) return footman[k];
-  const g = t.gun, a = t.alt;
-  const main = g.dps ? g.dps * g.time * (g.air || 1) : (g.dmg || 0) * (g.n || 1);
-  const volley = a?.shared ? Math.max(main, a.dmg) : main + (a ? a.dmg * a.n * .4 : 0);
-  return [t.hp, Math.min(20, t.jam || t.up || t.range[1]), t.speed, volley];
+  if (!t) return [...footman[roleOf(k)], Math.max(profiles[k].ground, profiles[k].air)];
+  const volley = Math.max(profiles[k].ground, profiles[k].air,profiles[k].missile || 0);
+  return [t.hp, t.jam || t.lock || t.up || t.range[1], t.speed, volley];
 }
-const flies = k => k === 'sam' || TYPES[k]?.up || TYPES[k]?.aa, BEST = [262, 20, 2.9, 170];
+const BEST = {land:[295,22,4,170],sea:[440,35,1.2,120],air:[150,46,3,80]};
 let told = '';
 export function intel(k) {
   const box = $('#intel');
@@ -158,33 +327,58 @@ export function intel(k) {
   pic.append(strike ? $(`#perks [data-p=${k}] svg`).cloneNode(true) : face(k));
   const head = el('header'), cost = el('b', '', SHOP[k].cost);
   cost.append(el('small', '', '点'));
-  head.append(el('small', '', unit ? NATIONS[unit.country] : strike ? '战场技能' : '通用兵种'), el('h3', '', called(k)), cost);
+  head.append(el('small', '', origin(k) ? NATIONS[cards[k]?.e.dataset.country || origin(k)] : strike ? '战场技能' : NATIONS[muster.faction] || ''), el('h3', '', cards[k]?.name || called(k)), cost);
   const facts = el('dl');
   const jammer = TYPES[k]?.jam, stats = !strike && force(k);
-  if (stats) ['耐久', jammer ? '干扰范围' : '射程', '机动', '火力'].forEach((name, i) => {
-    const dd = el('dd'), v = Math.min(1, Math.sqrt(stats[i] / BEST[i]));
+  if (stats) ['耐久', jammer ? '干扰范围' : TYPES[k]?.awacs ? '预警范围' : TYPES[k]?.lock ? '锁定距离' : '射程', '机动', '火力'].forEach((name, i) => {
+    const dd = el('dd'), v = Math.min(1, Math.sqrt(stats[i] / BEST[muster.domain][i]));
     dd.style.setProperty('--v', v.toFixed(2));
     facts.append(el('dt', '', name), dd);
   });
-  box.replaceChildren(pic, head, facts, el('p', '', descriptions[k].replace(/^.{2,3} · /, '')));
-  if (!strike) box.append(el('span', 'tag', jammer ? '电子干扰' : flies(k) ? '可对空' : TYPES[k]?.air ? '空中单位' : '对地'));
+  box.replaceChildren(pic, head, facts, el('p', '', unit ? unit.help : descriptions[k]));
+  if (!strike) {
+    const badge = el('span','tag',roleName(k));
+    box.insertBefore(ratings(k,nationalGain(muster.faction,muster.domain)),facts); box.append(badge);
+  }
 }
 
-export function buildMuster(texts, base) {
+export function buildMuster(texts, base, domain = 'land') {
+  restore(domain);
+  if (domain !== 'land') {
+    const roles = domain === 'sea' ? ['line','screen','carrier'] : ['intercept','escort','awacs'];
+    $('#roleFilter').replaceChildren(new Option('全部用途',''),...roles.map(r => new Option(duties[r],r)));
+  }
+  const selector = $('#national');
+  selector.replaceChildren(new Option('自由混编',''),...Object.entries(NATIONS).map(([id,n]) => new Option(n+(nationalGain(id)>1?' · 一档':' · 二档'),id)));
+  selector.onchange = () => {
+    const flag = selector.value;
+    if (muster.editingEnemy) {
+      muster.enemy = {nation:flag || rivals(muster.nation,any),budget:null,army:{}};
+    } else {
+      muster.nation = flag;
+      if (flag && !muster.enemy.nation) muster.enemy = {nation:'',budget:null,army:{}};
+      if (flag || !muster.worth) take();
+    }
+    told = ''; $('#roleFilter').value = ''; filterCards(''); paint();
+  };
   T = texts; BASE = base; buildGuide(); const make = (k, strike) => {
     const e = el('div', 'unit' + (strike ? ' perk' : '')), add = el('button', 'add'), less = el('button', 'less', '−'), n = el('b'), name = called(k); e.dataset.k = k; less.setAttribute('aria-label', `${T.less}: ${name}`);
-    add.append(strike ? $(`#perks [data-p=${k}] svg`).cloneNode(true) : face(k), el('span', '', EQUIPMENT[k]?.short || name), el('em', '', SHOP[k].cost)); add.onclick = () => {
+    add.append(strike ? $(`#perks [data-p=${k}] svg`).cloneNode(true) : face(k), el('span', '', infantry[k] ? T.units[KINDS.indexOf(roleOf(k))] : EQUIPMENT[k]?.short || name), el('em', '', SHOP[k].cost)); add.onclick = () => {
       intel(k);
       const {army,budget,vets} = current();
-      if (!fits(army,k,budget,vets)) { nudge(e); return; }
+      if (!eligible(k,domain,muster.faction) || !fits(army,k,budget,vets)) { nudge(e); return; }
       if (muster.editingEnemy) muster.enemy.budget = budget;
       army[k] = (army[k] || 0) + 1; paint();
     };
+    if (!strike) {
+      add.append(ratings(k,nationalGain(muster.faction,muster.domain)));
+      add.title = roleName(k) + ' · 一轮理论战力，详见图鉴';
+    }
     add.onpointerenter = add.onfocus = () => intel(k);
     less.onclick = () => { const {army} = current(); if (--army[k] <= 0) delete army[k]; paint(); };
-    if (EQUIPMENT[k]) {
-      e.dataset.country = EQUIPMENT[k].country;
-      add.setAttribute('aria-label',NATIONS[EQUIPMENT[k].country]+' · '+name+' '+SHOP[k].cost+' 点');
+    if (origin(k)) {
+      e.dataset.country = origin(k);
+      add.setAttribute('aria-label',NATIONS[origin(k)]+' · '+name+' '+SHOP[k].cost+' 点');
     }
     e.append(add, n, less); cards[k] = { e, add, less, n, name }; return e;
   };
@@ -194,33 +388,58 @@ export function buildMuster(texts, base) {
     const s = el('section'), row = el('div', 'cards'); s.dataset.group = group;
     row.append(...keys.map(k => make(k, strike))); s.append(el('h3', '', title), row); return s;
   };
-  const nations = Object.entries(NATIONS).map(([id, name]) => [id, name, Object.keys(EQUIPMENT).filter(k => groupOf(k) === id)]).filter(q => q[2].length);
-  $('#shop').replaceChildren(top, shelf('perks', '战场技能', PERKS, true), shelf('common', '通用兵种', KINDS.filter(k => !EQUIPMENT[k])), ...nations.map(q => shelf(...q)));
-  $('#country').replaceChildren(...[['', '全部'], ['common', '通用'], ...nations, ['perks', '技能']].map(([id, name]) => {
+  const nations = Object.entries(NATIONS).map(([id, name]) => [id, name, KINDS.filter(k => eligible(k,domain) && origin(k) === id)]).filter(q => q[2].length);
+  const land = domain === 'land' ? [shelf('perks', '战场技能', PERKS, true)] : [];
+  $('#shop').replaceChildren(top, ...land, ...nations.map(q => shelf(...q)));
+  const empty = el('p','','该分类没有匹配的装备');
+  empty.id = 'noMatches';
+  const reset = el('button','pill','清除筛选');
+  reset.onclick = () => { $('#roleFilter').value = ''; filterCards(''); };
+  empty.append(reset); $('#shop').append(empty);
+  $('#roleFilter').onchange = () => filterCards(tab === 'perks' ? '' : tab);
+  $('#country').replaceChildren(...[['', '全部'], ...nations, ...(land.length ? [['perks','技能']] : [])].map(([id, name]) => {
     const b = el('button', '', name); b.dataset.c = id; b.onclick = () => filterCards(id); return b;
   }));
   filterCards('');
   for (const b of $('#armySide').children) b.onclick = () => muster.turn(b.dataset.side === '1');
   $('#budgets').replaceChildren(...BUDGETS.map(b => { const e = el('button', '', b); e.dataset.b = b; e.onclick = () => muster.limit(b); return e; }));
   $('#take').onclick = () => {
-    if (muster.editingEnemy) { muster.enemy = { army:{}, budget:null }; }
+    if (muster.editingEnemy) { muster.enemy = { army:{}, budget:null, nation:muster.enemy.nation }; }
     else take();
     filterCards(''); paint();
   };
+  $('#saveBuild').onclick = saveBuild;
   $('#wipe').onclick = () => {
     if (muster.editingEnemy) muster.enemy.army = {};
     else { muster.army = {}; muster.along = []; }
     paint();
   };
   for (const b of document.querySelectorAll('#hands button')) b.onclick = () => { muster.hand = b.dataset.h === '1'; paint(); }; paint();
-  intel(ALL.find(k => EQUIPMENT[k]) || 'segol');
+  intel(ALL.find(k => EQUIPMENT[k] && eligible(k,domain,muster.nation)) || 'squad');
 }
 function nudge(e) { const w = $('#purse'); for (const q of [w, e]) { q.classList.remove('no'); void q.offsetWidth; q.classList.add('no'); } }
 const PEN = '<svg viewBox="0 0 16 16" width="15" height="15"><path d="M10.6 2.9l2.5 2.5M2.6 13.4l.7-3.2 8-8 2.5 2.5-8 8z"/></svg>', pen = (label, act) => { const e = el('button', 'pen'); e.innerHTML = PEN; e.setAttribute('aria-label', label); e.onclick = act; return e; };
+function saveBuild() {
+  const q = muster.build, key = sign(q);
+  const old = muster.builds.find(s => s.key === key);
+  ask('保存常用搭配', [el('p','',muster.worth+' / '+q.b+' 点 · 仅保存在当前浏览器')], old?.name || '', name => {
+    if (!name) return;
+    const previous = muster.builds;
+    const saved = {now:0, best:0, won:0, ...old, ...q, key, name};
+    muster.builds = [saved, ...previous.filter(s => s !== old)];
+    if (!keep()) {
+      muster.builds = previous;
+      alert('保存失败，请检查浏览器存储权限和剩余空间。');
+      return;
+    }
+    $('#roleFilter').value = '';
+    filterCards(''); paint();
+  });
+}
 /** the armies with a name: one tap and it stands ready; the one that stands can be renamed, an empty name lets it go */
 let shown = ''; function named() {
   const box = $('#builds'), L = muster.builds.filter(s => s.name), now = sign(muster.build), key = JSON.stringify([L, now]); box.hidden = !L.length; if (key === shown) return; shown = key;
-  box.replaceChildren(...L.map(s => { const on = s.key === now, e = el('div', 'build' + (on ? ' has' : '')), b = el('button', 'pick'); b.append(el('span', '', s.name)); if (s.now) b.append(el('em', '', s.now)); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', s.name + (s.now ? `, ${T.row}: ${s.now}` : '')); b.onclick = () => muster.load(s); e.append(b); if (on) e.append(pen(`${T.rename}: ${s.name}`, () => nameBuild(s))); return e; }));
+  box.replaceChildren(...L.map(s => { const on = s.key === now, e = el('div', 'build' + (on ? ' has' : '')), b = el('button', 'pick'); b.append(el('span', '', s.name)); if (s.now) b.append(el('em', '', s.now)); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', s.name + (s.now ? `, ${T.row}: ${s.now}` : '')); b.dataset.b = s.b; b.title = s.b+' 点 · '+ALL.filter(k => s.a[k] || s.v.some(v => v[0] === k)).map(called).join('、'); b.onclick = () => { if (!document.body.hasAttribute('data-duo') || s.b === muster.budget) muster.load(s); }; e.append(b); if (on) e.append(pen(`${T.rename}: ${s.name}`, () => nameBuild(s))); return e; }));
 }
 /** the little sheet that asks for a name */
 function ask(title, face, value, done) {
@@ -228,29 +447,37 @@ function ask(title, face, value, done) {
   m.querySelector('.shade').onclick = shut; m.onkeydown = e => { if (e.key === 'Escape') shut(); }; m.querySelector('form').onsubmit = e => { e.preventDefault(); shut(); done(clean(i.value)); };
 }
 const put = (o, name) => { if (name) o.name = name; else delete o.name; };
-export function nameBuild(s, then) { ask(T.what, [], s.name, name => { const o = muster.builds.find(o => o.key === s.key); if (o) put(o, name); put(s, name); paint(); then?.(); }); }
+export function nameBuild(s, then) { ask(T.what, s.name ? [el('p','','清空名称并保存可移除常用搭配')] : [], s.name, name => { const o = muster.builds.find(o => o.key === s.key); if (o) put(o, name); put(s, name); paint(); then?.(); }); }
 function nameUnit(v, then) { const f = el('div', 'unit vet'); f.append(face(v.k), stripes(rank(v)), score(v.n)); ask(T.whose, [f], v.name, name => { put(v, name); paint(); then?.(); }); }
 let listed = ''; function veterans() {
-  const box = $('#vets'), key = JSON.stringify(muster.vets); if (key !== listed) {
-    listed = key; box.replaceChildren(...muster.vets.map(v => { const e = el('div', 'unit vet'), add = el('button', 'add'); e.dataset.id = v.id; add.title = descriptions[v.k]; add.append(face(v.k), stripes(rank(v)), score(v.n), el('span', '', v.name || called(v.k)), el('em', '', SHOP[v.k].cost)); add.setAttribute('aria-label', `${titled(rank(v))}, ${v.name ? v.name + ', ' : ''}${called(v.k)}, ${SHOP[v.k].cost}`);
+  const available = muster.vets.filter(v => (v.nation || '') === muster.nation && eligible(v.k,muster.domain,muster.nation));
+  const box = $('#vets'), key = JSON.stringify(available); if (key !== listed) {
+    listed = key; box.replaceChildren(...available.map(v => { const e = el('div', 'unit vet'), add = el('button', 'add'); e.dataset.id = v.id; add.title = descriptions[v.k]; add.append(face(v.k), stripes(rank(v)), score(v.n), el('span', '', v.name || called(v.k)), el('em', '', SHOP[v.k].cost)); add.setAttribute('aria-label', `${titled(rank(v))}, ${v.name ? v.name + ', ' : ''}${called(v.k)}, ${SHOP[v.k].cost}`);
       add.onclick = () => { const i = muster.along.indexOf(v.id); if (i >= 0) muster.along.splice(i, 1); else if (fits(muster.army, v.k, muster.budget, muster.team)) muster.along.push(v.id); else { nudge(e); return; } paint(); }; e.append(add); if (famed(v) || v.name) e.append(pen(`${v.name ? T.rename : T.give}: ${v.name || called(v.k)}`, () => nameUnit(v))); return e; }));
   }
-  box.hidden = !muster.vets.length; for (const e of box.children) { const v = muster.vets.find(v => v.id === +e.dataset.id), on = muster.along.includes(v.id); e.classList.toggle('has', on); e.classList.toggle('full', !on && !fits(muster.army, v.k, muster.budget, muster.team)); e.firstChild.setAttribute('aria-pressed', on); }
+  box.hidden = !available.length; for (const e of box.children) { const v = muster.vets.find(v => v.id === +e.dataset.id), on = muster.along.includes(v.id); e.classList.toggle('has', on); e.classList.toggle('full', !on && !fits(muster.army, v.k, muster.budget, muster.team)); e.firstChild.setAttribute('aria-pressed', on); }
 }
 function paint() {
   const {army:A, vets:V, budget} = current(), w = worth(A,V), enemy = muster.editingEnemy;
-  if (!cards.squad) return;
+  if (!Object.keys(cards).length) return;
   $('#purse b').textContent = w; $('#purse span').textContent = '/ ' + budget; $('#purse').style.setProperty('--spent', Math.min(1, w / budget).toFixed(3));
   const other = muster.enemy.army;
-  const ok = units(muster.army,muster.team) && (!worth(other) || units(other));
+  const armed=(a,v=[])=>KINDS.some(k=>!TYPES[k]?.awacs && many(a,k,v));
+  const own=armed(muster.army,muster.team), foe=!worth(other) || armed(other);
+  const ok = own && foe;
   $('#go').disabled = !ok; $('#wipe').disabled = !w;
+  $('#saveBuild').hidden = enemy;
+  $('#saveBuild').disabled = !units(muster.army,muster.team);
   $('#take').textContent = enemy ? '恢复匹配' : T.take;
   $('#foeStatus').textContent = !units(muster.army,muster.team) ? '请先配置我方部队' :
-    worth(other) && !units(other) ? '敌方缺少作战单位' : '敌方 · ' + (muster.matched ? '同点匹配' : worth(other) ? worth(other)+' 点' : muster.enemy.budget+' 点随机');
+    !own ? '请至少搭配一架战斗机' : !foe ? '敌方缺少作战单位' : '敌方' + (muster.enemy.nation ? ' · '+NATIONS[muster.enemy.nation] : muster.nation ? ' · 随机国家' : '') + ' · ' + (muster.matched ? '同点匹配' : worth(other) ? worth(other)+' 点' : muster.enemy.budget+' 点随机');
   veterans(); named();
+  for (const b of document.querySelectorAll('#builds .pick')) {
+    b.disabled = document.body.hasAttribute('data-duo') && +b.dataset.b !== muster.budget;
+  }
   $('#vets').hidden ||= enemy; $('#builds').hidden ||= enemy;
   for (const b of $('#country').children) { const id = b.dataset.c, n = !id ? 0 : id === 'perks' ? PERKS.reduce((s, k) => s + (A[k] || 0), 0) : KINDS.reduce((s, k) => s + (groupOf(k) === id ? A[k] || 0 : 0), 0); b.dataset.n = n || ''; }
-  for (const k of ALL) { const c = cards[k], n = A[k] || 0; c.e.classList.toggle('has', n > 0); c.e.classList.toggle('full', !fits(A, k, budget, V)); c.n.textContent = n || ''; c.less.hidden = !n; c.add.setAttribute('aria-label', `${c.name}, ${SHOP[k].cost}, ${n}`); }
+  for (const k of ALL) { const c = cards[k], n = A[k] || 0; if (!c) continue; c.e.classList.toggle('has', n > 0); c.e.classList.toggle('full', !fits(A, k, budget, V)); c.n.textContent = n || ''; c.less.hidden = !n; c.add.setAttribute('aria-label', [c.name, SHOP[k].cost+' 点', '已选 '+n, profiles[k] && roleName(k), c.add.querySelector('.ratings')?.textContent].filter(Boolean).join('，')); }
   for (const b of document.querySelectorAll('#budgets button')) b.setAttribute('aria-pressed', +b.dataset.b === budget); for (const b of document.querySelectorAll('#hands button')) b.setAttribute('aria-pressed', (b.dataset.h === '1') === muster.hand); keep(); muster.changed?.();
 }
 /** the result screen: who has a new rank, who came home, which veterans fell */

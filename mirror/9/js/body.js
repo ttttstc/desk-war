@@ -58,6 +58,38 @@ export function buildBody(fine = 1) {
   }
   // rifle: held at the grip, the stock goes to the shoulder
   const w1 = [B.gun, B.gun, 0, 1], w2 = [B.gun, B.gun, 0, 2]; g.box(-.115, .018, 0, .075, .050, .018, C.steel, w1); g.box(-.065, .030, 0, .05, .018, .015, C.steel, w1); g.box(.015, .030, 0, .125, .044, .022, C.steel, w1); g.box(.128, .032, 0, .115, .034, .026, C.grip, w1); g.box(.245, .034, 0, .14, .011, .011, C.steel, w1); g.box(-.012, -.010, 0, .022, .050, .016, C.grip, w1, 1, -.25); g.box(.052, -.022, 0, .030, .078, .015, C.mag, w1, 1, .22); g.box(.02, .066, 0, .060, .024, .018, C.steel, w1);
+  // Near LOD additions. Crowd selects kit parts after skinning, in both passes.
+  if(fine) {
+    const kit=(bone,part)=>[bone,bone,0,part];
+    for(const side of [-1,1]){
+      g.box(.003,.919,side*.064,.052,.043,.017,C.strap,kit(B.head,5));
+      g.box(.004,.943,side*.065,.076,.009,.009,C.steel,kit(B.head,5));
+      g.box(.081,.657,side*.05,.037,.073,.043,C.vest,kit(B.chest,6));
+      g.box(.103,.675,side*.05,.009,.022,.044,C.strap,kit(B.chest,6));
+      g.box(-.134,.697,side*.079,.048,.085,.025,C.pack,kit(B.chest,7));
+    }
+    g.box(.071,.949,0,.014,.03,.035,C.grip,kit(B.head,8));
+    g.box(-.092,.765,.084,.033,.086,.033,C.grip,kit(B.chest,9));
+    g.box(-.092,.843,.084,.004,.096,.004,C.steel,kit(B.chest,9));
+    // Raised collars, load belts, shoulder webbing and helmet covers.
+    for(const side of [-1,1]){
+      g.box(-.014,.808,.062*side,.093,.045,.019,C.vest,kit(B.chest,15),.9,-.08);
+      g.box(.001,.574,.101*side,.083,.062,.037,C.pack,kit(B.pel,16));
+      g.box(.021,.759,.071*side,.126,.021,.029,C.strap,kit(B.chest,17),1,-.54);
+      g.box(.016,.914,.065*side,.083,.027,.013,C.helmet,kit(B.head,18));
+    }
+    g.box(-.043,.811,0,.028,.067,.146,C.strap,kit(B.chest,15));
+    g.box(-.139,.792,0,.077,.049,.175,C.pack,kit(B.chest,19));
+    g.box(.096,.729,0,.035,.045,.084,C.strap,kit(B.chest,20));
+    for(const side of [-1,1])g.box(.116,.729,.025*side,.007,.046,.011,C.pack,kit(B.chest,20));
+    // Carry handle and supports over the receiver.
+    g.box(.052,.091,0,.166,.017,.016,C.grip,kit(B.gun,10));
+    for(const x of [-.018,.122])g.box(x,.069,0,.017,.046,.015,C.grip,kit(B.gun,10));
+    g.box(.148,.002,0,.019,.058,.016,C.grip,kit(B.gun,11));
+    g.box(.142,.055,0,.068,.02,.031,C.steel,kit(B.gun,12));
+    g.box(.205,.045,0,.012,.048,.013,C.steel,kit(B.gun,13));
+    g.box(-.092,.004,0,.118,.051,.028,C.vest,kit(B.gun,14));
+  }
   // rocket tube on the shoulder
   g.loft([[[-.26, .045, 0], .040, .040, C.steel, w2, .6], [[-.22, .045, 0], .030, .030, C.tube, w2], [[.18, .045, 0], .029, .029, C.tube, w2], [[.185, .045, 0], .042, .042, C.tube, w2], [[.255, .045, 0], .044, .044, C.tube, w2], [[.33, .045, 0], .008, .008, C.steel, w2]], fine ? 9 : 6, Y, Z); g.box(.03, .002, 0, .022, .052, .018, C.grip, w2, 1, -.2); g.box(.125, .002, 0, .022, .046, .018, C.grip, w2); g.box(.05, .09, -.028, .06, .022, .018, C.steel, w2);
   // anti-aircraft missile on the shoulder: a long slim tube, the grip with the battery under it, the sight and the aerial frame at its side
