@@ -2,6 +2,7 @@
 // hit targets, including when a pinch or a turn changes the viewing angle.
 
 
+import {POSTS} from './operations.js';
 import { seaRange } from './shipwar.js';
 import {radarRange, lockRange, visible, lastSeen} from './airspace.js';
 
@@ -81,7 +82,7 @@ export function overviewHud({current,full,active}) {
         }
         c.fillStyle=col+(objective?'30':'10');c.fill();c.strokeStyle=col;
         c.lineWidth=objective?2:1;c.setLineDash(objective?[]:[6,5]);c.stroke();
-        label(p,'ABC'[i]+(objective?'  目标':''),col);
+        label(p,op.mission?'ABC'[i]+(objective?'  目标':''):POSTS[i].name+' · '+POSTS[i].tip,col);
         if(z.progress){c.fillStyle=(z.progress>0)===(G.me===0)?'#75d6ff':'#ff8f72';c.fillRect(p[0]-10,p[1]+10,20*Math.abs(z.progress),2);}
       });
       if(op.mark?.alive){

@@ -1,4 +1,4 @@
-import {LAND_HP,LAND_RELOAD} from './operations.js';
+import {PACE} from './operations.js';
 import { infantry, roleOf, savedKey } from './infantry.js';
 // The army screen: units and strikes for points, veterans of earlier fights, the army the computer picks, and who places the units. The rules (prices, ranks) are in army.js.
 import { EQUIPMENT, NATIONS } from './arsenal.js';
@@ -191,9 +191,9 @@ function capability(k) {
 const profiles = Object.fromEntries(KINDS.map(k => [k, capability(k)]));
 const rating = v => v ? String(Math.round(v + 1e-9)) : '—';
 function defence(k,full=false) {
-  const t=TYPES[k], stage=muster.domain==='land' ? LAND_HP : 1;
+  const t=TYPES[k], pace=PACE[muster.domain];
   const count=roleOf(k)==='squad'?MAN.squad:1;
-  const health=Math.ceil((t?.hp || MAN.hp)*stage);
+  const health=Math.ceil((t?.hp || MAN.hp)*pace.hp);
   const values=['耐久 '+health+(count>1?'×'+count:'')];
   if(t?.ship)values.push(t.sam?'防空 '+t.sam.name+' ×'+t.sam.count:'近防炮 ×'+t.aps);
   else if(t?.air)values.push(t.flares?'诱饵 ×'+t.flares:'无诱饵');
@@ -202,7 +202,7 @@ function defence(k,full=false) {
   if(full && t) {
     if(t.arm)values.push('正面／侧面／背面承伤 '+t.arm.map(v=>Math.round(v*100)+'%').join(' / '));
     if(t.aps)values.push(t.ship?'近防炮 ×'+t.aps:'主动防护 ×'+t.aps);
-    if(t.gun.reload && !t.arms)values.push('装填 '+Number((t.gun.reload*(stage>1?LAND_RELOAD:1)).toFixed(2))+' 秒');
+    if(t.gun.reload && !t.arms)values.push('装填 '+Number((t.gun.reload*pace.reload).toFixed(2))+' 秒');
     if(t.arms)for(const a of t.arms)values.push(a.name+' '+a.tag+' ×'+a.count);
     else if(t.racks)values.push('导弹 ×'+t.racks);
   }

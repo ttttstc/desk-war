@@ -458,6 +458,7 @@ export class Battle {
   brain(u) {
     if (u.T.radar) { vector(this,u); return; }
     if (u.T.mast) { command(this,u); return; }
+    if (this.t < this.ops?.deploy && !u.order && !u.air) { u.path = u.goal = null; return; }
     const f = this.f, E = [], ot = this.marked(u); for (const e of this.units) if (e.alive && !e.screened && e.team !== u.team && (!e.hid || e === ot)) E.push(e);
     if (E.length && u.order?.auto) u.order = null; if (!E.length) { if (u.air) this.scout(u); else if (u.T.jam && !f.surface.domain) u.tgt = null; else this.comb(u); return; }
     if (u.T.ram) { this.hunt(u, E); return; }

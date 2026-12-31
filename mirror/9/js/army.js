@@ -83,6 +83,9 @@ export function autoTake(rand, budget, base = {}, strikes = true, domain = 'land
         const cost=used+SHOP[k].cost;
         if(cost>available)continue;
         if(EQUIPMENT[k].role==='carrier' && by('carrier').reduce((t,c)=>t+(bag[c]||0),0)>=Math.max(1,Math.floor(budget/100)))continue;
+        // Small ships escort the big ones: a fleet is not a swarm of corvettes.
+        const count=role=>by(role).reduce((t,c)=>t+(bag[c]||0),0);
+        if(!air && line.length && EQUIPMENT[k].role==='screen' && count('screen')>=2+count('line'))continue;
         const n=bag[k]||0, value=score-n*1.1+rand()*3;
         if(!to.has(cost) || to.get(cost).score<value) to.set(cost,{bag:{...bag,[k]:n+1},score:value});
       }

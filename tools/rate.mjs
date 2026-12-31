@@ -16,7 +16,7 @@ if(mode==='fit')fit();else sample(+mode*1000);
 
 function sample(ms) {
   const fields=[...battlefields([])].filter(q=>(q.s.domain||'land')===domain)
-    .map(({s,scale})=>new Field(s,domain==='land'?scale*SCALES.land[1]:s.tank));
+    .map(({s,scale})=>new Field(s,scale*SCALES[domain][1]));
   // Foot soldiers of one nation stand for all of them.
   const keys=ALL.filter(k=>eligible(k,domain)&&!PERKS.includes(k)&&(EQUIPMENT[k]||!k.includes('_')));
   const of=(...roles)=>keys.filter(k=>roles.includes(EQUIPMENT[k]?.role));

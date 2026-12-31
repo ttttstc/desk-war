@@ -9,6 +9,7 @@ import { armOf, left } from './arms.js';
 import { seaHud } from './sea-hud.js';
 import { seaRange } from './shipwar.js';
 import { gyro, supported } from './gyro.js';
+import {POSTS} from './operations.js';
 import { called } from './muster.js';
 import { EQUIPMENT, NATIONS } from './arsenal.js';
 
@@ -398,7 +399,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       }
       return L;
     }
-    const open=o.zones.map((z,i)=>({x:z.x,z:z.z,label:'ABC'[i],color:z.owner<0?'#f6f0d3':z.owner===unit.team?'#75d6ff':'#ff8f72',r:z.r,own:z.owner===unit.team}));
+    const open=o.zones.map((z,i)=>({x:z.x,z:z.z,label:POSTS[i].name,color:z.owner<0?'#f6f0d3':z.owner===unit.team?'#75d6ff':'#ff8f72',r:z.r,own:z.owner===unit.team}));
     return open.filter(z=>!z.own).sort((a,b)=>Math.hypot(a.x-unit.x,a.z-unit.z)-Math.hypot(b.x-unit.x,b.z-unit.z)).slice(0,1);
   }
   function waypoints(u) {

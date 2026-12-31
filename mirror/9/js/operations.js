@@ -1,28 +1,40 @@
 // Battle-clock rules only. This module also runs during a replay without a renderer.
 import * as SM from './same.js';
 
-export const LAND_HP=1.60, LAND_RELOAD=1.22;
+// The pace of a battle: how much more a unit takes and how much longer it loads
+// than its profile says. A player needs time to see a hit coming and to answer.
+export const PACE={land:{hp:3.1,reload:1.7,speed:.88},sea:{hp:1.15,reload:1.12},air:{hp:1.75,reload:1.5}};
 // A battle may take three to ten minutes. The limit only ends one that nobody
 // can decide; QUIET is how long a side may search before it counts as a stall.
-export const LIMITS={land:480,sea:480,air:540};
-const QUIET={land:75,sea:90,air:150};
+export const LIMITS={land:600,sea:600,air:600};
+const QUIET={land:90,sea:110,air:150};
 export const SCALES={land:[.40,.48,.60],sea:[.33,.39,.47],air:[.72,.86,1.03]};
 const dist=(a,b)=>SM.hypot(a.x-b.x,a.z-b.z);
 const fighting=u=>u.alive && !u.T.awacs && !u.T.jam && u.type!=='fpv';
+// Free battles last as long as their forces do. A skirmish gets no second wave,
+// and a large battle is given more time, ten minutes at most.
+const wavesFor=points=>points<=30?0:points<=70?1:2;
+const limitFor=points=>Math.min(600,Math.round(420+2.4*points));
 // Seconds at which lost crews come back; none at sea: a sunken ship stays sunk.
-export const RESERVES={land:[95,190],sea:[],air:[]};
+export const RESERVES={land:[130,260],sea:[],air:[]};
 // In the air each side has spare aircraft. SCRAMBLE seconds after a fighter is
 // shot down the next one comes in from the own edge, as long as any are left.
 // Early warning aircraft are never replaced.
-export const SCRAMBLE=16;
+export const SCRAMBLE=24;
 export const nextReserve=o=>o.schedule[o.schedule.length-o.waves];
 const domainOf=B=>B.f.surface.domain||'land';
 
-function tune(u) {
-  u.max=u.hp*=LAND_HP;
+// A free land battle opens with time to look and to give orders: until then
+// vehicles without an order stay where they are, on both sides.
+export const DEPLOY=12;
+function tune(u,domain) {
+  const P=PACE[domain];
+  u.max=u.hp*=P.hp;
   if(u.man)return;
-  const slower=g=>g?.reload ? {...g,reload:g.reload*LAND_RELOAD}:g;
-  u.T={...u.T,gun:slower(u.T.gun),alt:slower(u.T.alt)};
+  const slower=g=>g?.reload ? {...g,reload:g.reload*P.reload,...(g.rearm&&{rearm:g.rearm*P.reload})}:g;
+  const T=u.T, arms=T.arms?.map(slower);
+  // A scan is not a shot: early warning keeps its rhythm.
+  u.T={...T,speed:T.speed*(P.speed||1),gun:T.awacs?T.gun:slower(T.gun),alt:arms?arms[0]:slower(T.alt),...(arms&&{arms})};
 }
 
 // A reserve replaces an entire lost crew. A surviving vehicle, a veteran's ID,
@@ -68,7 +80,7 @@ function reinforce(B,s) {
       if(s.solo && role!=='pilot')u.gren=0;
     }
     u.nation=s.nation; u.pow=1;
-    if(land)tune(u); else u.max=u.hp;
+    tune(u,domainOf(B));
     if(domainOf(B)==='air')u.lane=u.z;
     crew.push(u);
     B.emit('reinforcement',{u});
@@ -77,26 +89,56 @@ function reinforce(B,s) {
   return true;
 }
 
-function objective(B,offset,forward=0){
+// What each place gives the side that holds it in a free battle, for as long as
+// it does: slow repairs, every enemy marked (and hit harder for it), quicker loading.
+export const POSTS=[
+  {name:'维修点',tip:'修复',gain:'全队缓慢修复'},
+  {name:'雷达站',tip:'增伤',gain:'敌军被标定，受到的伤害增加'},
+  {name:'弹药库',tip:'快装',gain:'全队装填加快两成'},
+];
+const REPAIR=.001, HASTE=.25;
+function support(B,dt){
+  const [repair,radar,ammo]=B.ops.zones.map(z=>z.owner);
+  for(const u of B.units)if(u.alive){
+    if(u.team===repair)u.hp=Math.max(u.hp,Math.min(u.max,u.hp+u.max*REPAIR*dt));
+    if(u.man)continue;
+    if(u.team===1-radar && radar>=0 && !u.air)u.spotted=B.t+1;
+    if(u.team===ammo && !u.T.awacs){
+      u.cool-=HASTE*dt;u.cool2-=HASTE*dt;
+      u.stores?.forEach((s,i)=>{if(i!==u.pick)s.cool-=HASTE*dt;});
+    }
+  }
+}
+function objective(B,offset,forward=0,size=.125){
   const h=B.half,b=B.f.bounds;
   const span=Math.min(b.maxx-b.minx,b.maxz-b.minz);
   const x=h.x+span*(forward*h.dx-offset*h.dz), z=h.z+span*(forward*h.dz+offset*h.dx);
   const p=B.f.surface.domain==='air'?[x,z]:B.f.nearBerth(x,z,.56);
-  return {x:p?.[0]??h.x,z:p?.[1]??h.z,r:Math.max(1.5,span*.125),owner:-1,progress:0};
+  return {x:p?.[0]??h.x,z:p?.[1]??h.z,r:Math.max(1.5,span*size),owner:-1,progress:0};
 }
 export function startOperation(B,mission=null) {
   const land=!B.f.surface.domain;
-  if(land)B.units.forEach(tune);
+  B.units.forEach(u=>tune(u,domainOf(B)));
   const roster=slots(B);
   // A mission may put its places towards the enemy or back at the own side.
-  const zones=(mission?.zones||[[-.29],[0],[.29]]).map(z=>objective(B,...z));
+  const zones=(mission ? mission.zones||[[-.29],[0],[.29]] : domainOf(B)==='air' ? [] : [[-.43,0,.095],[0,0,.095],[.43,0,.095]]).map(z=>objective(B,...z));
   B.ops={land,ready:[0,0],effects:[{},{}],roster,pool:[0,0],schedule:RESERVES[domainOf(B)],waves:RESERVES[domainOf(B)].length,arrived:-10,mission,zones,limit:mission?.limit||LIMITS[domainOf(B)],
     downs:[0,0],lost:[0,0],press:6,score:[0,0],sample:0,
     total:[0,1].map(t=>roster.filter(s=>s.team===t).reduce((sum,s)=>sum+s.value,0)),
     stage:0,phaseStart:0,objectiveTime:0,reason:''};
+  if(!mission){
+    const points=Math.max(...B.ops.total);
+    B.ops.limit=limitFor(points);
+    if(land){
+      B.ops.deploy=B.ops.press=DEPLOY;
+      for(const u of B.veh)if(u.air){u.cool=Math.max(u.cool,DEPLOY+4);u.cool2=Math.max(u.cool2,DEPLOY+4);}
+    }
+    B.ops.schedule=B.ops.schedule.slice(0,wavesFor(points));
+    B.ops.waves=B.ops.schedule.length;
+  }
   if(domainOf(B)==='air')for(const t of [0,1]){
     const n=roster.filter(s=>s.team===t && !s.awacs).length;
-    B.ops.pool[t]=mission && t ? Math.floor(n/3) : Math.ceil(n/2);
+    B.ops.pool[t]=mission ? (t ? Math.floor(n/3) : Math.ceil(n/2)) : Math.floor(n/2);
   }
   if(mission){
     B.ops.stage=mission.resume||0;
@@ -158,6 +200,7 @@ function sample(B,dt){
     }
     if(best)best.spotted=B.t+1;
   }
+  if(!o.mission && o.zones.length)support(B,dt);
   for(const z of o.zones){
     const n=[0,0];
     for(const u of B.units)if(fighting(u) && (!o.land || !u.air) && dist(u,z)<=z.r)n[u.team]+=u.man?.3:1;
@@ -165,7 +208,10 @@ function sample(B,dt){
     if(z.control!==-1){
       const dir=z.control===0?1:-1;
       z.progress=Math.max(-1,Math.min(1,z.progress+dir*dt/4));
-      if(Math.abs(z.progress)>=1)z.owner=z.control;
+      if(Math.abs(z.progress)>=1){
+        if(z.owner!==z.control)o.taken={zone:o.zones.indexOf(z),team:z.control,t:B.t};
+        z.owner=z.control;
+      }
       else if(z.owner!==z.control && z.progress*dir>=0)z.owner=-1;
     }
     if(z.owner!==-1)o.score[z.owner]+=dt;

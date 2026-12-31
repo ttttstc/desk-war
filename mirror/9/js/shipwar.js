@@ -21,7 +21,7 @@ const load={
   maya:[['17 式','skim'],['标准-6','fast']], mogami:[['17 式','skim']],
   burke:[['战斧 Va','skim'],['标准-6','fast']], freedom:[['NSM','skim']],
   gorshkov:[['缟玛瑙','fast'],['锆石','hyper']], ster:[['天王星','skim']],
-  daring:[['鱼叉','skim'],['NSM','skim']], duke:[['NSM','skim']],
+  daring:[['NSM','skim']], duke:[['NSM','skim']],
   horizon:[['飞鱼 B3','skim'],['飞鱼 B3c','skim']], lafayette:[['飞鱼','skim']],
   sachsen:[['鱼叉','skim'],['RBS-15','skim']], braunschweig:[['RBS-15','skim']]
 };
@@ -31,12 +31,14 @@ const sams={nanchang:'红旗-9',kunming:'红旗-9',yueyang:'红旗-16',maya:'标
 const fit={nanchang:[28,4,.56],burke:[26,4,.55],maya:[26,4,.55],kunming:[22,4,.54],daring:[20,4,.58],horizon:[20,4,.56],
   sachsen:[20,3,.54],gorshkov:[20,3,.52],yueyang:[17,3,.5],duke:[15,2,.5],mogami:[14,2,.48],ster:[14,2,.46],freedom:[12,2,.46],
   lafayette:[9,2,.42],braunschweig:[12,2,.46]};
-const magazine={nanchang:16,burke:14,maya:12,daring:8,sachsen:10,lafayette:6,braunschweig:4,freedom:6};
+// An air-defence destroyer launches fewer at a time.
+const volley={daring:2};
+const magazine={nanchang:16,burke:14,maya:12,daring:8,duke:4,sachsen:10,lafayette:6,braunschweig:4,freedom:6};
 export function battery(id,heavy) {
   const [count,channels,p]=fit[id];
   const L=(load[id]||[]).map(([name,kind],i)=>{
     const k=kinds[kind], big=kind==='hyper';
-    return {kind:'missile',name,family:kind,...k,n:big?2:kind==='fast'?2:heavy?4:2,
+    return {kind:'missile',name,family:kind,...k,n:big?2:kind==='fast'?2:volley[id]||(heavy?4:2),
       count:big?(id==='nanchang'?8:4):kind==='fast'?6:i?8:magazine[id]||(heavy?12:8), gap:kind==='skim'?.34:.5, splash:.4,
       reload:big?24:kind==='fast'?19:heavy?17:14, rearm:big?70:46, life:big?14:26};
   });
@@ -76,7 +78,7 @@ export function seaSweep(B) {
       if(t.loud>B.t && d<80)faint=true;
     }
     const fx=B.ops?.effects[1-t.team];
-    if(fx?.id==='scan' && B.t<fx.until)seen=true;
+    if(fx?.id==='scan' && B.t<fx.until || t.spotted>B.t)seen=true;
     if(t.screened)seen=faint=false;
     t.tracked=seen||faint;t.faint=!seen&&faint;t.linked=false;
     if(seen)t.seen={x:t.x,z:t.z,vx:SM.cos(t.a)*t.v,vz:SM.sin(t.a)*t.v,t:B.t,n:0};
@@ -341,7 +343,7 @@ export function command(B,u) {
     else {u.path=null;u.busy=B.t+5;}
     return;
   }
-  const push=Math.min(1,Math.max(0,(B.t-150)/170)+B.dull*.6);
+  const push=Math.min(1,Math.max(0,(B.t-170)/170)+B.dull*.6);
   if(!goal) {
     // Nothing on the plot: comb the water ahead, lane by lane.
     const far=Math.abs(u.x-sign*b.maxx*.72)<6;

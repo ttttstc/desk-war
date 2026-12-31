@@ -1,5 +1,5 @@
 import {CHAPTERS,missionFor} from './campaign.js';
-import {nextReserve} from './operations.js';
+import {nextReserve,POSTS} from './operations.js';
 
 const $=s=>document.querySelector(s);
 const key=m=>'tw-chapter-1-'+m.id;
@@ -88,14 +88,15 @@ export function operationHud(G) {
   const status=fx.until>B.t?({scan:'侦察',silent:'静默',decoy:'诱饵'})[fx.id]+' '+Math.ceil(fx.until-B.t):wait>0?'计谋 '+wait:'计谋';
   if(key.textContent!==status){key.textContent=status;key.disabled=wait>0;}
   const m=o.mission,p=m?.phases[o.stage];
-  const reinforcement=o.pool[0]+o.pool[1]>0?'援军 我'+o.pool[G.me]+' 敌'+o.pool[1-G.me]:o.waves?'增援 '+Math.max(0,Math.ceil(nextReserve(o)-B.t))+'秒':'';
+  const reinforcement=o.pool[0]+o.pool[1]>0?'备用机 我'+o.pool[G.me]+' 敌'+o.pool[1-G.me]:o.waves?'双方增援 '+Math.max(0,Math.ceil(nextReserve(o)-B.t))+'秒':'';
   if(m && stage!==o.stage && o.stage>0)save(m,o.stage);
   stage=o.stage;
+  const took=!m && o.taken && B.t-o.taken.t<4 && o.taken;
   const values=[clock(Math.max(0,Math.ceil(o.limit-B.t))),
-    p?(stage+1)+'/'+m.phases.length+'  '+p.text+sector(p):o.zones.map((z,i)=>'ABC'[i]+(z.owner<0?'·':z.owner===G.me?'我':'敌')).join('  '),
+    p?(stage+1)+'/'+m.phases.length+'  '+p.text+sector(p):o.zones.map((z,i)=>POSTS[i].name+(z.owner<0?' –':z.owner===G.me?' 我':' 敌')).join('  '),
     p?(B.t-o.arrived<3?o.arrivedFor===G.me?'我方增援抵达':o.arrivedFor<0?'双方增援抵达':'敌方增援出现':p.seconds||p.count?Math.floor(o.objectiveTime)+' / '+(p.seconds||p.count)+(p.seconds?' 秒':''):p.kind==='escort'?(o.waiting?'等待掩护':'护送'):'追击'):
-      B.t-o.arrived<3?o.arrivedFor===G.me?'我方增援抵达':o.arrivedFor<0?'双方增援抵达':'敌方增援出现':reinforcement];
-  bar.classList.toggle('news',B.t-o.arrived<3);
+      took?(took.team===G.me?'占领'+POSTS[took.zone].name+'：'+POSTS[took.zone].gain:'敌方占领'+POSTS[took.zone].name):B.t-o.arrived<3?o.arrivedFor===G.me?'我方增援抵达':o.arrivedFor<0?'双方增援抵达':'敌方增援出现':B.t<o.deploy?'部署时间 '+Math.ceil(o.deploy-B.t)+'秒':reinforcement];
+  bar.classList.toggle('news',!!took || B.t-o.arrived<3);
   values.forEach((v,i)=>{const e=bar.children[i];if(e.textContent!==v)e.textContent=v;});
 }
 export function finishChapter(B,win) {

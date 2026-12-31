@@ -51,7 +51,7 @@ function duel(id,a,b,extra={}) {
 // A flag changes nothing: the same equipment is equally strong for everybody.
 for(const [id,k] of [['living','f22'],['tub','burke']])for(const flag of nations) {
   const [a,b]=duel(id,k,k,{nations:[flag,''],operations:true}).veh;
-  assert(a.hp===b.hp && a.max===b.max && a.pow===b.pow && a.hp===a.T.hp,flag+' '+k);
+  assert(a.hp===b.hp && a.max===b.max && a.pow===b.pow,flag+' '+k);
 }
 // Mixed crews retain their own national kit.
 {
@@ -312,6 +312,22 @@ for(const id of ['tub','sink']) {
   launchAsm(B,u,t,{...u.T.arms[0],n:1},0);
   for(let i=0;i<60*20&&B.shots.some(s=>s.asm);i++){t.v=0;B.step(1/60);}
   assert(t.hp<hp,'missile stopped by a float');
+}
+// Every place of a free battle pays its holder, and only its holder.
+{
+  const run=owner=>{
+    const B=duel('pool','burke','kunming',{operations:true}),[u,t]=B.veh;
+    assert.equal(B.ops.zones.length,3);
+    const [a,b,c]=B.ops.zones,gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)-p.r-q.r;
+    assert(gap(a,b)>a.r && gap(b,c)>a.r,'places apart');
+    Object.assign(u,{x:-60,z:0,think:999,cool:50,hp:u.max/2});Object.assign(t,{x:60,z:0,think:999,cool:50});
+    for(const z of B.ops.zones)z.owner=owner;
+    for(let i=0;i<60*4;i++){u.v=t.v=0;B.step(1/60);}
+    return {hp:u.hp/u.max,cool:u.cool,marked:t.spotted>B.t,other:t.cool};
+  };
+  const none=run(-1),own=run(0);
+  assert(own.hp>none.hp && own.cool<none.cool-.5 && own.marked && !none.marked && own.other===none.other,'places pay');
+  assert.equal(duel('living','f22','j20',{operations:true}).ops.zones.length,0);
 }
 // The shared decoy order with an interceptor beside a deck jet.
 {
