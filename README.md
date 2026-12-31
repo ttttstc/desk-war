@@ -105,6 +105,7 @@ tools/places/      新桌面与海报：按实物尺寸建模、实拍包装贴�
 tools/build-fonts.py  字体裁剪
 tools/armory/      六国专属装备程序化建模、烘焙与缩略图生成脚本
 tools/check-routes.mjs   5 张桌面和 16 张战役的三档尺寸、三路通行与出生点连通性
+tools/rate.mjs           混编对战测定每型战力，供定价参考
 tools/check-balance.mjs  5 组等点阵容在 21 张地图换边对战，共 210 场，可在命令后指定地图 ID
 tools/check-armory.mjs   六国装备解码与体积预算校验
 tools/check-tactics.mjs  16 张历史战役、动态掩体、局部指挥与 26 款装备射击回归

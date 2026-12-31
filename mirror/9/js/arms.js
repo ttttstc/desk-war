@@ -11,7 +11,7 @@ const kinds={
 const J15=['霹雳-15','far'],J12=['霹雳-12','mid'],J10=['霹雳-10','dog'],J8=['霹雳-8','dog'],J17=['霹雳-17','ultra'];
 const D=['AIM-120D','far'],C=['AIM-120C','mid'],X=['AIM-9X','dog'],S=['ASRAAM','dog'],M=['流星','far'];
 const loads={
-  j20:[J15,J10],j35:[J15,J10],j35a:[J15,J10],j36:[J15,J17,J10],j16:[J15,J17,J10],j15t:[J15,J10],j15:[J12,J8],j11b:[J15,J10],j10:[J15,J10],
+  j20:[J15,J10],j35:[J15,J10],j35a:[J15,J10],j36:[J15,J17,J10],j16:[J15,J17,J10],j15t:[J15,J10],j15:[J12,J8],j11b:[J12,J8],j10:[J15,J10],
   f22:[D,X],f35:[D,X],f35c:[D,X],fa18e:[D,['AIM-174B','ultra'],X],f15e:[D,X],f16c:[C,X],
   f15j:[['AAM-4B','far'],['AAM-5','dog']],f2a:[['AAM-4B','far'],['AAM-3','dog']],
   su57:[['R-77M','far'],['R-74M2','dog']],su35:[['R-77-1','mid'],['R-37M','ultra'],['R-73','dog']],su33:[['R-27ER','mid'],['R-73','dog']],

@@ -27,11 +27,11 @@ export function salvos(B,u,t) {
 
 export function launchWing(B,u,t) {
   if (!t?.alive || B.over || u.cool > 0 || dist(u,t) > u.T.range[1] ||
-      B.jets.filter(j => j.carrier === u && j.alive).length > 1) return;
+      B.jets.filter(j => j.carrier === u && j.alive).length >= u.T.deck) return;
   const [x,z] = along(u,-.57);
   const j = {id:++B.uid,type:u.wing || u.T.carrier,team:u.team,carrier:u,target:t,alive:true,
     x,y:.193,z,dx:SM.cos(u.a),dz:SM.sin(u.a),speed:0,heading:u.a,
-    bank:0,pitch:0,hp:84,phase:'launch',elapsed:0,age:0,fired:0};
+    bank:0,pitch:0,sig:u.T.sigs[u.wing || u.T.carrier],hp:84,phase:'launch',elapsed:0,age:0,fired:0};
   B.jets.push(j);
   u.cool = u.T.gun.reload; u.loud = B.t + 2.6;
   B.emit('jet',{team:j.team,jet:j,x,z});
@@ -91,8 +91,8 @@ export function flyWing(B,j,dt) {
   if (exit) return j.elapsed>3;
   if (attack) {
     if (j.y>1 && d<27 && (Math.abs(err)<.53 || j.fired) && B.t>=(j.next || 0)) {
-      strike(B,j);j.next=B.t+.5;
-      if (j.fired===u.T.gun.n) phase('return');
+      strike(B,j);j.next=B.t+.3;
+      if (j.fired>=u.T.gun.n) phase('return');
     } else if (j.elapsed>48) phase('return');
   } else if (d<.72 || j.elapsed>70) {
     j.from=[j.x,j.z,j.y];

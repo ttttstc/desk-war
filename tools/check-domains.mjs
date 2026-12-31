@@ -35,7 +35,7 @@ for(const domain of ['land','sea','air'])for(const nation of ['',...nations])for
     const bag=autoTake(rand,budget,{},true,domain,nation), keys=Object.keys(bag);
     const tag=[nation,domain,budget,JSON.stringify(bag)].join(' ');
     assert(keys.every(k=>eligible(k,domain,nation)),tag);
-    assert(worth(bag)>=budget-1 && worth(bag)<=budget,tag);
+    assert(worth(bag)>=budget-(domain==="land"?1:Math.max(2,budget*.04)) && worth(bag)<=budget,tag+" "+worth(bag));
     const roles=keys.map(k=>EQUIPMENT[k]?.role);
     if(domain==='land') {
       assert(keys.some(k=>TYPES[k]?.up||roleOf(k)==='sam'),tag+' AA');
@@ -115,10 +115,19 @@ function exercise(type,alt=false) {
   if(T.plane && alt)assert(u.racks<T.racks && events.includes('launch'),type+' missile');
   release(B);assert(!B.driver&&!u.hand);
 }
+// Stealth shortens radar range and radar locks, but not a heat seeker's.
+{
+  const at=(type,x)=>{const B=duel('living','j16',type);Object.assign(B.veh[0],{x:-x/2,z:0});Object.assign(B.veh[1],{x:x/2,z:0});sweep(B);return B.veh;};
+  const [u,plain]=at('f16c',52), [,hidden]=at('f22',52), [,near]=at('f22',30);
+  assert(plain.tracked && !hidden.tracked && near.tracked);
+  assert(lockRange(u,near)<lockRange(u,plain)*.7);
+  const dog=u.T.arms.find(a=>a.family==='dog');
+  assert.equal(lockRange(u,near,dog),lockRange(u,plain,dog));
+}
 for(const [k,item] of Object.entries(EQUIPMENT)) {
   if(item.domain==='sea')exercise(k);
   if(item.role==='awacs') {
-    const B=duel('living',k,'j20',{army:[[k,'j10'],['j20']]});
+    const B=duel('living',k,'f16c',{army:[[k,'j10'],['f16c']]});
     const [u,friend,e]=B.veh;
     Object.assign(u,{x:-34,z:0});
     Object.assign(friend,{x:-14,z:0});

@@ -174,7 +174,7 @@ const MODES = { a: { men: [100, 0], army: [[], ['segol', 'segol', 'heavy']], hp:
 const mission=briefing(plateK,!mapId && !Desk.params.has('r') && !Desk.params.has('a'));
 if(mission)modeK='p';
 const SHOWN = domain === 'sea' ? [{fujian:1,nanchang:1,yueyang:1},{ford:1,burke:1,freedom:1}]
-  : domain === 'air' ? [{j20:2,j10:2},{f22:2,f35:2}] : [{ squad: 2, ztz99a: 1, pgz09: 1, manta: 1, phl191: 1 }, { mech: 1, squad_us: 2, warthog: 1, operator_us: 1 }], pair = (a, b) => ({ crews:[a.crews,b.crews], nations:[a.nation || '', b.nation || ''], men: [a.men, b.men], pilots: [a.pilots, b.pilots], mortars: [a.mortars, b.mortars], sams: [a.sams, b.sams], snipers: [a.snipers, b.snipers], army: [a.army, b.army], perks: [a.perks, b.perks], vets: a.vets, size: .072, fit: true }), any = () => ({ ...forces(autoTake(Math.random, 100, {}, false)), perks: ONE });
+  : domain === 'air' ? [{j20:2,j10:2},{f22:2,f16c:2}] : [{ squad: 1, ztz99a: 1, pgz09: 1, manta: 1, phl191: 1, operator: 1 }, { mech: 1, squad_us: 2, warthog: 1, operator_us: 1 }], pair = (a, b) => ({ crews:[a.crews,b.crews], nations:[a.nation || '', b.nation || ''], men: [a.men, b.men], pilots: [a.pilots, b.pilots], mortars: [a.mortars, b.mortars], sams: [a.sams, b.sams], snipers: [a.snipers, b.snipers], army: [a.army, b.army], perks: [a.perks, b.perks], vets: a.vets, size: .072, fit: true }), any = () => ({ ...forces(autoTake(Math.random, 100, {}, false)), perks: ONE });
 /** who fights: a fixed battle, two random armies, or the player's army for points against a random one of the same worth */
 // foe: the enemy of the last fight; a rematch brings the same one, everything else a new one
 let foe = null, redo = false;

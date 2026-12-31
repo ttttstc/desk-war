@@ -8,7 +8,8 @@ const wrap = a => SM.atan2(SM.sin(a),SM.cos(a));
 const cap = (v,m) => Math.min(m,Math.max(-m,v));
 export const radarRange = (u,time) => u.T.radar * (u.scanUntil>time ? 1.35 : 1);
 export const acquireTime = t => t?.linked ? .45 : .92;
-export const lockRange = (u,t,arm=armOf(u)) => u.T.lock * (arm?.reach||1) * (t?.linked ? 1.2 : 1);
+/** A stealthy target has to be closer for a radar missile; a heat seeker does not care. */
+export const lockRange = (u,t,arm=armOf(u)) => u.T.lock * (arm?.reach||1) * (t?.linked ? 1.2 : 1) * (arm?.family==='dog' ? 1 : t?.T?.sig||1);
 /** seconds of steady aim this missile needs */
 export const seekTime = (u,t) => acquireTime(t) * (armOf(u)?.seek||1);
 export const visible = (u,team) => u.team===team || !u.screened && (!u.T.radar && !u.T.mast || !!u.tracked);
@@ -27,7 +28,7 @@ export function sweep(B) {
     const fx=B.ops?.effects[1-t.team];
     if(fx?.id==='scan' && B.t<fx.until)t.tracked=t.linked=true;
     for (const u of B.veh) {
-      if (!u.alive || u.team===t.team || dist(u,t)>radarRange(u,B.t)*(held?1.05:1)) continue;
+      if (!u.alive || u.team===t.team || dist(u,t)>Math.max(20,radarRange(u,B.t)*(t.T.sig||1))*(held?1.05:1)) continue;
       t.tracked=true;
       if (u.T.awacs) { t.linked=true; break; }
     }

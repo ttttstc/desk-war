@@ -27,17 +27,30 @@ const load={
 };
 const sams={nanchang:'红旗-9',kunming:'红旗-9',yueyang:'红旗-16',maya:'标准-2',mogami:'海拉姆',burke:'标准-2',freedom:'海拉姆',
   gorshkov:'堡垒',ster:'堡垒',daring:'紫菀-30',duke:'海受体',horizon:'紫菀-30',lafayette:'响尾蛇',sachsen:'标准-2',braunschweig:'海拉姆'};
+// Launch cells and fire control, by class: rounds ready, targets at a time, chance to hit.
+const fit={nanchang:[28,4,.56],burke:[26,4,.55],maya:[26,4,.55],kunming:[22,4,.54],daring:[20,4,.58],horizon:[20,4,.56],
+  sachsen:[20,3,.54],gorshkov:[20,3,.52],yueyang:[17,3,.5],duke:[15,2,.5],mogami:[14,2,.48],ster:[14,2,.46],freedom:[12,2,.46],
+  lafayette:[9,2,.42],braunschweig:[12,2,.46]};
+const magazine={nanchang:16,burke:14,maya:12,daring:8,sachsen:10,lafayette:6,braunschweig:4,freedom:6};
 export function battery(id,heavy) {
+  const [count,channels,p]=fit[id];
   const L=(load[id]||[]).map(([name,kind],i)=>{
     const k=kinds[kind], big=kind==='hyper';
-    return {kind:'missile',name,family:kind,...k,n:big?1:kind==='fast'?2:heavy?4:2,
-      count:big?3:kind==='fast'?6:heavy?(i?8:12):8, gap:kind==='skim'?.34:.5, splash:.4,
+    return {kind:'missile',name,family:kind,...k,n:big?2:kind==='fast'?2:heavy?4:2,
+      count:big?(id==='nanchang'?8:4):kind==='fast'?6:i?8:magazine[id]||(heavy?12:8), gap:kind==='skim'?.34:.5, splash:.4,
       reload:big?24:kind==='fast'?19:heavy?17:14, rearm:big?70:46, life:big?14:26};
   });
-  return {arms:L,sam:{name:sams[id],reach:heavy?32:17,channels:heavy?3:2,count:heavy?20:14,p:heavy?.52:.46,reload:heavy?.8:1}};
+  return {arms:L,sam:{name:sams[id],reach:heavy?32:17,channels,count,p,reload:heavy?.8:1}};
+}
+/** A carrier's own shield: short-range missiles, cued by its early-warning aircraft */
+const shields={ford:['海麻雀',24,4,.58],lincoln:['海麻雀',22,4,.56],fujian:['红旗-10',24,4,.57],shandong:['红旗-10',20,3,.55],
+  queen:['密集阵',14,3,.5],gaulle:['紫菀-15',20,3,.56],kuznetsov:['匕首',20,3,.48],kaga:['海拉姆',14,3,.5]};
+export function shield(id) {
+  const [name,count,channels,p]=shields[id];
+  return {name,count,channels,p,reach:22,reload:.75};
 }
 /** air-launched from a carrier's fighter */
-const winged={...kinds.skim,name:'空射反舰弹',n:2,splash:.4,life:16,dmg:36};
+const winged={...kinds.skim,name:'空射反舰弹',n:2,splash:.4,life:16,dmg:44,hard:.8,horizon:15};
 
 /** Set a ship up for this kind of war */
 export function commission(u) {
@@ -239,10 +252,10 @@ export function defend(B,dt) {
       if(s.team===u.team)continue;
       const d=SM.hypot(s.x-u.x,s.z-u.z);
       if(s.tgt===u && d<close){close=d;inbound=s;}
-      if(S && d<S.reach && d<s.horizon*(u.emit?1:.6) && (s.age>1.1) && s.eng<(d<9?2:1))list.push([d-(s.tgt===u?7:0),s]);
+      if(S && d<S.reach && d<s.horizon*(u.emit||u.T.carrier?1:.6) && (s.age>1.1) && s.eng<(d<9?2:1))list.push([d-(s.tgt===u?7:0),s]);
     }
     if(S)for(const j of B.jets)if(j.alive && j.carrier && j.team!==u.team && j.phase!=='launch' && (j.eng||0)<1){
-      const d=SM.hypot(j.x-u.x,j.z-u.z);if(d<S.reach*.9 && (u.emit||d<16))list.push([d+6,j]);
+      const d=SM.hypot(j.x-u.x,j.z-u.z);if(d<S.reach*.9*(j.sig||1) && (u.emit||u.T.carrier||d<16))list.push([d+6,j]);
     }
     if(!u.hand && inbound && close<13 && u.flares>0 && B.t-u.flareT>4)chaff(B,u);
     if(!S || !list.length || u.samLoad<=0 || u.samCool>0 || u.guiding>=S.channels-(hurt?1:0))continue;
@@ -323,7 +336,7 @@ export function command(B,u) {
   const dry=T.arms && !u.stores.some((s,i)=>i===u.pick?u.racks:s.racks);
   if(T.carrier) {
     const d=goal?dist(u,goal):99;
-    if(d<34)go(u.x-sign*14+(u.x-(goal?.x||0))*.3,u.z+u.side*10);
+    if(d<46)go(u.x-sign*14+(u.x-(goal?.x||0))*.3,u.z+u.side*10);
     else if(d>T.range[1]*.92)go(u.x+sign*10,u.lane);
     else {u.path=null;u.busy=B.t+5;}
     return;

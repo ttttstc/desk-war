@@ -108,8 +108,8 @@
   },
   {
    "path": "9/js/airspace.js",
-   "bytes": 8696,
-   "sha256": "53981d2f901ea5654d7ff7ed4090b1b95a5a5ce219264b25faa9b7ebbf0cc1e3",
+   "bytes": 8857,
+   "sha256": "686d3bf7cd285896c7c65f10971117d51f5774148282b491624e946c182ff134",
    "local": true
   },
   {
@@ -141,23 +141,23 @@
   },
   {
    "path": "9/js/arms.js",
-   "bytes": 3175,
-   "sha256": "3a58be25e4b9184ad63f1c278ec0648787493a6bd67ccb402ae3244896622355",
+   "bytes": 3174,
+   "sha256": "d732d149474fb4409b4969f7805e6c590dcfb8ee5ae83a8cf7a132e62a4b5018",
    "local": true
   },
   {
    "path": "9/js/army.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/army.js",
-   "bytes": 12426,
-   "sha256": "d434c3e5652564a8413f1629e3a71da31e53715b8cbee88b3f482f09c5f9108b",
+   "bytes": 13132,
+   "sha256": "f50cd6c9bd6defad73783608aa71217fa4e97fef4164b641c7d8b363dcf43147",
    "patched": true,
    "originalSha256": "41aea34ab7894d34824413a76a050f3158f13aa94db4129de3dec58b6a4dea21",
    "patchWhy": "接入六国专属装备商店"
   },
   {
    "path": "9/js/arsenal.js",
-   "bytes": 21421,
-   "sha256": "695f73d5c97a08dda35eaf58fa7b3389cbc9ad29b1101021d3f88ca5a9232ee2",
+   "bytes": 21561,
+   "sha256": "ee11a3dd7b30d7ce6540becda46c75e824d8fc9fa6a78e47943a530509130064",
    "local": true
   },
   {
@@ -172,8 +172,8 @@
   {
    "path": "9/js/battle.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/battle.js",
-   "bytes": 119442,
-   "sha256": "47e7cf47dab70354d4d21365168af6437a381617e6d5731d790b8d784e32aeb9",
+   "bytes": 119804,
+   "sha256": "42d11020868a698fa5f95aa3a4a49c830664a39423c4c4a6a8269ffdfb6081e7",
    "patched": true,
    "originalSha256": "9c113e949822eecf6230fdc6b1ab48bc8ac228b3c66193db8675c305e9791831",
    "patchWhy": "接入六国装备、局部指挥与实景动态掩体更新"
@@ -196,7 +196,7 @@
   {
    "path": "9/js/campaign.js",
    "bytes": 5580,
-   "sha256": "579cb45576d813a361e5241140544f595b6ccbc360e7b101660b9ab016c8f54c",
+   "sha256": "58544ddbb533d7926b3ab7b5d378085b589bb40a4d5428c8a0e7b4e4b8fc9f48",
    "local": true
   },
   {
@@ -276,8 +276,8 @@
   },
   {
    "path": "9/js/fleet.js",
-   "bytes": 9505,
-   "sha256": "7201baf2439d24472969909c65ff3248b5e825a013df319f802e2b77ab6a9ed8",
+   "bytes": 10742,
+   "sha256": "76035aacbb22ef0f42e08a7cb3cfcaea9d4cd4af8a04ea98e6ad7ab4b5983eed",
    "local": true
   },
   {
@@ -358,8 +358,8 @@
   {
    "path": "9/js/main.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/main.js",
-   "bytes": 66477,
-   "sha256": "1f9a4b69c2e5a6da1a166d04f72d17cfe16023931037ea2ee279c7a5d28ee0d8",
+   "bytes": 66491,
+   "sha256": "e0f7b4c6629bf6dcc179b1d088afed38a9003cb954dfe7dabcc4f25a0cc9be91",
    "patched": true,
    "originalSha256": "044922dd711a7adcb170f81f19ffd4dbea383826730e985160c6307e05bc8617",
    "patchWhy": "简体中文词表、战斗提示与分享标题、横屏布局与共享战场、历史战役与实景动态掩体及局部指挥入口"
@@ -395,15 +395,15 @@
    "path": "9/js/muster.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/muster.js",
    "bytes": 37021,
-   "sha256": "82854a0b6f1524bc68ede470c3c7fc7c9a9b48ae01f3203ad5282116b156c9b7",
+   "sha256": "7930680e904164380dfc24430bd768478cf3131cece41d8b4fda451958199270",
    "patched": true,
    "originalSha256": "ef6f19e177bc43c6fa433f2ee3adba68d66748df75940be1c95257de5a04cf52",
    "patchWhy": "兵种能力和技能说明、图鉴与卡片提示、六国专属装备图鉴与编队卡片"
   },
   {
    "path": "9/js/navy.js",
-   "bytes": 4384,
-   "sha256": "61c854af6b0e60ca88401b4eb2dd2518f4dc5076ba4a30de8e989cb584b91a35",
+   "bytes": 4427,
+   "sha256": "e60c1774d61100f5a0d16c2f037172d11916dc83c526625051a191f5d3934b85",
    "local": true
   },
   {
@@ -525,8 +525,8 @@
   },
   {
    "path": "9/js/shipwar.js",
-   "bytes": 17076,
-   "sha256": "135e537e37ba0154d2e7e0e675cbe4278f7107c3d0f034f646a11b7e80def8ad",
+   "bytes": 18133,
+   "sha256": "f8c115ce5f699ad815c47a34d303e14925c5639d3c974aeafe8c4c398369c396",
    "local": true
   },
   {
@@ -5599,26 +5599,26 @@
   },
   {
    "path": "fonts/desk-number.woff2",
-   "bytes": 7928,
-   "sha256": "d4770e3e7c441340c7b8dfb6641bd5f40ba014798aacd7ed1943f9c16866e7b6",
+   "bytes": 7912,
+   "sha256": "cfa27b91388413a7270e91389e139b84ea270e4819a471a4a0ed8498f049000a",
    "local": true
   },
   {
    "path": "fonts/desk-sans-500.woff2",
-   "bytes": 154556,
-   "sha256": "7fa35acbdcaee2346f8f4adeeb2c1acf5daed670109e1bbde66a00cfda4c19a1",
+   "bytes": 154784,
+   "sha256": "5b3ae8d07921dc619fc54376a1aac41fb951063183e7c82cf84efbcf1ffddfeb",
    "local": true
   },
   {
    "path": "fonts/desk-sans-800.woff2",
-   "bytes": 156588,
-   "sha256": "33f2d2202db8960e87489e7b76b93a18b2cee11721a7624fe79b0cba8985c6ad",
+   "bytes": 156636,
+   "sha256": "d8542a0c26f4fd4f77d7506ec33bab79ff233c83c894f27a30a8a46fed1487cc",
    "local": true
   },
   {
    "path": "fonts/desk-title.woff2",
-   "bytes": 145552,
-   "sha256": "aec4713e81ffe0f57884013019e3ad2fcf011bac7c27ee435c4db55a1127c090",
+   "bytes": 145520,
+   "sha256": "ea270a55531641239c08f846ecba2a035d038f3469c121f59842951ad951b455",
    "local": true
   },
   {
@@ -5674,6 +5674,6 @@
  "absent": [],
  "totals": {
   "files": 925,
-  "bytes": 145552656
+  "bytes": 145556603
  }
 }

@@ -119,6 +119,11 @@ export class Battle {
       const sp = [...me].sort((p, q) => SM.hypot(p[0] - ox, p[1] - oz) - SM.hypot(q[0] - ox, q[1] - oz));
       const gr = arm.filter(t => !TYPES[t].air).sort((p, q) => order(p) - order(q)), ar = arm.filter(t => TYPES[t].air);
       gr.forEach((t, i) => { const s = sp[i % sp.length] || [mx, mz], w = (i / sp.length | 0) * .3, R = this.girth(TYPES[t].wide * TYPES[t].size * .62), q = [s[0] + w, s[1] + w], o = field.berth(...q, R) ? q : field.nearBerth(...q, R, (x, z) => (x - (ox + mx) / 2) * SM.cos(a0) + (z - (oz + mz) / 2) * SM.sin(a0) < -1), far = !o, p = far ? field.nearestOpen(...q, R * .8, 4) || s : o; this.add(t, team, p[0], p[1], a0).pent = far; });      // pent: a narrow table, no open ground for such a wide one on his side: he stays where he is
+      // A flat top stays behind its escorts, out of sight of the other side's radars.
+      if (field.surface.domain==='sea') for (const u of this.veh) if (u.team===team && u.T.carrier) {
+        const b=field.bounds, p=field.nearBerth((mx>ox?1:-1)*(b.maxx-5),u.z,this.girth(u.r));
+        if (p && Math.abs(p[0])>Math.abs(u.x)) { u.x=p[0]; u.z=p[1]; }
+      }
       const airfield=field.surface.domain==='air';
       const row=airfield ? 6 : Math.max(4,Math.min(8,Math.ceil(ar.length/3)));
       ar.forEach((t,i)=>{

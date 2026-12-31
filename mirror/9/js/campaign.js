@@ -14,8 +14,8 @@ const chapter=(id,map,title,brief,side,army,rival,enemy,phases,extra={})=>({id,m
 export const CHAPTERS=[
   chapter('alarm','office','办公桌警报','文件夹附近发现敌情。把前锋派入金色圆圈，再派一队守住侧翼。','cn',
     {ztz99a:2,zbl08:2,pgz09:1,plz05:1,squad:2,mortar:1},'us',
-    {bradley:2,abrams:1,m109a7:1,squad_us:2,sniper_us:1},
-    [secure(1,15,'占领中央文件区'),repel(4,'击退反击部队',3),secure(0,32,'控制侧翼通道')],{zones:[[-.29,.2],[0,0],[.29,0]]}),
+    {bradley:3,abrams:2,m109a7:1,squad_us:2,sniper_us:1},
+    [secure(1,24,'占领中央文件区'),repel(5,'击退反击部队',3),secure(0,32,'控制侧翼通道')],{zones:[[-.29,.2],[0,0],[.29,0]]}),
   chapter('lunch','dorm','午休防线','敌军趁午休穿过出租屋。先保护唯一的防空车，再夺回联络点。','us',
     {abrams:2,bradley:2,mshorad:1,m109a7:1,squad_us:3},'ru',
     {t90m:2,bmp3:1,msta:1,squad_ru:2,operator_ru:1},

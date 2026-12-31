@@ -342,7 +342,7 @@ function force(k) {
   const volley = Math.max(profiles[k].ground, profiles[k].air,profiles[k].missile || 0);
   return [t.hp, t.jam || t.lock || t.up || t.range[1], t.speed, volley];
 }
-const BEST = {land:[295,22,4,170],sea:[440,35,1.2,120],air:[150,46,3,80]};
+const BEST = {land:[295,22,4,170],sea:[650,35,1.2,120],air:[150,46,3,80]};
 let told = '';
 export function intel(k) {
   const box = $('#intel');
