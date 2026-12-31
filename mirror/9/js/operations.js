@@ -11,19 +11,14 @@ const QUIET={land:90,sea:110,air:150};
 export const SCALES={land:[.40,.48,.60],sea:[.33,.39,.47],air:[.72,.86,1.03]};
 const dist=(a,b)=>SM.hypot(a.x-b.x,a.z-b.z);
 const fighting=u=>u.alive && !u.T.awacs && !u.T.jam && u.type!=='fpv';
-// Free battles last as long as their forces do. A skirmish gets no second wave,
-// and a large battle is given more time, ten minutes at most.
-const wavesFor=points=>points<=30?0:points<=70?1:2;
+// A large battle is given more time, ten minutes at most.
 const limitFor=points=>Math.min(600,Math.round(420+2.4*points));
-// Seconds at which lost crews come back; none at sea: a sunken ship stays sunk.
-export const RESERVES={land:[130,260],sea:[],air:[]};
-// In the air each side has spare aircraft. SCRAMBLE seconds after a fighter is
-// shot down the next one comes in from the own edge, as long as any are left.
-// Early warning aircraft are never replaced.
-export const SCRAMBLE=24;
-export const nextReserve=o=>o.schedule[o.schedule.length-o.waves];
 const domainOf=B=>B.f.surface.domain||'land';
-
+// The places decide a free battle. CAPTURE is how long one unit alone needs to
+// lower a flag, and again to raise its own; HOLD is how long a side must keep
+// all three. A flag stays up when its troops leave.
+export const CAPTURE={land:6,sea:8};
+export const HOLD={land:45,sea:60};
 // A free land battle opens with time to look and to give orders: until then
 // vehicles without an order stay where they are, on both sides.
 export const DEPLOY=12;
@@ -92,9 +87,9 @@ function reinforce(B,s) {
 // What each place gives the side that holds it in a free battle, for as long as
 // it does: slow repairs, every enemy marked (and hit harder for it), quicker loading.
 export const POSTS=[
-  {name:'维修点',tip:'修复',gain:'全队缓慢修复'},
-  {name:'雷达站',tip:'增伤',gain:'敌军被标定，受到的伤害增加'},
-  {name:'弹药库',tip:'快装',gain:'全队装填加快两成'},
+  {name:'维修点',sign:'repair',gain:'全队缓慢修复'},
+  {name:'雷达站',sign:'radar',gain:'敌军被标定，受到的伤害增加'},
+  {name:'弹药库',sign:'ammo',gain:'全队装填加快两成'},
 ];
 const REPAIR=.001, HASTE=.25;
 function support(B,dt){
@@ -114,16 +109,16 @@ function objective(B,offset,forward=0,size=.125){
   const span=Math.min(b.maxx-b.minx,b.maxz-b.minz);
   const x=h.x+span*(forward*h.dx-offset*h.dz), z=h.z+span*(forward*h.dz+offset*h.dx);
   const p=B.f.surface.domain==='air'?[x,z]:B.f.nearBerth(x,z,.56);
-  return {x:p?.[0]??h.x,z:p?.[1]??h.z,r:Math.max(1.5,span*size),owner:-1,progress:0};
+  return {x:p?.[0]??h.x,z:p?.[1]??h.z,r:Math.max(1.5,span*size),owner:-1,progress:0,control:-1,contested:false};
 }
 export function startOperation(B,mission=null) {
   const land=!B.f.surface.domain;
   B.units.forEach(u=>tune(u,domainOf(B)));
   const roster=slots(B);
   // A mission may put its places towards the enemy or back at the own side.
-  const zones=(mission ? mission.zones||[[-.29],[0],[.29]] : domainOf(B)==='air' ? [] : [[-.43,0,.095],[0,0,.095],[.43,0,.095]]).map(z=>objective(B,...z));
-  B.ops={land,ready:[0,0],effects:[{},{}],roster,pool:[0,0],schedule:RESERVES[domainOf(B)],waves:RESERVES[domainOf(B)].length,arrived:-10,mission,zones,limit:mission?.limit||LIMITS[domainOf(B)],
-    downs:[0,0],lost:[0,0],press:6,score:[0,0],sample:0,
+  const zones=(mission ? mission.zones||[[-.29],[0],[.29]] : domainOf(B)==='air' ? [] : [-1,0,1].map(k=>[k*(land?.43:.33),0,.095])).map(z=>objective(B,...z));
+  B.ops={land,ready:[0,0],effects:[{},{}],roster,arrived:-10,mission,zones,limit:mission?.limit||LIMITS[domainOf(B)],
+    downs:[0,0],lost:[0,0],press:6,sample:0,
     total:[0,1].map(t=>roster.filter(s=>s.team===t).reduce((sum,s)=>sum+s.value,0)),
     stage:0,phaseStart:0,objectiveTime:0,reason:''};
   if(!mission){
@@ -133,12 +128,7 @@ export function startOperation(B,mission=null) {
       B.ops.deploy=B.ops.press=DEPLOY;
       for(const u of B.veh)if(u.air){u.cool=Math.max(u.cool,DEPLOY+4);u.cool2=Math.max(u.cool2,DEPLOY+4);}
     }
-    B.ops.schedule=B.ops.schedule.slice(0,wavesFor(points));
-    B.ops.waves=B.ops.schedule.length;
-  }
-  if(domainOf(B)==='air')for(const t of [0,1]){
-    const n=roster.filter(s=>s.team===t && !s.awacs).length;
-    B.ops.pool[t]=mission ? (t ? Math.floor(n/3) : Math.ceil(n/2)) : Math.floor(n/2);
+    if(zones.length)B.ops.win={team:-1,t:0,need:HOLD[domainOf(B)],paused:false};
   }
   if(mission){
     B.ops.stage=mission.resume||0;
@@ -173,11 +163,13 @@ function strength(B,team) {
   return n/Math.max(1,o.total[team]);
 }
 function decide(B,reason) {
-  const o=B.ops;
-  // What a side has lost counts even after a reserve took its place.
-  const force=t=>Math.max(0,strength(B,t)-.4*o.lost[t]/Math.max(1,o.total[t]));
-  const points=t=>Math.round(70*force(t)+30*o.score[t]/Math.max(1,o.score[0]+o.score[1]));
-  o.points=[points(0),points(1)];o.reason=reason;
+  const o=B.ops, flags=[0,1].map(t=>o.zones.filter(z=>z.owner===t).length);
+  // More flags win. Only an even count is settled by what is left of the troops.
+  if(!o.mission && flags[0]!==flags[1]){
+    o.points=flags;o.reason=reason+'，占点较多';
+    return flags[0]>flags[1]?0:1;
+  }
+  o.points=[0,1].map(t=>Math.round(100*strength(B,t)));o.reason=reason+'，比剩余兵力';
   return o.points[0]===o.points[1]?-1:o.points[0]>o.points[1]?0:1;
 }
 const SPOT=9;
@@ -204,51 +196,61 @@ function sample(B,dt){
   for(const z of o.zones){
     const n=[0,0];
     for(const u of B.units)if(fighting(u) && (!o.land || !u.air) && dist(u,z)<=z.r)n[u.team]+=u.man?.3:1;
-    z.control=n[0]===n[1]?-1:n[0]>n[1]?0:1;
-    if(z.control!==-1){
-      const dir=z.control===0?1:-1;
-      z.progress=Math.max(-1,Math.min(1,z.progress+dir*dt/4));
-      if(Math.abs(z.progress)>=1){
-        if(z.owner!==z.control)o.taken={zone:o.zones.indexOf(z),team:z.control,t:B.t};
-        z.owner=z.control;
-      }
-      else if(z.owner!==z.control && z.progress*dir>=0)z.owner=-1;
-    }
-    if(z.owner!==-1)o.score[z.owner]+=dt;
+    if(o.mission)z.control=n[0]===n[1]?-1:n[0]>n[1]?0:1;
+    else flag(B,z,n,dt);
+  }
+  if(o.win)dominate(o,dt);
+}
+/** One place of a free battle. Progress is the height of the flag: 1 is side 0's
+ * at the top, -1 side 1's, 0 an empty pole. */
+function flag(B,z,n,dt){
+  const o=B.ops;
+  z.contested=n[0]>0 && n[1]>0;
+  z.control=z.contested||!n[0]&&!n[1] ? -1 : n[0]?0:1;
+  if(z.contested)return;
+  const rate=dt/CAPTURE[domainOf(B)];
+  if(z.control===-1){
+    // Nobody there: a half-done change is undone, a raised flag stays.
+    const rest=z.owner<0?0:z.owner?-1:1, d=rest-z.progress;
+    z.progress+=Math.sign(d)*Math.min(Math.abs(d),rate*.5);
+    return;
+  }
+  const dir=z.control?-1:1, crowd=Math.min(1.75,Math.max(1,.75+.25*n[z.control]));
+  const before=z.progress;
+  z.progress=Math.max(-1,Math.min(1,before+dir*rate*crowd));
+  if(z.owner===1-z.control && z.progress*dir>=0){
+    z.owner=-1;z.progress=0;
+    o.taken={zone:o.zones.indexOf(z),team:z.control,t:B.t,lost:true};
+    B.emit('flag',{z,team:z.control,lost:true});
+  }else if(z.owner!==z.control && z.progress*dir>=1){
+    z.owner=z.control;
+    o.taken={zone:o.zones.indexOf(z),team:z.control,t:B.t};
+    B.emit('flag',{z,team:z.control});
   }
 }
+/** All places in one hand start the count. An enemy inside a ring stops it,
+ * a lost flag ends it. */
+function dominate(o,dt){
+  const w=o.win, team=o.zones[0].owner;
+  if(team<0 || o.zones.some(z=>z.owner!==team)){w.team=-1;w.t=0;w.paused=false;return;}
+  if(w.team!==team){w.team=team;w.t=0;}
+  w.paused=o.zones.some(z=>z.contested || z.control===1-team);
+  if(!w.paused)w.t+=dt;
+}
 
-// Undefined keeps the battle running. Loss of a force pulls the next reserve
-// forward. No idle waiting with a completely empty board.
+// Undefined keeps the battle running.
 export function resolveOperation(B,alive) {
   const o=B.ops;
   const elapsed=B.t-o.sample, due=elapsed>=.25;
   if(due){o.sample=B.t;sample(B,elapsed);pressure(B);}
-  if(o.waves && (B.t>=nextReserve(o) || !alive[0] || !alive[1])) {
-    o.waves--;
-    const before=B.units.length;
-    for(const s of o.roster)if(s.down && !s.awacs && !(o.mission && s.team && (!o.land || s.type===o.killed)))reinforce(B,s);
-    if(B.units.length>before)arrive(B,-1);
-    B.hash();
-    alive=[0,1].map(t=>B.units.some(u=>u.team===t && fighting(u)));
-  }
-  // The last one of a side was lost since the count: do not call it a defeat yet.
-  if(!due && [0,1].some(t=>!alive[t] && o.pool[t]>0)){o.sample=B.t;sample(B,elapsed);}
-  for(const s of o.roster)if(s.down && !s.awacs && o.pool[s.team]>0){
-    s.back??=B.t+SCRAMBLE;
-    if(B.t<s.back && alive[s.team])continue;
-    if(!reinforce(B,s))continue;
-    s.back=undefined;o.pool[s.team]--;alive[s.team]=true;
-    arrive(B,B.t-o.arrived<3 && o.arrivedFor!==s.team?-1:s.team);
-    B.hash();
-  }
   if(o.mission)return missionStep(B,alive,due?elapsed:0);
   if(!alive[0]||!alive[1]) {
-    o.reason='主力耗尽';
+    o.reason='一方全军覆没';
     return alive[0]?0:alive[1]?1:-1;
   }
+  if(o.win?.team>=0 && o.win.t>=o.win.need){o.reason='占满三点';o.points=[0,1].map(t=>t===o.win.team?3:0);return o.win.team;}
   if(B.t>=o.limit)return decide(B,'时间到');
-  if(B.t>180 && B.t-(B.hurtT||0)>QUIET[domainOf(B)])return decide(B,'交战停滞');
+  if(B.t>180 && !(o.win?.team>=0) && B.t-(B.hurtT||0)>QUIET[domainOf(B)])return decide(B,'交战停滞');
 }
 
 function arrive(B,team){
@@ -270,14 +272,17 @@ function pressure(B){
     const groups=[...B.veh.filter(u=>u.alive&&u.team===team&&!u.air&&!u.T.jam&&!u.T.ram&&!u.T.carrier&&!u.T.up&&!BACK.has(u.T.gun?.kind)).map(u=>[u]),
       ...B.squads.filter(q=>!q.gone&&q.team===team&&!q.solo).map(q=>q.men.filter(u=>u.alive))].filter(g=>g.length);
     groups.forEach((g,i)=>{
-      if(i%3===2 || (g[0].q||g[0]).order)return;
+      // Behind on flags nobody stays out of it.
+      const behind=!p && o.zones.filter(z=>z.owner===1-team).length>1;
+      if(i%3===2 && !behind || (g[0].q||g[0]).order)return;
       let to=null;
       if(p){
         const at=o.goal||(p.kind==='protect'?o.mark:null);
         if(at?.alive!==false)to=at;
       }else{
-        const z=o.zones[(i+(team?1:0))%o.zones.length];
-        if(z.owner!==team)to=z;
+        // Spread over what is not ours yet, the nearest first when it is urgent.
+        const open=o.zones.filter(z=>z.owner!==team);
+        if(open.length)to=behind?open.reduce((a,b)=>dist(g[0],b)<dist(g[0],a)?b:a):open[(i+team)%open.length];
       }
       if(!to || dist(g[0],to)<2.4)return;
       B.orderMove(g.map(u=>u.id),to.x+(B.rand()-.5)*2.6,to.z+(B.rand()-.5)*2.6,true);
@@ -308,13 +313,12 @@ function startPhase(B){
 function missionStep(B,alive,dt){
   const o=B.ops, p=o.mission.phases[o.stage], goal=o.goal, mark=o.mark;
   function lose(reason){o.reason=reason;return 1;}
-  if(!alive[0] && !o.waves)return lose('我方主力耗尽');
+  if(!alive[0])return lose('我方主力耗尽');
   if(B.t>=o.limit)return lose('未能按时完成目标');
   if(o.convoy && !o.convoy.alive || (p.kind==='protect' || p.kind==='escort') && !mark?.alive)return lose('保护目标损失');
   if(!dt)return;
-  const empty=!alive[1] && !o.waves;
+  const empty=!alive[1];
   let done=false;
-  if(o.waves && !alive[1])return;
   switch(p.kind){
     case 'secure':
       // Held by the enemy the count runs back, slower than it was won.
@@ -358,7 +362,7 @@ function missionStep(B,alive,dt){
       for(const u of B.veh)if(u.alive && u.team===0 && !u.T.ram && !u.T.awacs && dist(u,goal)<=goal.r)o.crossed.add(u.id);
       o.objectiveTime=o.crossed.size;
       done=o.crossed.size>=p.count;
-      if(!done && !o.waves && !o.pool[0] && o.objectiveTime+B.veh.filter(u=>fighting(u)&&u.team===0&&!o.crossed.has(u.id)).length<p.count)return lose('可撤离的单位不足');
+      if(!done && o.objectiveTime+B.veh.filter(u=>fighting(u)&&u.team===0&&!o.crossed.has(u.id)).length<p.count)return lose('可撤离的单位不足');
       break;
   }
   if(!done)return;

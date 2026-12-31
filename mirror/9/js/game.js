@@ -10,7 +10,7 @@ import { Powers } from './powers.js';
 import { FX, Rigid, unlike } from './fx.js'; import { roofMount, contactPoints } from './contact.js';
 import { World, Marks, Stripes } from './render.js';
 import { Motes } from './motes.js';
-import { Wakes } from './wakes.js';
+import { Wakes } from './wakes.js'; import { Flags } from './flags.js';
 import { Trails, SMOKE, VAPOUR, HAZE, ARC, ROPE } from './trails.js';
 const SINGLE = new Set(['j10', 'f16c', 'f35', 'f35b', 'f35c', 'f2a', 'mirage', 'gripen']);
 
@@ -32,7 +32,7 @@ export class Game {
   constructor({ renderer, lib, fxData, audio, external = true, onEvent = () => { } }) {
     this.r = renderer; this.lib = lib; this.fxData = fxData; this.audio = audio; this.onEvent = onEvent; this.world = new World(renderer, { external }); this.scene = this.world.scene; this.cam = this.world.cam;
     this.time = 0; this.speed = 1; this.slow = 0; this.sel = new Set(); this.vis = new Map(); this.made = []; this.wrecks = []; this.jets = new Map(); this.aim = null; this.t1 = new V3(); this.t2 = new V3(); this.t3 = new V3(); this.q = new THREE.Quaternion();
-    this.marks = new Marks(this.scene, 620); this.stripes = new Stripes(this.scene); this.motes = new Motes(this.scene); this.trails = new Trails(this.scene); this.wakes = new Wakes(this.scene); this.powers = new Powers(this.scene, this); this.me = 0; this.duel = null; this.heard = (k, e) => { try { this['on_' + k]?.(e); } catch (x) { console.error('picture', k, x); } };          // it is called in the middle of a step: an error in the picture must not cut the step short, or two phones compute two battles
+    this.marks = new Marks(this.scene, 620); this.stripes = new Stripes(this.scene); this.motes = new Motes(this.scene); this.trails = new Trails(this.scene); this.wakes = new Wakes(this.scene); this.flags = new Flags(this.scene); this.powers = new Powers(this.scene, this); this.me = 0; this.duel = null; this.heard = (k, e) => { try { this['on_' + k]?.(e); } catch (x) { console.error('picture', k, x); } };          // it is called in the middle of a step: an error in the picture must not cut the step short, or two phones compute two battles
     this.ring = RING; this.troops = lib.soldier === null ? null : new Troops(this, lib.soldier);
     const rg = new THREE.CylinderGeometry(.028, .034, .26, 8).rotateZ(-Math.PI / 2), nose = new THREE.ConeGeometry(.028, .07, 8).rotateZ(-Math.PI / 2).translate(.165, 0, 0); const n = rg.attributes.position.count + nose.attributes.position.count, g = new THREE.BufferGeometry();
     for (const k of ['position', 'normal']) { const a = new Float32Array(n * 3); a.set(rg.attributes[k].array); a.set(nose.attributes[k].array, rg.attributes[k].array.length); g.setAttribute(k, new THREE.BufferAttribute(a, 3)); } g.setIndex([...rg.index.array, ...Array.from(nose.index.array, i => i + rg.attributes.position.count)]);
@@ -60,7 +60,7 @@ export class Game {
   }
   clear() {
     if (this.line) this.line.visible = false; this.hold = false; this.lifted = null; this.troops?.clear(); for (const v of this.vis.values()) this.scene.remove(v.root); this.vis.clear(); for (const w of this.wrecks) this.scene.remove(w.root); this.wrecks = []; if (this.rigid) { for (const b of this.rigid.L) this.scene.remove(b.obj); this.rigid.L = []; } for (const j of this.jets.values()) this.scene.remove(j.root); this.jets.clear(); this.sel.clear(); this.aim = null; this.battle = null; this.later = []; this.slugs = [];
-    if (this.ammo) this.ammo.count = 0; this.fx?.empty(); this.trails?.clear(); this.wakes?.clear(); this.powers.clear(); for (const v of this.made) { for (const g of v.own || []) drop(g); v.mat.dispose(); v.discs?.[0].material.dispose(); } this.made = [];                   // every vehicle has its own materials; the shapes and pictures are shared
+    if (this.ammo) this.ammo.count = 0; this.fx?.empty(); this.trails?.clear(); this.wakes?.clear(); this.flags?.clear(); this.powers.clear(); for (const v of this.made) { for (const g of v.own || []) drop(g); v.mat.dispose(); v.discs?.[0].material.dispose(); } this.made = [];                   // every vehicle has its own materials; the shapes and pictures are shared
     const u = this.world.u; for (const k of ['uShock', 'uLp']) for (const q of u[k].value) q.w = 0; for (const q of u.uShade.value) q.w = 0;   // no light, shade or shock wave of the last fight stays on the camera picture
   }
   /** 0: the own side, 1: the enemy. The own one is always blue, whichever army of the two it is */
@@ -182,6 +182,11 @@ export class Game {
   on_plasmaburst({ x, y, z, r, team }) { this.powers.burst(x, y, z, r, team); this.world.scorch(x, Math.max(0, this.fx.floor(x, z)), z, .5, .5); const P = new V3(x, y, z); this.snd('boom2', P, { v: .7, rate: 1.5 }); this.snd('laser', P, { v: .35, rate: .7 }); }
   on_ram({ u, t, x, y, z }) {
     const v = this.vis.get(u.id), P = new V3(x, y, z), big = !u.air; if (v) { this.sel.delete(u.id); v.dead = true; this.fx.boom(P, big ? 1.05 : .72); if (big) this.world.scorch(x, u.y, z, 1.05, 1); else this.world.scorch(x, Math.max(0, this.fx.floor(x, z)), z, .5, .6); this.snd('boom', P, { v: big ? 1 : .8, rate: big ? .9 : 1.25 }); this.breakUp(v, new V3(-Math.cos(u.a) * 1.4, 2.2, -Math.sin(u.a) * 1.4), 3, big ? 1.2 : .7); this.away(v); } this.onEvent('kill', { u, by: null });
+  }
+  on_flag({z,team,lost}) {
+    const own=team===this.me;
+    if(!lost)this.flags.raised(z);
+    this.audio.signal(lost ? own?'taking':'losing' : own?'ours':'theirs');
   }
   on_reinforcement({u}) {
     if (u.man) this.troops.add(u,0);
@@ -316,7 +321,7 @@ export class Game {
     }
     if (this.pings?.length) { const q0 = this.q.identity(); this.pings = this.pings.filter(p => (p.t += dt) < .6); for (const p of this.pings) { const k = p.t / .6, e = 1 - (1 - k) ** 3; this.marks.put(p.x, Math.max(0, this.fx.floor(p.x, p.z)), p.z, q0, .1, .1, 0, .15 + .55 * (1 - e), p.col, (1 - k * k)); } }
     this.world.escort = B?.driver;
-    if (B && this.sel.size && !B.over) this.chosen(B); this.roof(dt); this.rigid.step(dt); this.order(dt); this.motes.update(B?.driver, this.time, innerHeight, this.world.toSun); this.trails.step(dt); if (this.surface?.domain === 'sea') this.wakes.step(dt, this.vis); F.step(dt, this.cam.position); this.marks.end(); this.ranks(); this.world.syncFx(F, dt); this.world.paint(dt); F.setLight(this.world.key, this.world.amb);
+    if (B && this.sel.size && !B.over) this.chosen(B); this.roof(dt); this.rigid.step(dt); this.order(dt); this.motes.update(B?.driver, this.time, innerHeight, this.world.toSun); this.trails.step(dt); if (this.surface?.domain === 'sea') this.wakes.step(dt, this.vis); this.flags.step(dt, B, this.me, this.cam.position); F.step(dt, this.cam.position); this.marks.end(); this.ranks(); this.world.syncFx(F, dt); this.world.paint(dt); F.setLight(this.world.key, this.world.amb);
   }
   // the machine guns on the roofs: they turn and rise on their own, so one instanced gun and one mount for everybody
   roof(dt) {

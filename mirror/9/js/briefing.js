@@ -1,7 +1,18 @@
 import {CHAPTERS,missionFor} from './campaign.js';
-import {nextReserve,POSTS} from './operations.js';
+import {POSTS} from './operations.js';
+import {glyph,sign,GLYPHS} from './glyphs.js';
 
 const $=s=>document.querySelector(s);
+// The battle screen carries no captions, so the guide explains its signs.
+$('#legend').replaceChildren(...Object.entries({
+  drive:'第一人称',focus:'拉近所选部队',map:'看全图',turn:'拖动时旋转视角',marquee:'拖动时框选',idea:'计谋',
+  scan:'侦察',silent:'静默',decoy:'诱饵',all:'全选',add:'多选',repair:'维修点',radar:'雷达站',ammo:'弹药库'
+}).map(([k,text])=>{
+  const e=document.createElement('li'),i=document.createElement('u');
+  i.style.setProperty('--glyph',sign(GLYPHS[k],1.9));e.append(i,text);return e;
+}),...[...document.querySelectorAll('#selection [data-order]')].map(b=>{
+  const e=document.createElement('li');e.append(b.querySelector('svg').cloneNode(true),b.textContent.trim());return e;
+}));
 const key=m=>'tw-chapter-1-'+m.id;
 function progress(m) {
   try { return JSON.parse(localStorage.getItem(key(m))) || {}; } catch { return {}; }
@@ -67,37 +78,73 @@ export function briefing(map,allowed) {
   return null;
 }
 
+/** how a free battle is won, in one line */
+export function victoryRule(o){
+  return o.win?'占满三点守 '+o.win.need+' 秒，或全歼敌军':'全歼敌机';
+}
+/** The third part of the line is a bare number: seconds to deploy, or to the
+ * end once a side holds every place. Colour and pulse say whose it is. */
+let counted;
+function situation(G,o){
+  const B=G.battle,w=o.win;
+  if(w?.team>=0){
+    const left=Math.max(0,Math.ceil(w.need-w.t));
+    if(counted!==left){
+      if(left===w.need || left<=10 && left>0)G.audio?.signal(w.team===G.me?'count':'danger');
+      counted=left;
+    }
+    return String(left);
+  }
+  counted=undefined;
+  return B.t<o.deploy?String(Math.ceil(o.deploy-B.t)):'';
+}
+function posts(box,G,o){
+  if(box.children.length!==o.zones.length)box.replaceChildren(...o.zones.map((z,i)=>{const e=document.createElement('i');glyph(e,POSTS[i].sign);e.title=POSTS[i].name+'：'+POSTS[i].gain;return e;}));
+  o.zones.forEach((z,i)=>{
+    const e=box.children[i],state=z.contested?'争':z.owner<0?'空':z.owner===G.me?'我':'敌';
+    const text=POSTS[i].name+' '+state;
+    if(e.textContent!==text){e.textContent=text;e.dataset.side=z.contested?'both':z.owner<0?'':z.owner===G.me?'own':'foe';}
+    const fill=Math.round(100*Math.abs(z.progress)),by=(z.progress>0?0:1)===G.me?'own':'foe';
+    if(e.dataset.by!==by)e.dataset.by=by;
+    e.style.setProperty('--fill',fill+'%');
+  });
+}
 let previous,stage,last;
 export function operationHud(G) {
   const B=G.battle,o=B.ops,bar=$('#operation');
   if(previous!==B){
     const tray=$('#stratagem div'),key=$('#strategy');
     $('#stratagem').hidden=!o;tray.hidden=true;key.setAttribute('aria-expanded','false');
-    key.onclick=()=>{tray.lastElementChild.textContent='诱饵 · 干扰来弹';tray.hidden=!tray.hidden;key.setAttribute('aria-expanded',!tray.hidden);};
+    glyph(key,'idea');
+    key.onclick=()=>{tray.hidden=!tray.hidden;key.setAttribute('aria-expanded',!tray.hidden);};
+    for(const b of tray.children){glyph(b,b.dataset.skill);b.title=b.textContent;}
     for(const b of tray.children)b.onclick=()=>{
       if(G.command(['tactic',b.dataset.skill]))key.onclick();
-      else if(b.dataset.skill==='decoy')b.textContent='附近没有锁定的来弹';
+      else if(b.dataset.skill==='decoy'){b.classList.remove('no');void b.offsetWidth;b.classList.add('no');}
       else tray.hidden=true;
     };
-    previous=B;stage=-1;last=-1;bar.hidden=!o;
+    bar.children[1].replaceChildren();previous=B;stage=-1;last=-1;bar.hidden=!o;
     document.body.toggleAttribute('data-operation',!!o);
   }
   if(!o || B.over || last===Math.floor(B.t*5) && stage===o.stage)return;
   last=Math.floor(B.t*5);
   const key=$('#strategy'),fx=o.effects[G.me],wait=Math.ceil(o.ready[G.me]-B.t);
-  const status=fx.until>B.t?({scan:'侦察',silent:'静默',decoy:'诱饵'})[fx.id]+' '+Math.ceil(fx.until-B.t):wait>0?'计谋 '+wait:'计谋';
-  if(key.textContent!==status){key.textContent=status;key.disabled=wait>0;}
+  const live=fx.until>B.t,count=live?Math.ceil(fx.until-B.t):wait>0?wait:'';
+  if(key.dataset.count!==String(count)){
+    key.dataset.count=count;key.disabled=wait>0;key.classList.toggle('live',live);
+    glyph(key,live?fx.id:'idea');
+  }
   const m=o.mission,p=m?.phases[o.stage];
-  const reinforcement=o.pool[0]+o.pool[1]>0?'备用机 我'+o.pool[G.me]+' 敌'+o.pool[1-G.me]:o.waves?'双方增援 '+Math.max(0,Math.ceil(nextReserve(o)-B.t))+'秒':'';
   if(m && stage!==o.stage && o.stage>0)save(m,o.stage);
   stage=o.stage;
-  const took=!m && o.taken && B.t-o.taken.t<4 && o.taken;
   const values=[clock(Math.max(0,Math.ceil(o.limit-B.t))),
-    p?(stage+1)+'/'+m.phases.length+'  '+p.text+sector(p):o.zones.map((z,i)=>POSTS[i].name+(z.owner<0?' –':z.owner===G.me?' 我':' 敌')).join('  '),
-    p?(B.t-o.arrived<3?o.arrivedFor===G.me?'我方增援抵达':o.arrivedFor<0?'双方增援抵达':'敌方增援出现':p.seconds||p.count?Math.floor(o.objectiveTime)+' / '+(p.seconds||p.count)+(p.seconds?' 秒':''):p.kind==='escort'?(o.waiting?'等待掩护':'护送'):'追击'):
-      took?(took.team===G.me?'占领'+POSTS[took.zone].name+'：'+POSTS[took.zone].gain:'敌方占领'+POSTS[took.zone].name):B.t-o.arrived<3?o.arrivedFor===G.me?'我方增援抵达':o.arrivedFor<0?'双方增援抵达':'敌方增援出现':B.t<o.deploy?'部署时间 '+Math.ceil(o.deploy-B.t)+'秒':reinforcement];
-  bar.classList.toggle('news',!!took || B.t-o.arrived<3);
-  values.forEach((v,i)=>{const e=bar.children[i];if(e.textContent!==v)e.textContent=v;});
+    // The task is spelled out when it begins; after that its number will do.
+    p?(stage+1)+'/'+m.phases.length+(B.t-o.phaseStart<7?'  '+p.text:''):null,
+    p?(p.seconds||p.count?Math.floor(o.objectiveTime)+' / '+(p.seconds||p.count):''):situation(G,o)];
+  if(!p)posts(bar.children[1],G,o);
+  bar.classList.toggle('news',!!m && B.t-o.arrived<3 || !m && !!o.taken && B.t-o.taken.t<4);
+  bar.classList.toggle('ahead',o.win?.team===G.me);bar.classList.toggle('danger',o.win?.team===1-G.me);bar.classList.toggle('paused',!!o.win?.paused);
+  values.forEach((v,i)=>{const e=bar.children[i];if(v!==null && e.textContent!==v)e.textContent=v;});
 }
 export function finishChapter(B,win) {
   const o=B.ops,m=o.mission,i=CHAPTERS.findIndex(c=>c.id===m.id),next=CHAPTERS[i+1];

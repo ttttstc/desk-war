@@ -2,7 +2,7 @@
 // hit targets, including when a pinch or a turn changes the viewing angle.
 
 
-import {POSTS} from './operations.js';
+import {glyph} from './glyphs.js';
 import { seaRange } from './shipwar.js';
 import {radarRange, lockRange, visible, lastSeen} from './airspace.js';
 
@@ -14,6 +14,7 @@ export function overviewHud({current,full,active}) {
     const {game,ar}=current();
     enabled=!!((game.field.surface.domain || game.battle.ops) && ar?.orb);
     layer.hidden=button.hidden=!enabled;
+    glyph(button,'focus');
     if(!enabled)return;
     ctx ||= layer.getContext('2d');
     ({width,depth}=game.field.surface);
@@ -55,18 +56,17 @@ export function overviewHud({current,full,active}) {
     }
     c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
     const caption=detail()?'全图':'聚焦';
-    if(button.textContent!==caption)button.textContent=caption;
+    if(button.textContent!==caption){button.textContent=caption;glyph(button,detail()?'map':'focus');}
     const op=G.battle.ops;
     if(op){
       c.save();
       const project=(x,z,y)=>G.screen({x,z,y,air:true},W,H);
-      function label(p,t,color){
-        if(!p)return;
-        const [x,y]=p;
-        c.font='bold 13px serif';c.textAlign='center';c.textBaseline='middle';
-        const w=c.measureText(t).width+10;
-        c.fillStyle='#0a1c1dd9';c.fillRect(x-w/2,y-11,w,21);
-        c.fillStyle=color;c.fillText(t,x,y);
+      // a shield over what is guarded, a cross-hair over what is hunted
+      function badge([x,y],own,live){
+        c.lineWidth=2;c.strokeStyle=own?'#8fd8ff':'#ffb27a';c.setLineDash(live?[]:[3,3]);c.beginPath();
+        if(own){c.moveTo(x-8,y-9);c.lineTo(x+8,y-9);c.lineTo(x+8,y);c.quadraticCurveTo(x+7,y+7,x,y+10);c.quadraticCurveTo(x-7,y+7,x-8,y);c.closePath();}
+        else{c.arc(x,y,7,0,Math.PI*2);for(const [i,j] of [[0,-1],[1,0],[0,1],[-1,0]]){c.moveTo(x+i*4,y+j*4);c.lineTo(x+i*11,y+j*11);}}
+        c.stroke();c.setLineDash([]);
       }
       op.zones.forEach((z,i)=>{
         if(op.mission && op.goal!==z)return;
@@ -75,20 +75,24 @@ export function overviewHud({current,full,active}) {
         const height=G.field.surface.domain==='air'?7:Math.max(0,G.field.ground(z.x,z.z))+.05;
         const p=project(z.x,z.z,height);
         if(!p)return;
-        c.beginPath();
+        if(op.mission){c.beginPath();
         for(let j=0;j<=36;j++){
           const a=Math.PI*j/18,q=project(z.x+z.r*Math.cos(a),z.z+z.r*Math.sin(a),height);
           if(q)c.lineTo(...q);
         }
         c.fillStyle=col+(objective?'30':'10');c.fill();c.strokeStyle=col;
-        c.lineWidth=objective?2:1;c.setLineDash(objective?[]:[6,5]);c.stroke();
-        label(p,op.mission?'ABC'[i]+(objective?'  目标':''):POSTS[i].name+' · '+POSTS[i].tip,col);
-        if(z.progress){c.fillStyle=(z.progress>0)===(G.me===0)?'#75d6ff':'#ff8f72';c.fillRect(p[0]-10,p[1]+10,20*Math.abs(z.progress),2);}
+        c.lineWidth=objective?2:1;c.setLineDash(objective?[]:[6,5]);c.stroke();}
+        // Under the near edge of the ring: the middle belongs to the flag.
+        if(!op.mission)for(let j=0;j<12;j++){
+          const a=Math.PI*j/6,q=project(z.x+z.r*Math.cos(a),z.z+z.r*Math.sin(a),height);
+          if(q && q[1]>p[1])p[1]=q[1];
+        }
+        if(z.progress && Math.abs(z.progress)<1){c.fillStyle='#0a1c1dd9';c.fillRect(p[0]-26,p[1]+4,52,5);c.fillStyle=(z.progress>0)===(G.me===0)?'#75d6ff':'#ff8f72';c.fillRect(p[0]-25,p[1]+5,50*Math.abs(z.progress),3);}
       });
       if(op.mark?.alive){
         const m=op.mark, live=m.team===G.me || visible(m,G.me);
         const at=live?m:lastSeen(G.battle,m), p=at && G.screen({...m,x:at.x,z:at.z},W,H);
-        if(p)label([p[0],p[1]-26],m.team!==G.me?live?'拦截':'最后发现':'保护','#ffe376');
+        if(p)badge([p[0],p[1]-26],m.team===G.me,live);
       }
       c.restore();
     }
@@ -165,14 +169,7 @@ export function overviewHud({current,full,active}) {
       if(u.faint && u.team!==G.me){
         // Heard, not seen: its radar gives a rough bearing only.
         c.setLineDash([3,4]);c.lineWidth=1.6;c.strokeStyle='#ffd76a';c.beginPath();c.arc(x,y,17,0,Math.PI*2);c.stroke();c.setLineDash([]);
-        c.font='bold 12px "Desk Sans",sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#17232c';
-        c.strokeText('电磁信号',x,y-22);c.fillStyle='#ffd76a';c.fillText('电磁信号',x,y-22);
         continue;
-      }
-      if(u.T.radar && (u.T.awacs || selected || target)){
-        const label=u.T.awacs?(u.scanUntil>G.battle.t?'增强扫描':'预警机'):u.leg==='extend'?'脱离':u.tracking?(u.tracking.linked?'预警引导':'雷达锁定'):'搜索';
-        c.font='bold 12px serif';c.textAlign='center';c.lineWidth=3;
-        c.strokeStyle='#17232c';c.strokeText(label,x,y-16);c.fillStyle=color;c.fillText(label,x,y-16);
       }
       if(wide && !small && !u.T.radar){
         const v=y-Math.max(8,size*.5)-1;

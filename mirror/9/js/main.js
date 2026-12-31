@@ -1,4 +1,4 @@
-import {briefing,operationHud,finishChapter} from './briefing.js';
+import {briefing,operationHud,finishChapter,victoryRule} from './briefing.js';
 import {SCALES} from './operations.js';
 // Screens, camera session, touch control. The fight itself lives in game.js.
 import { overviewHud } from './overview.js';
@@ -98,7 +98,8 @@ const show = s => { state = s; document.body.dataset.state = s;
   if (s === 'over') toast(null, 'hint');
   if (s === 'fight') {
     orders.reset(ar?.virtual); overview.reset(); operationHud(game);
-    toast(mission ? mission.title+' · '+mission.brief : surface?.domain==='air' ? '拖动旋转，点按选机，点「框选」选择多架' : TOUCH ? '点选或框选部队，点地面移动，点敌人集火' : '左键选兵，右键移动或集火，Ctrl+数字编队', 'hint', 3300);
+    const controls = surface?.domain==='air' ? '拖动旋转，点按选机，点「框选」选择多架' : TOUCH ? '点选或框选部队，点地面移动，点敌人集火' : '左键选兵，右键移动或集火，Ctrl+数字编队', rule = game.battle?.ops && !mission ? '取胜：'+victoryRule(game.battle.ops) : '';
+    toast(mission ? mission.title+' · '+mission.brief : rule || controls, 'hint', rule ? 5200 : 3300);
   } }; let toastK = null;
 function toast(t, key = 'msg', ms = 0) { const e = $('#toast'); if (t == null) { if (toastK === key) { e.classList.remove('on'); toastK = null; } return; } if (toastK === key && e.textContent === t) return; toastK = key; e.dataset.kind = key; e.textContent = t; e.classList.add('on'); clearTimeout(e._t); if (ms) e._t = setTimeout(() => toast(null, key), ms); }
 function panel(title, text, buttons, code = '') { const p = $('#panel'); p.querySelector('.code').innerHTML = code && svg(code); p.querySelector('h2').textContent = title; p.querySelector('p').textContent = text || ''; const b = p.querySelector('.acts'); b.replaceChildren(...buttons.map(([t, f, cls, stay]) => { const e = document.createElement('button'); e.className = 'btn ' + (cls || ''); e.textContent = t; e.onclick = () => { if (!stay) p.classList.remove('on'); f(); }; return e; })); p.classList.add('on'); }

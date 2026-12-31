@@ -21,11 +21,11 @@
 }
 #cockpit #ordnance.arming {color:#afffde;border-color:#afffde;box-shadow:inset 0 -2px #afffde}
 @media(pointer:fine){
-  #takeControl:after,#giveBack:after {content:"  V"}
-  #nextUnit:after {content:"  Tab"}
-  #cockpit:not(.clean) #trigger:after {content:"  空格"}
-  #cockpit:not(.clean) #ordnance:after {content:"  Q"}
-  #cockpit:not(.clean) #counter:after {content:"  F"}
+
+
+
+
+
   #cockpit #pilotHelp {display:block;bottom:8px;font-size:12px}
 }
 
@@ -156,4 +156,42 @@
  #hud #pause {width:44px;height:44px}
 }
 @media(prefers-reduced-motion:reduce){#cockpit.handover #sight:before {animation-duration:.01s}}
+/* The battle screen speaks in signs: the words are there, but not drawn. */
+.glyph {font-size:0!important}
+.glyph:before {content:"";display:inline-block;vertical-align:middle;width:21px;height:21px;background:currentColor;mask:var(--glyph) center/contain no-repeat;-webkit-mask:var(--glyph) center/contain no-repeat}
+#hud .glyph:after {content:none}
+#hud #strategy:after {content:attr(data-count);font:500 17px/1 var(--num);margin-left:6px;vertical-align:middle}
+#hud #strategy[data-count=""]:after {content:none}
+#strategy.live {color:var(--mark)}
+#stratagem .no {animation:refuse .35s}
+@keyframes refuse {25% {transform:translateX(-5px)} 75% {transform:translateX(5px)}}
+#hud .side:before {content:none}
+#selection button:not(#clearSelection) {font-size:0!important;gap:0!important}
+#hud #selection svg {display:block!important;width:21px}
+#selectedCount {font:500 19px/1 var(--num)!important}
+#throttle b {font-size:0!important}
+#emcon.call {animation:push .8s infinite alternate}
+#operation span {font:500 22px/1 var(--num)}
+#operation.paused span {animation:push .5s infinite alternate}
+#operation b {display:flex;gap:5px}
+#operation b:empty {display:none}
+#operation i {display:grid;place-items:center;width:32px;height:26px;color:#e9eee9;background:linear-gradient(90deg,var(--by) var(--fill,0%),#ffffff1f 0)}
+#operation i[data-by=own] {--by:#1f7fc4}
+#operation i[data-by=foe] {--by:#c4402a}
+#operation i[data-side=both] {color:#171a10;background:#ffd84d}
+#operation.ahead span:last-child {color:#8fd8ff;font-weight:700}
+#operation.danger span:last-child {color:#ffab95;font-weight:700}
 #operation.news span:last-child {color:var(--mark);font-weight:700}
+
+#cockpit:not(.clean) #pilotWeapons button {background:var(--glyph) center/28px no-repeat #18211fdc;color:#fff;font:500 17px/1 var(--num);text-align:right;vertical-align:top;padding:0 7px 30px}
+#cockpit:not(.clean) #pilotWeapons #trigger {background-image:var(--gun);background-size:36px;box-shadow:inset 0 0 0 2px var(--mark)}
+#cockpit:not(.clean) #pilotWeapons button.waiting {color:#b9b6a5}
+#liftPower button {font-size:0!important}
+#liftPower button:before {content:"";display:block;width:14px;height:14px;margin:5px auto 0;border:solid;border-width:3px 0 0 3px;transform:rotate(45deg)}
+#liftPower button+button:before {margin:-6px auto 0;transform:rotate(225deg)}
+
+#legend {list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 14px}
+#legend li {display:flex;align-items:center;gap:9px}
+#legend :is(u,svg) {flex:none;width:22px;height:22px;color:var(--mark)}
+#legend u {background:currentColor;mask:var(--glyph) center/contain no-repeat;-webkit-mask:var(--glyph) center/contain no-repeat}
+#guideList #legend svg {fill:none;stroke:currentColor;stroke-width:2}

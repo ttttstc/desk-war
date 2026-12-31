@@ -1,6 +1,7 @@
 // Screen gestures only choose recipients. Local and network battles share the same orders.
 import { short, together } from './battle.js';
 import { called, place } from './muster.js';
+import { glyph } from './glyphs.js';
 
 const $ = id => document.getElementById(id);
 const members = u => u.man ? u.q.men : [u];
@@ -104,7 +105,7 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
     size = n;
     bar.hidden = !n;
     panel.classList.toggle('open', n > 0);
-    count.textContent = '已选 ' + n;
+    count.textContent = n;
     if (!n) { arm(''); land.hidden = true; }
   }
   function clear() {
@@ -115,7 +116,8 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
   function reset(virtual) {
     groups.clear(); shown = ''; size = -1; turn = 0;
     airMap=virtual && getGame().field.surface.domain==='air';
-    orbit.textContent=airMap?'框选':'旋转';
+    orbit.textContent=airMap?'框选':'旋转';glyph(orbit,airMap?'marquee':'turn');
+    glyph(all,'all');glyph(multi,'add');glyph($('takeControl'),'drive');
     orbit.title=airMap?'切换拖动框选和旋转。按住 Shift 拖动可加选':'拖动旋转视角。双指平移、缩放或旋转';
     clear(); toggleCamera(false); orbit.hidden = !virtual;
     box.classList.remove('on');
@@ -126,7 +128,6 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
     const G = getGame();
     if (!G.sel.size) return;
     groups.set(n, new Set(G.sel)); squads();
-    message('已编为 ' + n + ' 队');
   }
   let latest = [0, 0];
   function recall(n) {
@@ -171,7 +172,7 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
     if (!getGame().sel.size) return;
     if (k !== 'hold' && k !== 'free') return arm(k === action ? '' : k);
     if (!getGame().command([k === 'hold' ? 'h' : 'f', ids(chosen())])) return;
-    arm(''); message(k === 'hold' ? airMap ? '守住这片空域，来敌进入射程就打' : '原地坚守，只还击' : '自行选择目标作战');
+    arm('');
   }
   for (const b of bar.querySelectorAll('[data-order]')) b.onclick = () => order(b.dataset.order);
   const KEYS = { m:'move', g:'advance', f:'focus', h:'hold', r:'free' };
@@ -242,7 +243,6 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
       if (!can.length) { message('所选部队无法攻击这个目标'); return; }
       if (G.command(['a',enemy.id,ids(can)])) {
         G.ping(enemy.x,enemy.z,1);
-        message(can.length + ' 个单位集火' + (can.length < selected.length ? '，其余单位无法攻击' : ''));
         arm(''); toggleAdd(false);
       }
       return;
@@ -258,8 +258,6 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
     const advance = action === 'advance';
     if (G.command([advance ? 'g' : 'm',short(dest[0]),short(dest[1]),ids(selected)])) {
       G.ping(...dest,advance ? 1 : 0); arm(''); toggleAdd(false);
-      const what = walkers.length && ground(G.field, ...dest);
-      message((advance ? '推进' : '移动') + (what ? '到' + what[0] + '，' + what[1] : dest === hit ? '到标记位置' : '到附近可通行位置'));
     }
   }
   return { tap, drag, hover, restore, sync, reset, disarm:() => arm(''), get camera(){return airMap ? !camera && !additive : camera;}, get armed(){return !!action;} };

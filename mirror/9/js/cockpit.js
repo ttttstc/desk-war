@@ -10,8 +10,9 @@ import { seaHud } from './sea-hud.js';
 import { seaRange } from './shipwar.js';
 import { gyro, supported } from './gyro.js';
 import {POSTS} from './operations.js';
+import {sign,GLYPHS} from './glyphs.js';
 import { called } from './muster.js';
-import { EQUIPMENT, NATIONS } from './arsenal.js';
+import { EQUIPMENT } from './arsenal.js';
 
 const $=s=>document.querySelector(s);
 const cap=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
@@ -53,8 +54,9 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   };
   for (const [id,d] of Object.entries(icons)) {
     const b=$('#'+id);
-    b.style.setProperty('--glyph','url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="'+d+'"/></svg>')+'")');
+    b.style.setProperty('--glyph',sign(d));if(b.closest('#pilotTop'))b.classList.add('glyph');
   }
+  $('#trigger').style.setProperty('--gun',sign(GLYPHS.focus));
   const ctx=$('#radar').getContext('2d'), keys=new Set(), presses=new Map();
   const world=new Matrix4(), eye=new Vector3(), aim=new Vector3(), v=new Vector3();
   let active=null, B=null, unit=null, weapons, joy=null, look=null, zoom=false, radarAt=0;
@@ -183,17 +185,12 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     warningAt=0;
     document.body.dataset.driving=plane?'air':u.T.ship?'sea':u.man?'foot':'land';
     shell.hidden=false;
-    put($('#pilotName'),(u.nation && !plane && !ship?NATIONS[u.nation]+' · ':'')+name(u));
+    put($('#pilotName'),name(u));
     put($('#pilotHelp'),keyboard.matches?'WASD 移动 · 鼠标瞄准':'');
     shell.classList.remove('hurt','locked'); marker.hidden=true;
     flare.classList.remove('urgent');
     secondary.hidden=!weapons[1]; flare.hidden=!u.T.flares;
     $('#nextUnit').hidden=list.length<2;
-    try{
-      if(plane && supported() && !tilt.on && !localStorage.getItem('tw-tilt-tip')) {
-        localStorage.setItem('tw-tilt-tip','1');hint='点左上角体感键，可倾斜手机操控';hintUntil=B.t+4.5;
-      }
-    }catch{}
     sync();
   }
   function perspective(cam,aspect) {
@@ -424,7 +421,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       e.classList.toggle('out',out);
       e.style.opacity=!out && Math.abs(x)*W<90 && Math.abs(y)*H<60 ? .45 : 1;
       e.firstElementChild.style.transform=out?'rotate('+Math.atan2(x*W,y*H).toFixed(2)+'rad)':'';
-      put(e.lastElementChild,w.label+(w.r && d<w.r?' · 已进入':'  '+(u.T.fighter||u.T.mast?lengthText(d*airScale(game().surface.table,game().tank).unit):d.toFixed(0))));
+      put(e.lastElementChild,w.r && d<w.r?'':u.T.fighter||u.T.mast?lengthText(d*airScale(game().surface.table,game().tank).unit):d.toFixed(0));
     });
   }
   function radar(u,yaw) {
@@ -489,9 +486,9 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       button.classList.toggle('waiting',cooling||ammo===0);
       return;
     }
-    // The bar fills while it reloads. No running number: a caption that changes
-    // its width moves the buttons beside it under the thumb.
-    put(button,caption+(ammo==null?'':' ×'+Math.max(0,ammo)));
+    // The bar fills while it reloads; only what can run out is counted.
+    put(button,ammo==null?'':String(Math.max(0,ammo)));
+    if(button.title!==caption){button.title=caption;button.setAttribute('aria-label',caption);}
     const waiting=cd>.05;
     if(!waiting) button.span=0; else if(!(button.span>=cd)) button.span=cd;
     button.style.setProperty('--load',waiting?(1-cd/button.span).toFixed(3):'1');
@@ -529,10 +526,8 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       visor.classList.remove('struck','killed');void visor.offsetWidth;visor.classList.add(kind);
       kills=u.kills;hitAt=h.hitAt??hitAt;
     }
-    const speed=Math.abs(u.v||0);
     const heading=((Math.round(u.a*180/Math.PI)+90)%360+360)%360;
-    put(motion,(u.air?'高度 '+u.y.toFixed(1)+'　':u.man?'':'航向 '+heading+'°　')+
-      (u.v<-.02?'倒车 ':speed>.04?'速度 ':'静止')+(speed>.04?speed.toFixed(1):''));
+    put(motion,u.air?'↕ '+u.y.toFixed(1):u.man?'':heading+'°');
     const flight=wing && ({launch:'正在起飞',attack:'攻击中',return:'返航中',land:'正在降落'})[wing.phase];
     let message=flight || h.reason || (t?.alive?'锁定 · '+name(t):'');
     if (T.fighter) {
@@ -561,38 +556,34 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       shell.classList.toggle('painted',!!hunter||inbound);
       if(watched && !hunter && !inbound && u.boosting){hint='已摆脱锁定';hintUntil=B.t+1.4;}
       watched=!!hunter;
-      message=u.evadedUntil>B.t?'已摆脱导弹':h.alt && !u.tracking?h.reason:pending && u.cool2<=0?'锁定中 · 自动发射':
-        hunter?'被雷达锁定 · '+(u.cooling?'转向规避':'加推力摆脱'):'';
+      message=u.evadedUntil>B.t?'已摆脱导弹':h.alt && !u.tracking?h.reason:hunter?u.cooling?'转向规避':'加推力摆脱':'';
     }
     if (T.mast) {
       contact=drawSea(game(),u);
       filmTarget=contact?.alive && visible(contact,u.team) && !contact.faint?contact:null;
       portrait.hidden=!filmTarget;
       if(filmTarget)put(portrait.lastElementChild,name(filmTarget)+'  '+Math.ceil(100*filmTarget.hp/filmTarget.max)+'%');
-      put(motion,(Math.abs(h.gas)>.2?h.gas>0?h.gas>.85?'全速':'前进':'倒车':'停车')+'  '+heading+'°');
+      put(motion,heading+'°');
       emcon.classList.toggle('pressed',!!u.emit);emcon.setAttribute('aria-pressed',!!u.emit);
       if(T.arms) {
         const arm=armOf(u);
         put(rails.children[1].firstElementChild,arm.name);
-        put(rails.children[1].lastElementChild,arm.tag+' '+lengthText(seaRange(u)*airScale(game().surface.table,game().tank).unit)+(T.sam?' · 防空 '+u.samLoad:''));
+        put(rails.children[1].lastElementChild,lengthText(seaRange(u)*airScale(game().surface.table,game().tank).unit));
         const far=contact?Math.hypot(contact.x-u.x,contact.z-u.z):1e9;
         shell.classList.toggle('locked',!!contact && !contact.faint && far<=seaRange(u) && u.cool2<=0 && u.racks>0);
       } else {
         if(T.wingOptions){put(rails.children[1].firstElementChild,u.wing==='j15t'?'歼-15T':'歼-35');put(rails.children[1].lastElementChild,'舰载机');}
         shell.classList.toggle('locked',!!contact && !contact.faint && u.cool<=0);
       }
-      if(!flight)message=h.noticeUntil>B.t?h.notice:contact?contact.faint?'只有电磁信号 · 开雷达确认':'':u.emit?'搜索中':'雷达静默 · 点雷达键搜索';
+      if(!flight){message=h.noticeUntil>B.t?h.notice:'';emcon.classList.toggle('call',!u.emit && !contact && B.t>4);}
     }
-    if (T.awacs) message=(u.scanUntil>B.t?'增强扫描':'共享航迹')+' · '+B.veh.filter(v=>v.team!==u.team && v.alive && v.linked).length;
     if (!T.mast && !message && h.noticeUntil>B.t) message=h.notice;
     if (hintUntil>B.t) message=hint;
     if (u.inward) message='接近边界 · 自动转向';
     if (inbound) {
       message=threat.kind==='torpedo'?'鱼雷来袭':'导弹来袭';
       if (T.fighter) {
-        const a=Math.atan2(threat.z-u.z,threat.x-u.x)-u.a;
-        const clock=(Math.round(a*6/Math.PI)+12)%12||12;
-        message+=' · '+clock+' 点钟'+(nearest<=22 && u.flares && B.t-u.flareT>=1.6?' · 放诱饵':u.boosting?' · 摆脱中 '+Math.round(100*(1-Math.max(0,threat.grip)))+'%':' · '+(drawFlight.side<0?'向左':'向右')+'急转'+(u.cooling?'':'加推力'));
+        message=nearest<=22 && u.flares && B.t-u.flareT>=1.6?'放诱饵':(drawFlight.side<0?'向左':'向右')+'急转';
         if(ready() && B.t>=warningAt) {
           game().audio?.alarm(nearest<9);
           warningAt=B.t+(nearest<9?.23:.62);
@@ -601,7 +592,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     }
     if (inbound && T.mast) {
       const n=B.shots.filter(s=>s.asm && s.tgt===u && s.team!==u.team && !s.fooled && !s.down).length;
-      if(n)message=n+' 枚导弹来袭'+(nearest<15 && u.flares?' · 放干扰弹':'');
+      if(n)message=nearest<15 && u.flares?'放干扰弹':'导弹 ×'+n;
       if(ready() && B.t>=warningAt){game().audio?.alarm(nearest<14);warningAt=B.t+(nearest<14?.34:1.1);}
     }
     put(status,message);

@@ -321,13 +321,35 @@ for(const id of ['tub','sink']) {
     const [a,b,c]=B.ops.zones,gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)-p.r-q.r;
     assert(gap(a,b)>a.r && gap(b,c)>a.r,'places apart');
     Object.assign(u,{x:-60,z:0,think:999,cool:50,hp:u.max/2});Object.assign(t,{x:60,z:0,think:999,cool:50});
-    for(const z of B.ops.zones)z.owner=owner;
+    for(const z of B.ops.zones){z.owner=owner;z.progress=owner<0?0:1;}
     for(let i=0;i<60*4;i++){u.v=t.v=0;B.step(1/60);}
     return {hp:u.hp/u.max,cool:u.cool,marked:t.spotted>B.t,other:t.cool};
   };
   const none=run(-1),own=run(0);
   assert(own.hp>none.hp && own.cool<none.cool-.5 && own.marked && !none.marked && own.other===none.other,'places pay');
   assert.equal(duel('living','f22','j20',{operations:true}).ops.zones.length,0);
+}
+// Flags: raised by presence, frozen while disputed, kept when left alone, and
+// lowered before the other side's goes up. All three, held long enough, win.
+{
+  const B=duel('pool','burke','kunming',{operations:true}),[u,t]=B.veh,o=B.ops,[a,b,c]=o.zones;
+  const run=s=>{for(let i=0;i<s*60&&!B.over;i++){u.v=t.v=0;for(const q of [u,t]){q.think=q.cool=q.cool2=999;q.stores.forEach(e=>e.cool=999);q.order=null;q.x=q.at.x;q.z=q.at.z;q.hp=q.max;}o.press=1e9;B.hurtT=B.t;B.step(1/60);}};
+  const away={x:B.f.bounds.minx+8,z:0},far={x:B.f.bounds.maxx-8,z:0};
+  u.at=a;t.at=far;run(4);assert(a.owner===-1 && a.progress>.3,'half way up');
+  run(5);assert.equal(a.owner,0);
+  u.at=away;run(20);assert(a.owner===0 && a.progress===1,'the flag stays');
+  t.at=a;u.at={x:a.x+3,z:a.z};run(6);assert(a.owner===0 && a.progress===1 && a.contested,'disputed');
+  u.at=away;run(9);assert(a.owner===-1 && a.progress<=0,'lowered first');run(9);assert.equal(a.owner,1);
+  t.at=far;for(const z of o.zones)Object.assign(z,{owner:0,progress:1});
+  run(20);assert(o.win.team===0 && o.win.t>18,'counting');
+  t.at=b;const held=o.win.t;run(3);assert(o.win.paused && o.win.t<held+1,'paused');
+  run(7);assert(b.owner===-1 && o.win.team===-1 && o.win.t===0,'count lost');
+  t.at=far;Object.assign(b,{owner:0,progress:1});run(o.win.need+2);
+  assert(B.over?.winner===0 && o.reason==='占满三点','three places win');
+  // Nobody comes back: neither ships nor aircraft.
+  const A=duel('living','f22','j20',{operations:true});A.veh[1].hp=0;A.damage(A.veh[1],1e6,A.veh[0],1,0,'missile');
+  for(let i=0;i<60&&!A.over;i++)A.step(1/60);
+  assert(A.over?.winner===0 && A.units.length===2,'no spare aircraft');
 }
 // The shared decoy order with an interceptor beside a deck jet.
 {
