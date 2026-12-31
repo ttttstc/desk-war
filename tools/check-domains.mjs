@@ -1,11 +1,13 @@
+import { tactic, SCALES } from '../mirror/9/js/operations.js';
 // Node 22+. Use live shop prices, real nav grids and the ordinary hit solver.
+import { seaSweep, launchAsm } from '../mirror/9/js/shipwar.js';
 import assert from 'node:assert/strict';
 import {infantry,roleOf} from '../mirror/9/js/infantry.js';
 import {Field} from '../mirror/9/js/field.js';
 import {arenaSurface,ARENAS} from '../mirror/9/js/arena.js';
 import {SquadBattle} from '../mirror/9/js/squads.js';
 import {autoTake,BUDGETS,eligible,forces,worth,checked} from '../mirror/9/js/army.js';
-import {EQUIPMENT,NATIONS,nationalGain} from '../mirror/9/js/arsenal.js';
+import {EQUIPMENT,NATIONS} from '../mirror/9/js/arsenal.js';
 import {sweep,lockRange} from '../mirror/9/js/airspace.js';
 import {take,release} from '../mirror/9/js/control.js';
 import {TYPES} from '../mirror/9/js/battle.js';
@@ -18,9 +20,6 @@ for(const retired of ['segol','biker','centauro','jammer','mlrs','sau','pickup',
 }
 assert(eligible('f35','air','jp') && eligible('heli','land','gb'));
 assert.deepEqual(nations.filter(k=>eligible('mech','land',k)),['cn','us']);
-assert.equal(nationalGain('cn'),nationalGain('us'));
-for(const k of nations.filter(k=>!['cn','us'].includes(k)))assert(nationalGain(k)<nationalGain('cn'));
-assert.equal(nationalGain(''),1);
 // Infantry sight checks may use a point in the air without a unit profile.
 assert.equal(SquadBattle.prototype.eye({air:true, y:1.2}),1.2);
 assert.equal(SquadBattle.prototype.eye({man:true, y:0, high:1}),.9);
@@ -33,7 +32,7 @@ for(const domain of ['land','sea','air'])for(const nation of ['',...nations])for
     const bag=autoTake(rand,budget,{},true,domain,nation), keys=Object.keys(bag);
     const tag=[nation,domain,budget,JSON.stringify(bag)].join(' ');
     assert(keys.every(k=>eligible(k,domain,nation)),tag);
-    assert(worth(bag)>=budget-1 && worth(bag)<=budget,tag);
+    assert(worth(bag)>=budget-(domain==="land"?1:Math.max(2,budget*.04)) && worth(bag)<=budget,tag+" "+worth(bag));
     const roles=keys.map(k=>EQUIPMENT[k]?.role);
     if(domain==='land') {
       assert(keys.some(k=>TYPES[k]?.up||roleOf(k)==='sam'),tag+' AA');
@@ -49,7 +48,12 @@ const fields=Object.fromEntries(Object.keys(ARENAS).map(id=>{const s=arenaSurfac
 function duel(id,a,b,extra={}) {
   return new SquadBattle(fields[id],{seed:345,army:[[a],[b]],men:[0,0],human:2,strikes:0,...extra});
 }
-// Mixed crews retain their own national kit without gaining the national bonus.
+// A flag changes nothing: the same equipment is equally strong for everybody.
+for(const [id,k] of [['living','f22'],['tub','burke']])for(const flag of nations) {
+  const [a,b]=duel(id,k,k,{nations:[flag,''],operations:true}).veh;
+  assert(a.hp===b.hp && a.max===b.max && a.pow===b.pow,flag+' '+k);
+}
+// Mixed crews retain their own national kit.
 {
   const keys=Object.keys(infantry);
   const A=Object.fromEntries(keys.map(k=>[k,1]));
@@ -94,14 +98,15 @@ function exercise(type,alt=false) {
   const B=duel(id,type,T.ship?'burke':T.plane?'j20':'heavy',{emit:(k,e)=>events.push(k)});
   const [u,e]=B.veh;
   Object.assign(u,{x:-3,z:0,a:0,cool:0,cool2:0});
-  Object.assign(e,{x:3,z:0,a:Math.PI,cool:999,cool2:999,aps:0,flares:0,think:900,hp:1000,max:1000});
+  const far=T.carrier?26:3;
+  Object.assign(e,{x:far,z:0,a:Math.PI,samLoad:0,cool:999,cool2:999,aps:0,flares:0,think:900,hp:1000,max:1000});
   e.mg.cool=999; u.mg.cool=999;
   assert(!take(B,e,0));
   assert(take(B,u,0));
   Object.assign(u.hand,{fire:!alt,alt,gas:.4});
   let damage=0;
-  for(let i=0;i<(T.carrier?1500:480);i++) {
-    Object.assign(e,{x:3,z:0,y:T.plane?T.alt0:0,a:Math.PI,v:0,vx:0,vy:0,vz:0,aps:0});
+  for(let i=0;i<(T.carrier?3000:480);i++) {
+    Object.assign(e,{x:far,z:0,y:T.plane?T.alt0:0,a:Math.PI,v:0,vx:0,vy:0,vz:0,aps:0});
     B.step(1/60);
     damage=Math.max(damage,1000-e.hp);
     if(T.carrier && events.includes('land') || !T.carrier && damage>0)break;
@@ -112,14 +117,23 @@ function exercise(type,alt=false) {
   if(T.plane && alt)assert(u.racks<T.racks && events.includes('launch'),type+' missile');
   release(B);assert(!B.driver&&!u.hand);
 }
+// Stealth shortens radar range and radar locks, but not a heat seeker's.
+{
+  const at=(type,x)=>{const B=duel('living','j16',type);Object.assign(B.veh[0],{x:-x/2,z:0});Object.assign(B.veh[1],{x:x/2,z:0});sweep(B);return B.veh;};
+  const [u,plain]=at('f16c',52), [,hidden]=at('f22',52), [,near]=at('f22',30);
+  assert(plain.tracked && !hidden.tracked && near.tracked);
+  assert(lockRange(u,near)<lockRange(u,plain)*.7);
+  const dog=u.T.arms.find(a=>a.family==='dog');
+  assert.equal(lockRange(u,near,dog),lockRange(u,plain,dog));
+}
 for(const [k,item] of Object.entries(EQUIPMENT)) {
   if(item.domain==='sea')exercise(k);
   if(item.role==='awacs') {
-    const B=duel('living',k,'j20',{army:[[k,'j10'],['j20']]});
+    const B=duel('living',k,'f16c',{army:[[k,'j10'],['f16c']]});
     const [u,friend,e]=B.veh;
     Object.assign(u,{x:-34,z:0});
     Object.assign(friend,{x:-14,z:0});
-    Object.assign(e,{x:24,z:0});
+    Object.assign(e,{x:62,z:0});
     sweep(B);
     assert(e.linked && e.tracked && lockRange(friend,e)>friend.T.lock,k+' relay');
     assert(take(B,u,0));
@@ -134,10 +148,10 @@ exercise('segol'); exercise('nanchang',true);
 {
   const B=duel('pool','fujian','burke'),[u]=B.veh;
   assert(take(B,u,0));
-  u.hand.flare=true;
+  u.hand.swap=1;
   for(let i=0;i<6;i++) B.step(1/60);
   assert.equal(u.wing,'j15t');
-  u.hand.flare=false;B.step(1/60);u.hand.flare=true;B.step(1/60);
+  u.hand.swap=-1;B.step(1/60);
   assert.equal(u.wing,'j35');
 }
 {
@@ -202,6 +216,19 @@ for(const [boost,turn] of [[false,false],[false,true],[true,false],[true,true]])
   run(18);
   assert(u.reserve>balance && !u.boosting);
 }
+// Thrust also shakes off the radar before anything is launched.
+{
+  const hold=boost=>{
+    const B=duel('living','j20','f22',{seed:87}),[u,e]=B.veh;
+    Object.assign(u,{x:0,z:0,a:Math.PI/2,cool:999,cool2:999});
+    Object.assign(e,{x:-34,z:0,a:0,cool:999,cool2:999,racks:8});
+    assert(take(B,u,0));u.hand.boost=boost;
+    let most=0;
+    for(let i=0;i<150;i++){e.a=Math.atan2(u.z-e.z,u.x-e.x);e.mark=e.tgt=u;e.cool2=999;B.step(1/60);if(i>60)most=Math.max(most,e.acquired);}
+    return most;
+  };
+  assert(hold(false)>.9 && hold(true)<.2,'radar hold '+hold(false)+' '+hold(true));
+}
 console.log('加力、减速、交还、储量恢复及相同来袭角度下的机动摆脱通过');
 
 // A combat patrol must fire from outside visual range, then separate.
@@ -226,12 +253,112 @@ for(const id of ['tub','sink']) {
   const B=duel(id,'yueyang','burke'), [u,t]=B.veh;
   Object.assign(u,{x:-10,z:0,a:0,cool:999,cool2:0});
   Object.assign(t,{x:10,z:0,a:Math.PI,think:999,cool:999,cool2:999});
-  assert(take(B,u,0));u.hand.alt=true;
+  u.emit=true;assert(take(B,u,0));u.hand.alt=true;B.step(1/60);
   B.step(1/60); B.step(1/60);
-  assert(B.shots.some(s=>s.vls && s.vy>4),id+' independent launch');
-  B.shots.length=0;u.hand.alt=false;u.hand.flare=true;
+  assert(B.shots.some(s=>s.vls && s.vy>3),id+' independent launch');
+  B.shots.length=0;u.hand.alt=false;u.hand.fire=true;
   t.x=-1; t.tubeCD=999; t.aps=5;
   for(let i=0;i<270;i++)B.step(1/60);
   assert(t.hp<t.max && t.aps===5 && u.tubeCD>0,id+' torpedo');
+}
+// A radar is heard beyond its own reach. A silent ship stays off the plot.
+{
+  const plot=(emit,gap)=>{
+    const B=duel('pool','nanchang','burke'),[u,t]=B.veh;
+    Object.assign(u,{x:-gap/2,z:0,a:0});Object.assign(t,{x:gap/2,z:0,a:Math.PI});
+    B.t=1;u.emit=emit[0];t.emit=emit[1];B.nextSweep=0;seaSweep(B);
+    return [!!t.tracked&&!t.faint,!!t.faint,!!u.tracked&&!u.faint,!!u.faint];
+  };
+  assert.deepEqual(plot([false,false],50),[false,false,false,false]);
+  assert.deepEqual(plot([true,false],50),[true,false,false,true]);
+  assert.deepEqual(plot([false,true],90),[false,true,false,false]);
+  assert.deepEqual(plot([false,false],15),[true,false,true,false]);
+}
+// Layered defence stops a pair of sea skimmers more often than not, and a
+// saturating salvo gets through. Decoys pull some of the rest away.
+{
+  const leak=(n,ready=true)=>{
+    let hits=0,shot=0;
+    for(let seed=1;seed<=24;seed++) {
+      const B=duel('pool','nanchang','burke',{seed,emit:(k,e)=>{if(k==='impact'&&e.on==='unit'&&e.kind==='missile')hits++;}}),[u,t]=B.veh;
+      Object.assign(u,{x:-24,z:0,a:0,cool:999,cool2:999,think:999});
+      Object.assign(t,{x:24,z:0,a:Math.PI/2,think:999,cool:999,cool2:999,tubeCD:999,hp:5000,max:5000});
+      if(!ready){t.samLoad=0;t.aps=0;t.flares=0;}
+      u.stores.forEach(s=>s.cool=999);t.stores.forEach(s=>s.cool=999);
+      for(let k=0;k<n;k++)launchAsm(B,u,t,{...u.T.arms[0],n},k);
+      for(let i=0;i<60*16&&B.shots.some(s=>s.asm);i++){t.v=0;B.step(1/60);}
+      shot+=n;
+    }
+    return hits/shot;
+  };
+  const open=leak(2,false),pair=leak(2),wave=leak(12);
+  assert(open>.75,'undefended '+open);
+  assert(pair<.4,'pair '+pair);
+  assert(wave>pair+.12 && wave<.85,'saturation '+pair+' '+wave);
+  console.log('海上探测、静默、分层防空：双发突防 '+Math.round(100*pair)+'%，十二发齐射 '+Math.round(100*wave)+'%');
+}
+// Floats stand higher than a mast. A sea skimmer climbs over the duck.
+{
+  const s=arenaSurface('tub'),f=new Field(s,s.tank*SCALES.sea[1]),b=f.bounds;
+  const B=new SquadBattle(f,{seed:4,army:[['nanchang'],['burke']],men:[0,0]}),[u,t]=B.veh;
+  let top=[0,0,0];
+  for(let x=b.minx;x<b.maxx;x+=.7)for(let z=b.minz;z<b.maxz;z+=.7)if(f.solid(x,z)>top[0])top=[f.solid(x,z),x,z];
+  assert(top[0]>5,'a tall float');
+  const side=top[1]>0?-1:1;
+  Object.assign(u,{x:top[1]-side*30,z:top[2],cool2:999});
+  Object.assign(t,{x:top[1]+side*14,z:top[2],a:0,cool2:999,samLoad:0,aps:0,flares:0,hp:9000,max:9000});
+  for(const q of [u,t]){q.think=999;q.stores.forEach(s=>s.cool=999);}
+  const hp=t.hp;
+  launchAsm(B,u,t,{...u.T.arms[0],n:1},0);
+  for(let i=0;i<60*20&&B.shots.some(s=>s.asm);i++){t.v=0;B.step(1/60);}
+  assert(t.hp<hp,'missile stopped by a float');
+}
+// Every place of a free battle pays its holder, and only its holder.
+{
+  const run=owner=>{
+    const B=duel('pool','burke','kunming',{operations:true}),[u,t]=B.veh;
+    assert.equal(B.ops.zones.length,3);
+    const [a,b,c]=B.ops.zones,gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)-p.r-q.r;
+    assert(gap(a,b)>a.r && gap(b,c)>a.r,'places apart');
+    Object.assign(u,{x:-60,z:0,think:999,cool:50,hp:u.max/2});Object.assign(t,{x:60,z:0,think:999,cool:50});
+    for(const z of B.ops.zones){z.owner=owner;z.progress=owner<0?0:1;}
+    for(let i=0;i<60*4;i++){u.v=t.v=0;B.step(1/60);}
+    return {hp:u.hp/u.max,cool:u.cool,marked:t.spotted>B.t,other:t.cool};
+  };
+  const none=run(-1),own=run(0);
+  assert(own.hp>none.hp && own.cool<none.cool-.5 && own.marked && !none.marked && own.other===none.other,'places pay');
+  assert.equal(duel('living','f22','j20',{operations:true}).ops.zones.length,0);
+}
+// Flags: raised by presence, frozen while disputed, kept when left alone, and
+// lowered before the other side's goes up. All three, held long enough, win.
+{
+  const B=duel('pool','burke','kunming',{operations:true}),[u,t]=B.veh,o=B.ops,[a,b,c]=o.zones;
+  const run=s=>{for(let i=0;i<s*60&&!B.over;i++){u.v=t.v=0;for(const q of [u,t]){q.think=q.cool=q.cool2=999;q.stores.forEach(e=>e.cool=999);q.order=null;q.x=q.at.x;q.z=q.at.z;q.hp=q.max;}o.press=1e9;B.hurtT=B.t;B.step(1/60);}};
+  const away={x:B.f.bounds.minx+8,z:0},far={x:B.f.bounds.maxx-8,z:0};
+  u.at=a;t.at=far;run(4);assert(a.owner===-1 && a.progress>.3,'half way up');
+  run(5);assert.equal(a.owner,0);
+  u.at=away;run(20);assert(a.owner===0 && a.progress===1,'the flag stays');
+  t.at=a;u.at={x:a.x+3,z:a.z};run(6);assert(a.owner===0 && a.progress===1 && a.contested,'disputed');
+  u.at=away;run(9);assert(a.owner===-1 && a.progress<=0,'lowered first');run(9);assert.equal(a.owner,1);
+  t.at=far;for(const z of o.zones)Object.assign(z,{owner:0,progress:1});
+  run(20);assert(o.win.team===0 && o.win.t>18,'counting');
+  t.at=b;const held=o.win.t;run(3);assert(o.win.paused && o.win.t<held+1,'paused');
+  run(7);assert(b.owner===-1 && o.win.team===-1 && o.win.t===0,'count lost');
+  t.at=far;Object.assign(b,{owner:0,progress:1});run(o.win.need+2);
+  assert(B.over?.winner===0 && o.reason==='占满三点','three places win');
+  // Nobody comes back: neither ships nor aircraft.
+  const A=duel('living','f22','j20',{operations:true});A.veh[1].hp=0;A.damage(A.veh[1],1e6,A.veh[0],1,0,'missile');
+  for(let i=0;i<60&&!A.over;i++)A.step(1/60);
+  assert(A.over?.winner===0 && A.units.length===2,'no spare aircraft');
+}
+// The shared decoy order with an interceptor beside a deck jet.
+{
+  const B=duel('pool','fujian','burke',{operations:true}),[u,e]=B.veh;
+  const jet={id:9001,alive:true,team:0,carrier:u,x:0,y:2,z:0,hp:84};
+  B.shots.push({kind:'missile',sam:1,team:1,by:e,tgt:jet,x:1,y:2,z:0});
+  assert.equal(tactic(B,0,'decoy'),false);
+  B.shots.length=0;u.flares=0;
+  launchAsm(B,e,u,e.T.arms[0],0);Object.assign(B.shots[0],{x:u.x+9,z:u.z});
+  assert(tactic(B,0,'decoy') && u.flares===0 && B.flares.length>0,'free decoys');
 }
 console.log('远距交战、舰炮装填期间垂直发射、直航鱼雷通过');

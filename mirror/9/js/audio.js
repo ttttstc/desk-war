@@ -36,6 +36,17 @@ export class Audio3 {
     osc.start(t);
     osc.stop(t + .085);
   }
+  /** short horn calls for the flags: rising is good news, falling is bad */
+  signal(kind) {
+    const c = this.ctx, notes = { ours: [392, 523, 659], theirs: [392, 330, 247], taking: [440, 523], losing: [370, 311], count: [523], danger: [294] }[kind];
+    if (!notes || !c || !this.on || this.hush || c.state !== 'running') return;
+    notes.forEach((f, i) => {
+      const t = c.currentTime + i * .13, last = i === notes.length - 1, end = t + (last && notes.length > 1 ? .5 : .16), osc = c.createOscillator(), low = c.createBiquadFilter(), g = c.createGain();
+      osc.type = 'sawtooth'; osc.frequency.value = f; low.type = 'lowpass'; low.frequency.value = 1500;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.075, t + .025); g.gain.exponentialRampToValueAtTime(.001, end);
+      osc.connect(low).connect(g).connect(this.master); osc.start(t); osc.stop(end + .02);
+    });
+  }
   quiet() { if (this.ctx) { const t = this.ctx.currentTime; this.engineG?.gain.setTargetAtTime(0, t, .3); this.droneG?.gain.setTargetAtTime(0, t, .3); } }
   mute(m) { this.on = !m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : .9, this.ctx.currentTime, .03); }
   /** the railgun loads: two notes that climb, a little rough, until the shot cuts them off */

@@ -8,12 +8,23 @@ const SQ2 = Math.SQRT2;
 const WAY = [1.16, 1, 1.32, 1.9];
 export const PACE = [1, 1.18, .8, .5];
 
-// Only the new, metric desks have calibrated prop heights.
 // Playable scale in metres per tank length. The room, shadows and collision
 // mesh stay registered while the table gains room for two flanks.
 export const deskTank = new Map([
   ['office', .056], ['dorm', .060], ['cook', .056], ['repair', .055], ['parcels', .0576]
 ]);
+
+// The six original meshes include ramps and elevated platforms. Their
+// narrow passes set a physical upper bound on the vehicle length. Use whole
+// millimetres to keep the collision grid stable as army sizes change.
+export const originalDesk = new Map([
+  ['table',.046],['store',.042],['kitchen',.052],
+  ['shelves',.040],['kids',.060],['workshop',.057]
+]);
+export function tableScale(id,base,ratio,fit=1){
+  if(!originalDesk.has(id))return (deskTank.get(id)??base)*ratio*fit;
+  return Math.round(Math.max(.016,originalDesk.get(id)*ratio*fit)*1000)/1000;
+}
 
 export class Field {
   // surface: { cell, nx, nz, origin:[x,z], height: Float32Array, mask: Uint8Array } in metres-like units; tank: tank length in the same units
@@ -21,7 +32,7 @@ export class Field {
     this.surface = surface;
     this.tank = tank;
     const k = 1 / tank;
-    const cell = surface.domain === 'air' ? .6 : .2;   // empty airspace needs no finer ground grid
+    const cell = surface.domain === 'air' ? 1.15 : surface.domain ? .36 : .2;   // empty airspace needs no finer ground grid
     const x0 = (surface.origin[0] - surface.cell / 2) * k, z0 = (surface.origin[1] - surface.cell / 2) * k;
     const w = surface.nx * surface.cell * k, d = surface.nz * surface.cell * k;
     this.cell = cell; this.x0 = x0; this.z0 = z0;
@@ -112,7 +123,9 @@ export class Field {
     const { nx, nz, h, on, cell } = this, n = nx * nz;
     // A 13.5 mm lip clears the phone and stationery but keeps boxes off limits.
     const desk = deskTank.has(this.surface.table);
-    const STEP = desk ? .0135 / this.tank : .17;
+    // On the original multi-level tables measure a step from its neighbour,
+    // not the floor: the upper deck of a ramp is still driveable.
+    const STEP = desk || originalDesk.has(this.surface.table) ? .0135 / this.tank : .17;
     // drivable surface: ramps over low steps, so tanks climb a notebook or a phone smoothly
     const dh = this.dh = Float32Array.from(h);
     const wall = this.wall = new Uint8Array(n);
@@ -316,9 +329,9 @@ export class Field {
   // two starting zones at the far ends of the free table; returns [[spots],[spots]] with the same count
   spawns(count, viewer) {
     const { nx, nz, wall, dist } = this, P = [];
-    // On the five remade desks, discard isolated gaps before ranking spawn
+    // On preset desks, discard isolated gaps before ranking spawn
     // points. Redirecting several vehicles from one pocket can bunch them up.
-    const lane = deskTank.has(this.surface.table)
+    const lane = deskTank.has(this.surface.table) || originalDesk.has(this.surface.table)
       ? this.roam(.56) : null;
     for (let p = 0; p < nx * nz; p++) if (!wall[p] && dist[p] > .62 && (!lane || lane[p])) P.push(p);
     let mx = 0, mz = 0; for (const p of P) { mx += this.cx(p); mz += this.cz(p); } mx /= P.length; mz /= P.length;
@@ -332,7 +345,7 @@ export class Field {
       // from the rim, with enough space for a finger to pick adjacent vehicles.
       const S = P.map(p => {
         const s = sign * ((this.cx(p) - mx) * ax + (this.cz(p) - mz) * az);
-        const score = authored ? -Math.abs(this.cx(p) - sign * this.bounds.maxx * .86) - .28 * Math.abs(this.cz(p)) : s;
+        const score = authored ? -Math.abs(this.cx(p) - sign * this.bounds.maxx * (this.surface.domain === 'air' ? .43 : .66)) - .28 * Math.abs(this.cz(p)) : s;
         return {p,s,score};
       }).sort((u,v) => v.score - u.score), out = [];
       for (const { p, s } of S) {
@@ -342,7 +355,7 @@ export class Field {
       }
       return out;
     };
-    let gap = authored ? 2.41 : 1.5, A = take(1, gap), B = take(-1, gap);
+    let gap = this.surface.domain === 'sea' ? 7 : authored ? 2.41 : 1.5, A = take(1, gap), B = take(-1, gap);
     while ((A.length < count || B.length < count) && gap > .6) { gap -= .1; A = take(1, gap); B = take(-1, gap); }
     if (authored) return [B, A];
     // the player's side is the one nearer to the camera

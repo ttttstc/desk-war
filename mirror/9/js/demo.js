@@ -5,6 +5,37 @@ import { AGX } from './curve.js';
 import * as THREE from 'three';
 
 const V3 = THREE.Vector3, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+// The photographs hold about a quarter of a millimetre. From the seat of a
+// tank that is coarse, so fibres and pores too fine for them are laid over
+// the first hand's breadth in front of the eye.
+const CLOSE=`
+{ float reach=1.-smoothstep(.07,.42,length(vViewPosition));
+  if(reach>.01) {
+    vec3 face=abs(normalize(cross(dFdx(vAt),dFdy(vAt))));
+    vec2 at=face.y>.6?vAt.xz:face.x>face.z?vAt.zy:vAt.xy;
+    float fibre=.7*texture2D(uFleck,at.yx*vec2(61.,53.)).g-.35;
+    // Fibres run along a flat top. A toy or a cup only has its pores.
+    float top=smoothstep(.9,.985,face.y);
+    fibre=fibre*(.22+.78*top)+top*(texture2D(uFleck,at*vec2(9.,47.)).r-.5);
+    totalEmissiveRadiance*=1.+reach*.62*fibre;
+  } }`;
+let flecks;
+function fleck() {
+  if(flecks)return flecks;
+  const N=256,D=new Uint8Array(N*N*4),F=[0,1].map(()=>new Float32Array(N*N));
+  let seed=40503;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  for(const f of F)for(const [cells,k] of [[8,.5],[32,.7],[64,.8],[128,.75]]) {
+    const G=Float32Array.from({length:cells*cells},rand),at=(x,y)=>G[(y%cells)*cells+x%cells];
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++) {
+      const x=i*cells/N,y=j*cells/N,a=x|0,b=y|0,u=x-a,v=y-b;
+      f[j*N+i]+=k*((at(a,b)*(1-u)+at(a+1,b)*u)*(1-v)+(at(a,b+1)*(1-u)+at(a+1,b+1)*u)*v-.5);
+    }
+  }
+  for(let i=0;i<N*N;i++){for(const c of [0,1])D[4*i+c]=Math.max(0,Math.min(255,127.5+150*F[c][i]));D[4*i+3]=255;}
+  flecks=new THREE.DataTexture(D,N,N);flecks.wrapS=flecks.wrapT=THREE.RepeatWrapping;
+  flecks.magFilter=THREE.LinearFilter;flecks.minFilter=THREE.LinearMipmapLinearFilter;flecks.generateMipmaps=true;flecks.anisotropy=4;flecks.needsUpdate=true;
+  return flecks;
+}
 export async function createDemo({ renderer, base, table = 'table', onStatus = () => { } }) {
   const r = renderer, dir = `${base}tables/${table}/`, L = new THREE.TextureLoader(), small = Math.min(screen.width, screen.height) < 600, any = Math.min(8, r.capabilities.getMaxAnisotropy()), ok = (q) => { if (!q.ok) throw new Error('table ' + q.status); return q; };
   const load = async (f, colour, from = dir) => { const t = await L.loadAsync(from + f + '.webp'); t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t; };
@@ -41,7 +72,7 @@ export async function createDemo({ renderer, base, table = 'table', onStatus = (
   // a fight on the floor of the room: towards the edge of the sharp part everything goes over into the room out of focus
   const size = new THREE.Vector2(4, 4), E = J.edge, over = E ? `\nfloat gone = 1. - smoothstep(0., ${E[2].toFixed(2)}, min(${E[0].toFixed(2)} - abs(vAt.x), ${E[1].toFixed(2)} - vAt.z)) * smoothstep(${E[3].toFixed(2)}, ${(E[3] - .25).toFixed(2)}, vAt.y); if (gone > 0.) outgoingLight = mix(outgoingLight, agx(texture2D(uBack, gl_FragCoord.xy / uSize).rgb), gone);` : '';
   const near2 = J.grain && grain ? `${J.relief ? '' : 'if (abs(vAt.y) < .006) '}totalEmissiveRadiance *= 1. + (texture2D(uGrain, vAt.xz * ${(.5 / J.grain[3]).toFixed(3)}).r - .5) * ${(J.grain[4] * 2).toFixed(2)};` : ''; const near0 = near, gloss0 = gloss, metal0 = metal, G = solid('near'), T = J.near, shade = (o, leaf, [near, gloss, metal] = [near0, gloss0, metal0]) => { const m = new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff', map: metal, emissiveMap: near, roughnessMap: gloss, metalnessMap: gloss, roughness: 1, metalness: 1, side: THREE.DoubleSide, ...o }); m.onBeforeCompile = s => { const put = (a, b) => { if (!s.fragmentShader.includes(`#include <${a}>`)) console.error('place shader: ' + a); s.fragmentShader = s.fragmentShader.replace(`#include <${a}>`, b); };
-    put('common', '#include <common>\nvarying vec3 vAt; uniform sampler2D uGrain, uBack; uniform vec2 uSize;\n' + AGX); s.uniforms.uGrain = { value: grain }; s.uniforms.uBack = { value: dim[1].texture }; s.uniforms.uSize = { value: size }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.)).xyz;'); put('emissivemap_fragment', `#include <emissivemap_fragment>\n${leaf ? '' : near2}`); put('roughnessmap_fragment', `vec3 gl3 = texture2D(roughnessMap, vRoughnessMapUv).rgb; ${leaf ? 'if (gl3.b < .1) discard;' : ''} float roughnessFactor = clamp(gl3.g, .06, 1.);`); // the mirror picture was taken from over the field; what looks down from a cup or a kettle sees the field right beside it, not the floor behind the table
+    put('common', '#include <common>\nvarying vec3 vAt; uniform sampler2D uGrain, uBack, uFleck; uniform vec2 uSize;\n' + AGX); s.uniforms.uGrain = { value: grain }; s.uniforms.uBack = { value: dim[1].texture }; s.uniforms.uSize = { value: size }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.)).xyz;'); put('emissivemap_fragment', `#include <emissivemap_fragment>\n${leaf ? '' : near2 + CLOSE}`); s.uniforms.uFleck = { value: fleck() }; put('roughnessmap_fragment', `vec3 gl3 = texture2D(roughnessMap, vRoughnessMapUv).rgb; ${leaf ? 'if (gl3.b < .1) discard;' : ''} float roughnessFactor = clamp(gl3.g, .06, 1.);`); // the mirror picture was taken from over the field; what looks down from a cup or a kettle sees the field right beside it, not the floor behind the table
     const ibl = THREE.ShaderChunk.envmap_physical_pars_fragment, turn = 'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );'; if (!ibl.includes(turn)) console.error('place shader: mirror'); put('envmap_physical_pars_fragment', ibl.replace(turn, turn + `\nif (reflectVec.y < -.01) { vec3 q = vAt - reflectVec * (vAt.y / reflectVec.y); float w = smoothstep(${(TW * .5 + .12).toFixed(2)}, ${(TW * .5).toFixed(2)}, abs(q.x)) * smoothstep(${(TD * .5 + .1).toFixed(2)}, ${(TD * .5).toFixed(2)}, abs(q.z)); reflectVec = normalize(mix(reflectVec, normalize(q - vec3(0., .7, 0.)), w)); }`));
     put('metalnessmap_fragment', 'float metalnessFactor = clamp((gl3.b - .2) * 1.25, 0., 1.);');
     put('opaque_fragment', `outgoingLight = agx(${leaf ? '1.45 * ' : 'gl_FrontFacing ? '}totalEmissiveRadiance * ${H} + totalSpecular * gl3.r * mix(gl3.r, 1., metalnessFactor)${leaf ? '' : ` : totalEmissiveRadiance * ${H} * .3`});${over}\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'place' + !!leaf + [J.hold, J.relief, J.grain, E]; return m; };
@@ -81,12 +112,24 @@ export async function createCustomDemo({ renderer: r, base, record, table }) {
     ? await (await import('./photo-field.js')).photoScene(record)
     : await (await import('./rooms.js')).roomScene(table);
   const sky = await light(base + 'tables/table/env.webp');
-  const pm = new THREE.PMREMGenerator(r), envT = pm.fromEquirectangular(sky);
-  pm.dispose(); sky.dispose();
-  if (surface.domain) { scene.environment = envT.texture; }
+  const pm = new THREE.PMREMGenerator(r); let envT = pm.fromEquirectangular(sky);
+  sky.dispose();
+  let studio = null;
+  if (surface.domain) {
+    // The room is lit by the desk's panorama. Whatever drives, sails or flies
+    // in it mirrors the room itself: its window, walls and furniture.
+    scene.environment = envT.texture; studio = envT;
+    const wet = surface.domain === 'sea', tone = r.toneMapping;
+    r.toneMapping = THREE.NoToneMapping;
+    scene.userData.prepare(r);
+    envT = pm.fromScene(scene, 0, .003, 40, { size: 128, position: new THREE.Vector3(0, surface.roomUnit * (wet ? 4 : 1), 0) });
+    r.toneMapping = tone;
+    scene.userData.mirrors(envT.texture);
+  }
+  pm.dispose();
   const cam = new THREE.PerspectiveCamera(44, 1, .003, 40);
-  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
-  return drive({ r, J: { light: [.52, 1.08, 1, .92] }, cam, scene, surface, rt, envT, table, dispose });
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+  return drive({ r, J: { light: [.52, 1.08, 1, .92] }, cam, scene, surface, rt, envT, table, dispose() { dispose(); studio?.dispose(); } });
 }
 
 function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, onStatus = () => {}, blur }) {
@@ -94,7 +137,20 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
   const [li, lr, lg, lb] = J.light;
   const orb = { az: .55, el: .72, d: 1.12, x: 0, z: .02, taz: .55, tel: .72, td: 1.12, tx: 0, tz: .02, idle: 0, speed: 9 }; let W = 4, HH = 4, running = false, raf = 0, last = null, t0 = 0, manual = false;
   const f = { position: [0, 0, 0], quaternion: [0, 0, 0, 1], projection: new Float32Array(16), texture3: rt.texture, textureSize: [4, 4], uv: [1, 0, 0, 0, 1, 0, 0, 0, 1], tracking: 'normal', light: { intensity: li, r: lr, g: lg, b: lb } };
-  const aim = (o) => { const asp = W / HH, fit = asp < .8 ? 1.5 : asp < 1.2 ? 1.12 : .95, d = o.d * fit; cam.aspect = asp; cam.fov = asp < 1 ? 58 : 44; cam.position.set(o.x + Math.cos(o.az) * Math.cos(o.el) * d, Math.sin(o.el) * d, o.z + Math.sin(o.az) * Math.cos(o.el) * d); cam.lookAt(o.x, .01, o.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+  // In a room the commander stands in it: the camera stops at the walls and the
+  // ceiling. Farther out only the angle of the lens widens.
+  const inside=surface.inside, WIDE=1.75, HIGH=.03;
+  const reach=(az,el)=>Math.min(inside.x/Math.max(1e-4,Math.abs(Math.cos(az)*Math.cos(el))),
+    inside.z/Math.max(1e-4,Math.abs(Math.sin(az)*Math.cos(el))),(inside.y-HIGH)/Math.max(1e-4,Math.sin(el)));
+  function within(o) {
+    const d=Math.min(o.d,reach(o.az,o.el)),c=Math.cos(o.el),asp=W/HH;
+    cam.position.set(clamp(o.x+Math.cos(o.az)*c*d,-inside.x,inside.x),Math.min(inside.y,HIGH+Math.sin(o.el)*d),clamp(o.z+Math.sin(o.az)*c*d,-inside.z,inside.z));
+    const got=Math.hypot(cam.position.x-o.x,cam.position.y-HIGH,cam.position.z-o.z);
+    cam.aspect=asp;
+    cam.fov=Math.min(84,Math.atan(Math.tan((asp<1?58:44)*Math.PI/360)*clamp(o.d/Math.max(.01,got),1,WIDE))*360/Math.PI);
+    cam.lookAt(o.x,HIGH,o.z);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  }
+  const aim = (o) => { if(inside)return within(o); const asp = W / HH, fit = asp < .8 ? 1.5 : asp < 1.2 ? 1.12 : .95, d = o.d * fit; cam.aspect = asp; cam.fov = asp < 1 ? 58 : 44; cam.position.set(o.x + Math.cos(o.az) * Math.cos(o.el) * d, Math.sin(o.el) * d, o.z + Math.sin(o.az) * Math.cos(o.el) * d); cam.lookAt(o.x, .01, o.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
   // the place on the table that a spot of the screen shows, in the view the camera is on its way to. grab() keeps away from the horizon, where a finger's width would be metres
   const eye = new THREE.Vector3(), under = (u, v) => { aim({ az: orb.taz, el: orb.tel, d: orb.td, x: orb.tx, z: orb.tz }); eye.set(u * 2 - 1, 1 - v * 2, .5).unproject(cam).sub(cam.position); const t = cam.position.y / Math.max(1e-3, -eye.y); return [cam.position.x + eye.x * t, cam.position.z + eye.z * t]; };
   /** the camera is in the player's hand: it follows at once. Where the game moves it, it glides (speed 9) */
@@ -103,6 +159,15 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
   const keep = J.limits ? (a) => { a = ((a + Math.PI / 2) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI / 2; return clamp(a, ...J.limits); } : (a) => a;
   // the closest view that keeps every point inside the free part of the screen (margins as shares of it: left, top, right, bottom)
   function frameAll(pts, m, azs, now) {
+    if(inside) {
+      // The whole airspace, from the wall behind the own side.
+      let az=azs[0];
+      while(az-orb.taz>Math.PI)az-=2*Math.PI;
+      while(az-orb.taz<-Math.PI)az+=2*Math.PI;
+      Object.assign(orb,{speed:9,taz:az,tel:.5,td:reach(az,.5)*WIDE,tx:0,tz:0});
+      if(now)Object.assign(orb,{az,el:.5,d:orb.td,x:0,z:0});
+      return {az,el:.5,d:orb.td,x:0,z:0};
+    }
     let best = null; const v = new THREE.Vector3(), L = m[0] * 2 - 1, R = 1 - m[2] * 2, T = 1 - m[1] * 2, B = m[3] * 2 - 1; let cx = 0, cz = 0; for (const q of pts) { cx += q.x / pts.length; cz += q.z / pts.length; }
     if (J.limits) { const ok = azs.filter(a => Math.cos(a - keep(a)) > .95); azs = (ok.length ? ok : azs).map(keep); }
     for (const az of azs) for (const el of !blur ? [1.24,1.12] : W < HH ? [1.02, .8] : HH / W < .62 ? [.6, .8] : [.72, .9]) for (let d = .6; d < (surface.domain ? 4.2 : 2.4) && (!best || d < best.d - .05); d += .04) {
@@ -112,16 +177,9 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
       }
       if (ok) { best = o; break; }
     }
-    if (best && surface.domain==='air') fitAir={distance:best.d,scale:best.d/airSpan(best.az)};
     if (best) { orb.speed = 9; let t = best.az; while (!J.limits && t - orb.taz > Math.PI) t -= 2 * Math.PI; while (!J.limits && t - orb.taz < -Math.PI) t += 2 * Math.PI; orb.taz = t; orb.tel = best.el; orb.td = best.d; orb.tx = best.x; orb.tz = best.z; if (now || (!blur && !surface.domain)) { orb.az = orb.taz; orb.el = orb.tel; orb.d = orb.td; orb.x = orb.tx; orb.z = orb.tz; } } return best;
   }
   const defaultNear = cam.near;
-  // When looking along the long axis a whole-airspace view needs more
-  // headroom. Keep the scale chosen by a manual zoom or a unit focus.
-  function airSpan(az) {
-    return Math.hypot(surface.width*Math.cos(az),surface.depth*Math.sin(az));
-  }
-  let fitAir;
   // Reuse the full-resolution camera texture on stationary views. The battle
   // and its effects advance on every tick. Waves and floating props never freeze.
   const cached = new THREE.Matrix4(), view = new THREE.Matrix4();
@@ -144,14 +202,14 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
 
       const sm = r.shadowMap.autoUpdate, tm = r.toneMapping, ac = r.autoClear;
       r.toneMapping = THREE.NoToneMapping; r.shadowMap.autoUpdate = false; r.autoClear = true;
-      scene.userData.animate?.(dt,cam,r);
-      if(scene.userData.drawRoom) scene.userData.drawRoom(r,cam,rt);
+      scene.userData.animate?.(dt,cam,r,!!driving);
+      if(scene.userData.drawRoom) scene.userData.drawRoom(r,cam,rt,driving?0:orb.d);
       else { blur?.(orb,eye,W,HH); r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(null); }
       r.autoClear = ac; r.shadowMap.autoUpdate = sm; r.toneMapping = tm;
       valid = still;
       if (still) { cached.copy(view); focusX=orb.x; focusZ=orb.z; }
     }
-    cam.position.toArray(f.position); cam.quaternion.toArray(f.quaternion); cam.projectionMatrix.toArray(f.projection); last = f; api.onFrame(f);
+    cam.position.toArray(f.position); cam.quaternion.toArray(f.quaternion); cam.projectionMatrix.toArray(f.projection); f.driving=!!driving;f.span=!!surface.domain; last = f; api.onFrame(f);
   }
   let lastDraw=0;
   const loop = t => {
@@ -170,17 +228,14 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
     turn(dx, dy) {
       hand();
       orb.taz = keep(orb.taz + dx * 3.4);
-      orb.tel = clamp(orb.tel + dy * 2.4, blur ? .2 : surface.domain ? .33 : .72, 1.38);
-      if (fitAir && fitAir.distance===orb.td) {
-        orb.td=fitAir.distance=clamp(fitAir.scale*airSpan(orb.taz),.2,4.2);
-      }
+      orb.tel = clamp(orb.tel + dy * 2.4, blur ? .2 : inside ? .14 : surface.domain ? .33 : .72, 1.38);
     },
     /** the table follows the hand: what lay under (u0, v0) of the screen lies under (u1, v1) afterwards, seen from k times as far */
     grab(u0, v0, u1, v1, k = 1, speed, twist = 0) {
-      hand(speed); fitAir=null;
+      hand(speed);
       const low = Math.max(0, .5 - Math.tan(orb.tel * .4) / (2 * Math.tan(cam.fov * Math.PI / 360)) - Math.min(v0, v1));
       const a = under(u0, v0 + low);
-      orb.td = clamp(orb.td * k, .2, surface.domain==='air' ? 4.2 : surface.domain ? 3.6 : 2.4);
+      orb.td = clamp(orb.td * k, .2, inside ? Math.max(.3,reach(orb.taz,orb.tel)*WIDE) : surface.domain ? 3.6 : 2.4);
       orb.taz = keep(orb.taz + twist);
       const b = under(u1, v1 + low), edge = surface.domain ? surface.width/2 : .6, depth = surface.domain ? surface.depth/2 : .4;
       orb.tx = clamp(orb.tx + a[0] - b[0], -edge, edge);

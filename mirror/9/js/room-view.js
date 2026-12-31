@@ -12,7 +12,8 @@ const fragment=`
   uniform sampler2D plate, depthMap;
   uniform mat4 ray;
   uniform vec3 eye, sun;
-  uniform float exposure;
+  uniform float exposure,focus,aperture;
+  uniform vec2 lens,range;
   const vec3 Y=vec3(.2126,.7152,.0722);
   float window(vec3 q){
     vec2 p=q.xy+sun.xy*((20.+q.z)/-sun.z);
@@ -29,9 +30,47 @@ const fragment=`
     vec2 border=min(p-frame.xz,frame.yw-p);
     return smoothstep(-.24,.36,min(border.x,border.y))*(.31+.69*smoothstep(.11,.55,bar));
   }
+  float away(float d){return range.x*range.y/(range.y-d*(range.y-range.x));}
+  // A lens as close as this one holds only the battle in focus. Samples in
+  // front of the pixel are left out, so a near edge never bleeds outwards.
+  vec3 defocus(float z,vec3 sharp){
+    float r=min(.021,aperture*max(0.,abs(z-focus)/z-.10));
+    if(r<.0011)return sharp;
+    float lod=max(0.,log2(r*lens.y*.42));
+    vec3 sum=sharp*.6;float n=.6;
+    // A fixed pattern: noise that stays on the glass while the room moves flickers.
+    for(int i=0;i<14;i++){
+      float k=sqrt((float(i)+.5)/14.),a=float(i)*2.39996;
+      vec2 q=v+vec2(cos(a)*lens.y/lens.x,sin(a))*k*r;
+      float w=smoothstep(.62,.9,away(texture2D(depthMap,q).r)/z);
+      vec3 s=textureLod(plate,q,lod).rgb;
+      w*=1.+1.6*smoothstep(.62,1.,max(s.r,max(s.g,s.b)));
+      sum+=s*w;n+=w;
+    }
+    return mix(sharp,sum/n,smoothstep(.0011,.0032,r));
+  }
+  // Multisampling averages light before the film curve, so a dark edge in
+  // front of a bright window stays jagged. Smooth along such edges here.
+  vec3 fit(vec2 q){vec3 c=texture2D(plate,q).rgb;return c/(1.+max(c.r,max(c.g,c.b)));}
+  vec3 edge(){
+    vec2 px=1./vec2(textureSize(plate,0));
+    vec3 m=fit(v);
+    float a=dot(fit(v+px*vec2(-1.,-1.)),Y),b=dot(fit(v+px*vec2(1.,-1.)),Y);
+    float e=dot(fit(v+px*vec2(-1.,1.)),Y),f=dot(fit(v+px),Y),g=dot(m,Y);
+    float lo=min(g,min(min(a,b),min(e,f))),hi=max(g,max(max(a,b),max(e,f)));
+    if(hi-lo>max(.02,hi*.09)){
+      vec2 n=vec2(e+f-a-b,a+e-b-f);
+      n=clamp(n/(min(abs(n.x),abs(n.y))+max((a+b+e+f)*.03,.008)),-6.,6.)*px;
+      vec3 A=.5*(fit(v-n/6.)+fit(v+n/6.));
+      vec3 B=.5*A+.25*(fit(v-n*.5)+fit(v+n*.5));
+      float l=dot(B,Y);m=l<lo||l>hi?A:B;
+    }
+    return m/max(.004,1.-max(m.r,max(m.g,m.b)));
+  }
   void main(){
     float d=texture2D(depthMap,v).r;
-    vec3 c=texture2D(plate,v).rgb;
+    vec3 c=edge();
+    c=defocus(away(d),c);
     #ifdef WET
       gl_FragDepth=d;
     #endif
@@ -112,13 +151,15 @@ export function roomView(id,scene,root,moving,wave,scale,sun) {
   const plane=new T.PlaneGeometry(2,2), flat=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const bg=new T.WebGLRenderTarget(4,4,{
     depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType),
-    type:T.HalfFloatType,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true
+    type:T.HalfFloatType,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true,samples:4
   });
   const uniforms={
     plate:{value:bg.texture},depthMap:{value:bg.depthTexture},
+    focus:{value:1},aperture:{value:0},lens:{value:new T.Vector2(1,1)},range:{value:new T.Vector2(.003,40)},
     sun:{value:sun},eye:{value:new T.Vector3()},ray:{value:new T.Matrix4()},
     exposure:{value:({living:1.065,balcony:.981,tub:1.071,sink:1.052,pool:1.03,poolair:1.03,puddle:1.08,avenue:1.08})[id]}
   };
+  const film=uniforms.exposure.value;
   const defines={[id.toUpperCase()]:1, CEILING_Y:wet?'28.55':'15.62'};
   if(wet)defines.WET=1;
   const grade=new T.Mesh(plane,new T.ShaderMaterial({
@@ -128,12 +169,23 @@ export function roomView(id,scene,root,moving,wave,scale,sun) {
   const fixed=root.children.filter(o=>!dynamic.includes(o));
   const view=new T.Matrix4(), prev=new T.Matrix4(), cut=[];
   return {
-    draw(r,cam,rt){
+    draw(r,cam,rt,distance){
+      // From a cockpit the far walls soften; over the whole field only a trace.
+      const air=!wet && scale<.05 && ['living','balcony','poolair','avenue'].includes(id);
+      uniforms.focus.value=distance?Math.max(.02,distance):scale*(air?20:9);
+      uniforms.aperture.value=distance?Math.min(.013,.0052/Math.max(.35,distance)):air?.0052:.0098;
+      // The pilot's film is a little faster than the one of the still room.
+      uniforms.exposure.value=film*(!distance && air?1.16:1);
+      uniforms.lens.value.set(rt.width,rt.height);
+      uniforms.range.value.set(cam.near,cam.far);
       view.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
-      if(!prev.equals(view)||rt.width!==bg.width||rt.height!==bg.height){
+      // At sea level the walls are out of focus anyway: a smaller plate saves
+      // a phone a quarter of the frame.
+      const k=wet&&!distance?.7:1,w=Math.ceil(rt.width*k),h=Math.ceil(rt.height*k);
+      if(!prev.equals(view)||w!==bg.width||h!==bg.height){
         prev.copy(view);
         mirror?.capture(r,cam,view);
-        bg.setSize(rt.width,rt.height);
+        bg.setSize(w,h);
         uniforms.eye.value.copy(cam.position).multiplyScalar(1/scale);
         uniforms.ray.value.copy(view).invert().premultiply(local);
         for(const part of dynamic)part.visible=false;

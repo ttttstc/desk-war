@@ -1,6 +1,7 @@
 // A sortie is part of its carrier's purchase, never a permanent extra unit.
 // The launch run and the landing pass are in the moving deck's coordinates.
 import * as SM from './same.js';
+import { wingStrike } from './shipwar.js';
 
 const limit = (v,a,b) => Math.max(a,Math.min(b,v));
 const wrap = a => SM.atan2(SM.sin(a),SM.cos(a));
@@ -12,14 +13,8 @@ const dist = (a,b) => SM.hypot(a.x-b.x,a.z-b.z);
 export function salvos(B,u,t) {
   const T=u.T, h=u.hand;
   if (B.over || !t?.alive || !t.T.ship || t.team===u.team) return;
-  const d=dist(u,t), g=T.alt, tube=T.torpedo;
-  if ((!h || h.alt) && u.cool2<=0 && d>2.5 && d<=T.lock) {
-    u.cool2=g.reload*(.94+B.rand()*.12);
-    for (let k=0;k<g.n;k++) B.queue.push({t:k*g.gap,f:()=>{
-      if (u.alive && t.alive && !B.over) B.missile(u,g,t,k%2?.22:-.22,k);
-    }});
-  }
-  if (!tube || h && !h.flare || u.tubeCD>0 || d<1.8 || d>tube.range) return;
+  const d=dist(u,t), tube=T.torpedo;
+  if (!tube || h && !h.tube || u.tubeCD>0 || d<1.8 || d>tube.range) return;
   const lead=d/tube.v;
   const a=SM.atan2(t.z+SM.sin(t.a)*t.v*lead-u.z,t.x+SM.cos(t.a)*t.v*lead-u.x);
   const c=SM.cos(a), s=SM.sin(a), x=u.x+c*.29, z=u.z+s*.29;
@@ -32,23 +27,16 @@ export function salvos(B,u,t) {
 
 export function launchWing(B,u,t) {
   if (!t?.alive || B.over || u.cool > 0 || dist(u,t) > u.T.range[1] ||
-      B.jets.some(j => j.carrier === u && j.alive)) return;
+      B.jets.filter(j => j.carrier === u && j.alive).length >= u.T.deck) return;
   const [x,z] = along(u,-.57);
   const j = {id:++B.uid,type:u.wing || u.T.carrier,team:u.team,carrier:u,target:t,alive:true,
     x,y:.193,z,dx:SM.cos(u.a),dz:SM.sin(u.a),speed:0,heading:u.a,
-    bank:0,pitch:0,hp:84,phase:'launch',elapsed:0,age:0,fired:0};
+    bank:0,pitch:0,sig:u.T.sigs[u.wing || u.T.carrier],hp:84,phase:'launch',elapsed:0,age:0,fired:0};
   B.jets.push(j);
   u.cool = u.T.gun.reload; u.loud = B.t + 2.6;
   B.emit('jet',{team:j.team,jet:j,x,z});
 }
-function strike(B,j) {
-  const t=j.target, u=j.carrier, g=u.T.gun;
-  const x=j.x, y=j.y-.05, z=j.z;
-  const k=j.fired++;
-  B.shots.push({id:++B.uid,kind:'missile',x,y,z,vx:j.dx*j.speed,vy:-.6,vz:j.dz*j.speed,
-    g:0,v:g.v,air:1,tgt:t,tx:t.x,tz:t.z,dmg:g.dmg,splash:g.splash,team:u.team,by:u,life:5.5,age:0});
-  B.emit('launch',{u,x,y,z,missile:1,k,sortie:true});
-}
+function strike(B,j) {wingStrike(B,j);j.fired++;}
 
 /** Return true when a plane has landed or left after losing its carrier. */
 export function flyWing(B,j,dt) {
@@ -96,17 +84,17 @@ export function flyWing(B,j,dt) {
   j.dx=SM.cos(j.heading); j.dz=SM.sin(j.heading);
   const height=exit ? 5.9 : attack ? 2.39 : limit(.58+d*.24,.74,2.65);
   j.pitch+=(limit((height-j.y)*.63,-.39,.51)-j.pitch)*Math.min(1,dt*4);
-  j.speed+=((attack||exit?3.8:limit(d,1.53,3.7))-j.speed)*Math.min(1,dt*2.8);
+  j.speed+=((attack||exit?5.6:limit(d*.8,1.6,5.4))-j.speed)*Math.min(1,dt*2.8);
   const speed=j.speed*SM.cos(j.pitch);
   j.x+=j.dx*speed*dt; j.z+=j.dz*speed*dt;
   j.vy=SM.sin(j.pitch)*j.speed; j.y+=j.vy*dt;
   if (exit) return j.elapsed>3;
   if (attack) {
-    if (j.y>1 && d<9.5 && (Math.abs(err)<.53 || j.fired) && B.t>=(j.next || 0)) {
-      strike(B,j);j.next=B.t+.36;
-      if (j.fired===u.T.gun.n) phase('return');
-    } else if (j.elapsed>15) phase('return');
-  } else if (d<.72 || j.elapsed>17) {
+    if (j.y>1 && d<27 && (Math.abs(err)<.53 || j.fired) && B.t>=(j.next || 0)) {
+      strike(B,j);j.next=B.t+.3;
+      if (j.fired>=u.T.gun.n) phase('return');
+    } else if (j.elapsed>48) phase('return');
+  } else if (d<.72 || j.elapsed>70) {
     j.from=[j.x,j.z,j.y];
     phase('land');
   }

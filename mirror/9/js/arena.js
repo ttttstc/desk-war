@@ -29,6 +29,15 @@ export const ARENAS = {
   balcony: {width:58,depth:30,tank:.037,radius:0,floats:[]}
 };
 
+// How many aircraft lengths fit into one authored unit of a room. A crossing
+// at cruise takes three to four minutes, so there is room to turn away.
+export const AIR=10;
+/** real size of one authored unit in metres, read off the ceiling height, the
+ *  swimming lanes and the storeys of the street */
+const METRE={living:.095,balcony:.095,poolair:.4,avenue:.5};
+/** metres per simulation unit, and how high the plot lies above the floor */
+export const airScale=(id,tank)=>METRE[id]?({unit:METRE[id]*tank/ARENAS[id].tank,base:METRE[id]*13.2}):({unit:tank,base:0});
+
 export function arenaSurface(id) {
   const {width,depth,tank,radius,floats} = ARENAS[id];
   const nx = width*7, nz = depth*7, cell = tank/7;
@@ -49,7 +58,7 @@ export function arenaSurface(id) {
   // Keep real room dimensions, light maps and waterline masks in their authored
   // space. Only the miniature and its simulation coordinates change scale.
   const domain = room(id).domain;
-  return {table:id,domain,roomUnit:tank,tank:tank/(domain==='air'?5.25:1.4),width:width*tank,depth:depth*tank,
+  return {table:id,domain,roomUnit:tank,tank:tank/(domain==='air'?AIR:1.4),width:width*tank,depth:depth*tank,
     cell,nx,nz,mask,height,origin:[(.5-nx/2)*cell,(.5-nz/2)*cell],
     confidence:new Float32Array(nx*nz).fill(1),unitsPerMetre:1,
     light:{dir:[.384,.768,-.512],key:.52,sun:[1.6,1.49,1.28],sky:[.34,.37,.39]}};

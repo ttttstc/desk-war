@@ -30,7 +30,7 @@ const advance = bowl + `
        +texture2D(lastWave,v+vec2(0.,dx.y)).x+texture2D(lastWave,v-vec2(0.,dx.y)).x-4.*m.x;
     float vel=(m.x-m.y)*.977+lap*.36;
     float h=(m.x+vel)*mix(.704,.998,smoothstep(-.02,.44,e));
-    gl_FragColor=vec4(clamp(h,-.235,.235),m.x,m.z*.951,1.);
+    gl_FragColor=vec4(clamp(h,-.235,.235),m.x,min(1.25,m.z)*.978,1.);
   }`;
 const impulseVertex = `
   uniform vec2 span;
@@ -127,7 +127,7 @@ const surfaceFragment = bowl + `
   varying vec2 v;
   varying vec3 point;
   uniform float time,scale,floorDepth;
-  uniform sampler2D waves, caustics, reflected, bed;
+  uniform sampler2D waves, caustics, reflected, bed, chop;
   uniform mat4 reflectedVP;
   uniform vec3 sun;
   uniform vec2 outlet;
@@ -176,6 +176,13 @@ const surfaceFragment = bowl + `
     // the coordinates of individual ships and splashes.
     n+=.013*vec2(sin(dot(q,vec2(8.83,4.2))+time*5.32),sin(dot(q,vec2(-6.17,9.61))-time*5.8));
     n+=.011*vec2(1.,-.79)*cos(dot(q,vec2(3.8,-2.97))-time*3.62+.54*sin(q.y*.84+time));
+    // Fine chop for an eye close to the water. It fades out with distance,
+    // before it can shimmer.
+    float close=1.-smoothstep(2.5,15.,length(cameraPosition/scale-point));
+    if(close>.01) {
+      n+=close*(.30*(texture2D(chop,q*.43+time*vec2(.021,.013)).xy-.5)
+        +.19*(texture2D(chop,q.yx*1.13-time*vec2(.027,-.034)).yx-.5));
+    }
     vec2 nearest=sign(q)*max(abs(q)-span*.5+radius,0.);
     vec2 nearDir=length(nearest)>.001 ? normalize(nearest) : vec2(0.);
     n+=nearDir*exp(-e*13.)*.23;
@@ -268,16 +275,48 @@ const surfaceFragment = bowl + `
     #else
     c+=vec3(.50,.78,.81)*(.44*line(e-.069-.017*n.y,.049)+.21*exp(-e*8.));
     #endif
-    c=mix(c,vec3(.86,.967,.982),min(.82,w.w)*(.72+.22*sparkle));
+    // Advected white water stays in the wave buffer after a turn. Break
+    // only the crests into bubbles, leaving the rest of the surface clear.
+    if(w.w>.003){
+      vec2 drift=q*vec2(23.,19.)+n*5.+vec2(.7,-.56)*time;
+      float bubble=sin(drift.x+.93*sin(drift.y*.47))*sin(drift.y);
+      float foam=smoothstep(.025,.56,w.w*(.87+.34*bubble)+min(.12,w.w)*sparkle);
+      c=mix(c,vec3(.8,.946,.979),foam*(.69+.17*bubble));
+    }
+    float grazing=pow(1.-cosEye,3.);
+    c+=vec3(.89,.94,1.)*(.21+.27*grazing)*pow(spec,185.)*sunlit;
     c=mix(c,.58+.42*(1.-exp((.58-c)/.42)),step(.58,c));
     gl_FragColor=vec4(c,1.);
   }`;
 
+/** slopes of wind chop, made once: a tile of crossing waves, 128 by 128 */
+function chopTile() {
+  const N=128,D=new Uint8Array(N*N*4),W=[];
+  let seed=7177;const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  for(let i=0;i<34;i++) {
+    const k=2+Math.floor(rand()*rand()*17),a=.6+(rand()-.5)*2.5;
+    const x=Math.round(k*Math.cos(a)),y=Math.round(k*Math.sin(a));
+    if(x||y)W.push([x,y,rand()*6.283,1/Math.pow(Math.hypot(x,y),.55)]);
+  }
+  const G=new Float32Array(N*N*2);let top=0;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++) {
+    let gx=0,gy=0;
+    for(const [x,y,p,h] of W){
+      // Crests are sharper than troughs.
+      const t=6.283185*(x*i+y*j)/N+p,s=Math.cos(t)*Math.exp(.7*(Math.sin(t)-1))*h,l=Math.hypot(x,y);
+      gx+=s*x/l;gy+=s*y/l;
+    }
+    G[2*(j*N+i)]=gx;G[2*(j*N+i)+1]=gy;top=Math.max(top,Math.abs(gx),Math.abs(gy));
+  }
+  for(let i=0;i<N*N;i++){D[4*i]=127.5+127*G[2*i]/top;D[4*i+1]=127.5+127*G[2*i+1]/top;D[4*i+2]=128;D[4*i+3]=255;}
+  const t=new T.DataTexture(D,N,N);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
+  return t;
+}
 export function makeWater(scene,root,surface,A,sun) {
   const {width,depth,radius}=A, sink=surface.table==='sink';
   const rain=surface.table==='puddle',pool=surface.table==='pool';
   const defines=rain?{PUDDLE:1}:pool?{POOL:1}:sink?{LAVATORY:1}:{};
-  const nx=width*7, ny=depth*7, count=96;
+  const nx=width*7, ny=depth*7, count=192;
   const target=(w,h=ny,options={})=>new T.WebGLRenderTarget(w,h,{
     type:T.HalfFloatType,depthBuffer:false, ...options
   });
@@ -289,7 +328,7 @@ export function makeWater(scene,root,surface,A,sun) {
   const uniforms={
     radius:{value:radius},span:{value:new T.Vector2(width,depth)},scale:{value:A.tank},sun:{value:sun},
     floorDepth:{value:rain?.28:pool?3.65:sink?3.36:5.85},dx:{value:new T.Vector2(1/nx,1/ny)},time:{value:0},
-    bed:{value:scene.userData.detail},lastWave:{value:ping[0].texture},waves:{value:waves.texture},
+    bed:{value:scene.userData.detail},chop:{value:chopTile()},lastWave:{value:ping[0].texture},waves:{value:waves.texture},
     reflected:{value:reflection.texture},reflectedVP:{value:new T.Matrix4()},caustics:{value:light.texture},
     outlet:{value:new T.Vector2(sink?0:-13.52,sink?-2.21:-.61)},
     floats:{value:A.floats.map(([,x,z,w,d])=>new T.Vector4(x,z,w*.49,d*.49))},
@@ -327,18 +366,26 @@ export function makeWater(scene,root,surface,A,sun) {
   // the player's miniature size, including the smaller naval scale.
   const impulse=(x,z,r,force,a,k)=>{
     const q=surface.water.unit/A.tank;
-    disturb(x*q,z*q,r*q,force*q,a,k);
+    // Never narrower than the wave grid can carry.
+    disturb(x*q,z*q,Math.max(.21,r*q),force*Math.max(.3,q),a,k);
   };
+
   surface.water={
     unit:surface.tank,
     impact(x,z,size){impulse(x,z,.75+size*.69,-.126*Math.min(size,1.6));},
     trail(x,z,a){impulse(x,z,.36,-.016,a,1.8);},
     wake(u){
-      const a=u.a,c=Math.cos(a),s=Math.sin(a), length=u.T.size;
+      // game.unit emits a wake at most once every 72 ms.
+      const a=u.a+(u.v<0?Math.PI:0),c=Math.cos(a),s=Math.sin(a), length=u.T.size;
       const q=Math.min(1,Math.abs(u.v)/u.T.speed);
       const x=u.x-c*length*.38, z=u.z-s*length*.38;
       impulse(u.x+c*length*.392,u.z+s*length*.392,.53,.014*q,a+Math.PI*.5,1.24);
-      impulse(x,z,.59,-.021*q,a,1.15);
+      impulse(x,z,.48,-.031*q,a,1.64);
+      const beam=length*.136;
+      for(const k of [-1,1]){
+        const f=length*.27;
+        impulse(u.x+c*f-s*k*beam,u.z+s*f+c*k*beam,.32,.012*q,a-k*.42,1.69);
+      }
       for(const k of [-1,1])impulse(x-s*k*.19,z+c*k*.19,.46,.009*q,a-k*.57,1.4);
     }
   };
@@ -371,13 +418,53 @@ export function makeWater(scene,root,surface,A,sun) {
 
   // Reflect the actual room and its floats. Clip the reflected frustum at
   // the waterline, keeping the submerged lip out of the reflected image.
+  // The room and game render at different scales. Reuse the closest hull
+  // meshes in the existing mirror pass; extra texture fetches and shadows
+  // are unnecessary for their distorted reflections.
+  const hulls=new T.Group(),nearby=[];
+  hulls.visible=false;scene.add(hulls);
+  let nextMirror=0;
+  function mirrorFleet(cam){
+    nearby.length=0;
+    const unit=surface.water.unit;
+    hulls.scale.setScalar(unit);
+    for(const v of surface.water.fleet?.values()||[]){
+      if(!v.unit.T.ship || !v.unit.alive || !v.root.visible)continue;
+      const dx=v.unit.x-cam.position.x/unit,dz=v.unit.z-cam.position.z/unit;
+      v.mirrorDistance=dx*dx+dz*dz;
+      if(v.mirrorDistance<18*18)nearby.push(v);
+    }
+    nearby.sort((a,b)=>a.mirrorDistance-b.mirrorDistance);
+    const count=Math.min(nearby.length,4);
+    for(let i=0;i<count;i++){
+      const v=nearby[i],group=v.parts.hull,hull=group.children[0];
+      if(i===hulls.children.length){
+        const mesh=new T.Mesh(hull.geometry,new T.MeshBasicMaterial({map:v.M.map}));
+        mesh.matrixAutoUpdate=false;hulls.add(mesh);
+      }
+      const mesh=hulls.children[i];
+      mesh.geometry=hull.geometry;mesh.material.map=v.M.map;
+      mesh.material.color.setRGB(.67,.66,.62);
+      mesh.matrix.copy(v.root.matrix).multiply(v.body.matrix).multiply(group.matrix).multiply(hull.matrix);
+      mesh.matrixWorldNeedsUpdate=true;mesh.visible=true;
+    }
+    for(let i=count;i<hulls.children.length;i++)hulls.children[i].visible=false;
+    hulls.visible=count>0;
+  }
   function reflect(r,cam) {
     vp.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
     const size=r.getDrawingBufferSize(pixelSize);
     const ratio=Math.min(.68,912/Math.max(size.x,size.y));
     const w=Math.ceil(size.x*ratio),h=Math.ceil(size.y*ratio);
-    if(prev.equals(vp)&&reflection.width===w&&reflection.height===h)return;
-    prev.copy(vp); reflection.setSize(w,h);
+    const close=cam.position.y<A.tank*7 && surface.water.fleet?.size;
+    const same=reflection.width===w&&reflection.height===h;
+    if(prev.equals(vp)&&same&&(!close||elapsed<nextMirror))return;
+    // The picture is looked up with the camera it was made with, so a small
+    // turn may use the last one: 17 mirror passes a second are enough at sea level.
+    if(close&&same&&elapsed<nextMirror-.04&&cam.getWorldDirection(focus).dot(facing)>.9994)return;
+    if(close)mirrorFleet(cam);
+    nextMirror=elapsed+.1;
+    cam.getWorldDirection(facing);prev.copy(vp); reflection.setSize(w,h);
     eye.copy(cam.position); eye.y*=-1;
     cam.getWorldDirection(focus);focus.y*=-1;focus.add(eye);
     up.set(0,1,0).applyQuaternion(cam.quaternion);up.y*=-1;
@@ -394,9 +481,9 @@ export function makeWater(scene,root,surface,A,sun) {
     uniforms.reflectedVP.value.multiplyMatrices(P,mirror.matrixWorldInverse);
     water.visible=false;
     r.setRenderTarget(reflection); r.render(scene,mirror); r.setRenderTarget(null);
-    water.visible=true;
+    water.visible=true; hulls.visible=false;
   }
-  const pixelSize=new T.Vector2();
+  const pixelSize=new T.Vector2(),facing=new T.Vector3();
   return {
     water,
     update(r,cam,dt) {
@@ -417,8 +504,10 @@ export function makeWater(scene,root,surface,A,sun) {
       reflect(r,cam);
     },
     dispose(){
+      for(const m of hulls.children)m.material.dispose();
+      scene.remove(hulls);
       delete surface.water;
-      for(const t of [...ping,waves,reflection,light]) t.dispose();
+      for(const t of [...ping,waves,reflection,light,uniforms.chop.value]) t.dispose();
       for(const o of [flow,normals,rays,stamp,water]) o.material.dispose();
       quad.dispose(); grid.dispose(); drops.dispose();
       root.remove(water);water.geometry.dispose();

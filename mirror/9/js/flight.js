@@ -8,7 +8,7 @@ const wrap = a => { a %= 6.283185307; return a > Math.PI ? a - 6.283185307 : a <
 export const FLY = { turn: 1.16, k: .74, roll: [1.6, 3.8], pitch: [.8, 2.6], start: 10, fire: 7.6, low: .5, up: .42, line: 9.6 };
 // Time remaining belongs to the airframe. Switching seats must not refuel it.
 export const BOOST = { duration:4, recovery:12, restart:.25 };
-const pilotRoll=[3.8,12], pilotPitch=[1.2,5.2];
+const pilotRoll=[4.8,19], pilotPitch=[1.5,7.5];
 function power(u,dt) {
   const h=u.hand;
   const on=h?.boost && !u.inward && !u.cooling && h.gas>-.42 && u.reserve>0;
@@ -59,7 +59,8 @@ export function fly(B, u, dt) {
     u.leg=piloted?'pilot':'duel';
     // Energy trades against turn rate. Air braking tightens the bank and
     // high speed widens the turn, so a boost is not a free evasion button.
-    if (piloted) turn*=clamp(1-.35*(u.v/T.speed-1)-Math.min(0,h.gas)*.32,.63,1.55);
+    // The player's own hand gets a livelier airframe than the computer's.
+    if (piloted) turn*=1.32*clamp(1-.35*(u.v/T.speed-1)-Math.min(0,h.gas)*.32,.63,1.55);
     w=clamp(h.turn+h.steer,-1,1)*turn;
     if (piloted) {
       // Keep the last selected pitch after releasing the controls. Small
@@ -69,7 +70,7 @@ export function fly(B, u, dt) {
       u.a=wrap(u.a+(h.yawTrim||0)*dt*.46);
     }
     g=piloted?h.pitch:clamp(h.pitch+h.climb*.46,-.59,.59);
-    const ceiling=T.fighter?28:T.radar?12:5.9;
+    const ceiling=T.fighter?56:T.radar?24:5.9;
     if (piloted) {
       const room=Math.max(1.3,u.v*.72);
       g=clamp(g,(1-u.y)/room,(ceiling-u.y)/room);

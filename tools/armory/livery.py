@@ -28,7 +28,7 @@ NATIONS = {
     'fr': dict(plain=(121, 127, 93), wheel=(118, 123, 92), dust=(156, 140, 110)),
     'de': dict(plain=(111, 121, 91), wheel=(108, 117, 88), dust=(146, 134, 106)),
 }
-_modules = ['fleet_cn', 'fleet_us', 'fleet_ru', 'fleet_gb', 'fleet_fr', 'fleet_de', 'fleet_air', 'fleet_sea', 'fleet_aew', 'fleet_jetwing', 'fleet_rotor', 'fleet_motor']
+_modules = ['fleet_cn', 'fleet_us', 'fleet_ru', 'fleet_gb', 'fleet_fr', 'fleet_de', 'fleet_air', 'fleet_sea', 'fleet_aew', 'fleet_jetwing', 'fleet_rotor', 'fleet_motor', 'fleet_support']
 
 
 def vehicle(name):

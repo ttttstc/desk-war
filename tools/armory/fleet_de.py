@@ -223,8 +223,7 @@ def gepard():
     return V
 
 
-def skyranger():
-    V = Vehicle('skyranger', 'de', .124)
+def boxer_module(V):
     X = [2.72, 1.30, -1.10, -2.50]
     tyre_wheels(V, X, .63, .44, 1.24, 'mil')
     for x in X:
@@ -256,6 +255,10 @@ def skyranger():
     hatch(V, .55, 2.35, -.70, .28, blocks=5)
     V.sym(span(-3.45, -2.70, 2.34, 2.39, .1, 1.05), bevel=.016, panel=1.)
 
+
+def skyranger():
+    V = Vehicle('skyranger', 'de', .124)
+    boxer_module(V)
     V.part('turret', (-1.20, 2.36, 0))
     V.add(lathe([(-.05, .98), (.06, .98), (.09, .88)], 28, (-1.20, 2.36, 0), UP), bevel=0)
     # unmanned: slab sided, gun on the centre line, sensors around the corners

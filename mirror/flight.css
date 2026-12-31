@@ -1,0 +1,124 @@
+/* The pilot's view: the sky first. Thin cyan outlines, no panels, no dashboard.
+   Every control sits under a thumb, nothing crosses the middle. */
+#flightHud {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#cockpit.clean {
+  --cy:#8fecff;--line:#8fecff8c;--plate:#07141a8f;--pad:max(16px,env(safe-area-inset-bottom));--top:max(12px,env(safe-area-inset-top));
+  color:#eafcff;font-weight:500;text-shadow:0 1px 2px #02101699
+}
+#cockpit.clean :is(#visor,#pilotMotion,#pilotHelp,#contact) {display:none}
+#cockpit.clean #sight {background:none;box-shadow:none}
+#cockpit.clean button {
+  position:relative;display:grid;place-content:center;justify-items:center;gap:1px;padding:0;min-width:0;min-height:0;
+  color:var(--cy);background:var(--plate);border:1.5px solid var(--line);border-radius:7px;box-shadow:0 0 9px #8fecff4d,inset 0 0 9px #8fecff24;text-shadow:none;
+  font:600 11px/1 "Desk Sans",sans-serif
+}
+#cockpit.clean button[hidden],#cockpit.clean [hidden] {display:none!important}
+#cockpit.clean button:before {content:"";width:22px;height:22px;background:currentColor;mask:var(--glyph) center/contain no-repeat;-webkit-mask:var(--glyph) center/contain no-repeat}
+#cockpit.clean button:is(:active,.pressed) {background:#8fecff;color:#06222b;border-color:#8fecff}
+
+#cockpit.clean #pilotTop {left:var(--l);top:var(--top);gap:7px}
+#cockpit.clean #pilotTop button {width:44px;height:44px;font-size:0}
+#cockpit.clean #instruments {
+  left:calc(var(--l) + 211px);top:var(--top);transform:none;min-width:0;width:112px;height:44px;box-sizing:border-box;padding:7px 9px 0;
+  background:var(--plate);border:1.5px solid var(--line);border-radius:7px;box-shadow:none;font:600 12px/1.2 "Desk Sans",sans-serif;white-space:nowrap
+}
+#cockpit.clean #pilotName {font-weight:600}
+#cockpit.clean #pilotHP {float:none;position:absolute;right:9px;top:7px;margin:0;font:inherit;color:var(--cy)}
+#cockpit.clean .hpTrack {height:4px;margin:8px 0 0;background:#8fecff2e}
+#cockpit.clean .hpTrack i {background:var(--cy)}
+#cockpit.clean #radar {
+  inset:calc(var(--top) + 53px) auto auto var(--l);width:76px;height:76px;border:1.5px solid var(--line);border-radius:0;
+  background:#050c10a6;box-shadow:none
+}
+:is([data-driving=air],[data-driving=sea]) #pause {border:1.5px solid #8fecff8c;background:#07141a8f;color:#8fecff;border-radius:7px;box-shadow:none;width:44px;height:44px;top:max(12px,env(safe-area-inset-top))}
+:is([data-driving=air],[data-driving=sea]) #pause svg {fill:currentColor}
+
+#targetCam {position:absolute;right:calc(var(--r) + 54px);top:max(12px,env(safe-area-inset-top));width:122px;pointer-events:none}
+#targetCam i {display:block;height:78px;border:1.5px solid #8fecff8c;box-sizing:border-box;
+  background:repeating-linear-gradient(0deg,#02161d3d 0 1px,transparent 1px 3px)}
+#targetCam span {display:block;font:600 11px/17px "Desk Sans",sans-serif;text-align:center;background:#07141ab5;color:#ffe9a8;white-space:nowrap;overflow:hidden}
+
+#cockpit.clean #stick {left:calc(var(--l) + 8px);bottom:var(--pad);width:clamp(104px,29vmin,150px);background:#07141a40;border:1.5px solid var(--line);box-shadow:none}
+#cockpit.clean #stick i {inset:32%;background:#8fecff40;border:1.5px solid var(--cy);box-shadow:none}
+
+/* Round keys. The rim fills again while a weapon reloads. */
+#cockpit.clean :is(#pilotWeapons,#flightPower) {position:absolute;inset:auto var(--r) var(--pad) auto;width:0;height:0;display:block;transform:none;background:none}
+#cockpit.clean :is(#pilotWeapons,#flightPower) button,#cockpit.clean #cycleTrack {position:absolute;border-radius:50%;border:0;isolation:isolate}
+#cockpit.clean :is(#pilotWeapons,#flightPower) button:after {
+  content:"";position:absolute;inset:0;border-radius:50%;padding:2.5px;z-index:-1;
+  background:conic-gradient(var(--cy) calc(var(--load,1)*1turn),#8fecff33 0);
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor
+}
+#cockpit.clean #trigger {right:0;bottom:44px;width:86px;height:86px;font-size:18px;color:var(--cy);background:var(--plate)}
+#cockpit.clean #trigger:before {width:35px;height:35px;transform:rotate(45deg)}
+#cockpit.clean #counter {right:100px;bottom:46px;width:60px;height:60px;font-size:14px}
+#cockpit.clean #cycleTrack {right:calc(var(--r) + 70px);bottom:calc(var(--pad) + 128px);width:50px;height:50px;border:1.5px solid var(--line)}
+
+/* Which missile: the arrows step through what this aircraft carries. */
+#arsenal {position:absolute;right:var(--r);bottom:max(6px,env(safe-area-inset-bottom));width:212px;height:44px;display:flex;align-items:center;justify-content:space-between}
+#cockpit.clean #arsenal button {width:48px;height:44px;border:0;background:none;touch-action:none}
+#cockpit.clean #arsenal button:before {display:none}
+#arsenal svg {width:25px;height:25px;fill:#07141a8f;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#cockpit.clean #arsenal button:active svg {fill:#06222b}
+#arsenal span {display:grid;justify-items:center;gap:3px;min-width:104px;padding:4px 6px;background:#07141a8f;border-block:1px solid #8fecff52;white-space:nowrap}
+#arsenal b {font:600 14px/1 "Desk Sans",sans-serif;color:#eafcff}
+#arsenal small {font:500 11px/1 "Desk Sans",sans-serif;color:#8fecff}
+#arsenal.single button {visibility:hidden}
+
+/* Thrust: push up for the afterburner, pull down to brake. The column is the fuel. */
+#cockpit.clean #flightPower {bottom:calc(var(--pad) + 134px)}
+#throttle {
+  position:absolute;right:0;bottom:0;width:52px;height:clamp(118px,calc(100vh - 292px),200px);box-sizing:border-box;touch-action:none;pointer-events:auto;cursor:ns-resize;
+  --cy:#8fecff;border:1.5px solid #8fecff66;border-radius:7px;background:linear-gradient(0deg,transparent 24%,#8fecff1f 24% 25%,transparent 25% 74%,#ffb84a38 74%),#07141a80
+}
+#throttle b {position:absolute;inset:4px 0 auto;text-align:center;font:600 11px/1 "Desk Sans",sans-serif;color:#ffd58c;pointer-events:none}
+#throttle b:last-child {inset:auto 0 4px;color:#8fecff}
+#throttle i {position:absolute;left:4px;bottom:18px;width:5px;height:calc((100% - 36px)*var(--fuel,1));background:var(--cy)}
+#throttle u {position:absolute;left:13px;right:4px;height:20px;top:calc(50% - 10px - var(--at,0)*(50% - 13px));box-sizing:border-box;border:1.5px solid var(--cy);border-radius:4px;background:#0c2a33e6;
+  background-image:linear-gradient(var(--cy) 0 0);background-size:14px 1.5px;background-position:center;background-repeat:no-repeat}
+#throttle.burning {--cy:#ffb84a;border-color:#ffb84a}
+#throttle.waiting {--cy:#a8b7bb}
+#throttle.waiting i {background:#ff6552}
+#cockpit.clean.painted #throttle:not(.waiting,.burning) {border-color:#ff6552;animation:push .7s infinite alternate}
+@keyframes push {to {box-shadow:inset 0 34px 0 #ff655255}}
+@media(prefers-reduced-motion:reduce) {#cockpit.clean.painted #throttle {animation:none!important}}
+#cockpit.clean :is(#pilotWeapons,#flightPower) .waiting {color:#a8c3c9;background:#07141a66}
+#cockpit.clean :is(#pilotWeapons,#flightPower) button:is(:active,.pressed) {color:#06222b;background:#8fecff}
+#cockpit.clean.locked #trigger:not(.waiting) {--cy:#ff6552;color:#ffe3dd;background:#5a120b9e}
+#cockpit.clean #trigger.arming {--cy:#ffd23c;color:#ffd23c;box-shadow:none}
+#cockpit.clean #counter.urgent {--cy:#ff6552;color:#fff;background:#a32414;animation:urgent .36s infinite alternate}
+@keyframes urgent {to {background:#ff5a3e}}
+
+#cockpit.clean #pilotStatus {top:calc(var(--top) + 62px);bottom:auto;transform:translateX(-50%);background:none;font:600 14px/1.3 "Desk Sans",sans-serif;letter-spacing:.6px;padding:2px 10px;text-shadow:0 1px 3px #000c}
+#cockpit.clean #pilotStatus.danger {color:#fff;background:#b52a18d9}
+:is([data-driving=air],[data-driving=sea])[data-operation] #hud > #operation:not([hidden]) {
+  top:max(12px,env(safe-area-inset-top));bottom:auto;left:calc(var(--l) + 331px);right:calc(var(--r) + 184px);transform:none;width:auto;height:44px;box-sizing:border-box;
+  justify-content:center;overflow:hidden;background:#07141a8f;border:1.5px solid #8fecff8c;border-radius:7px;color:#eafcff;font-size:12px;opacity:1
+}
+:is([data-driving=air],[data-driving=sea]) #operation time {color:#8fecff;font-size:16px}
+:is([data-driving=air],[data-driving=sea]) #waypoints {opacity:.92}
+:is([data-driving=air],[data-driving=sea]) #waypoints span {font-size:12px}
+@media(pointer:fine) {
+  #cockpit.clean #stick {display:none}
+  #cockpit.clean #radar {inset:auto auto var(--pad) var(--l);width:clamp(120px,20vmin,170px);height:auto}
+}
+@media(max-width:760px) {
+  #cockpit.clean #instruments {display:none}
+  :is([data-driving=air],[data-driving=sea])[data-operation] #hud > #operation:not([hidden]) {left:calc(var(--l) + 211px);font-size:11px}
+}
+
+/* A ship: five keys on top, the plot a little larger, guns where the target key of a jet is. */
+#cockpit.navy #instruments {left:calc(var(--l) + 262px);width:118px}
+#cockpit.navy #pilotMotion {display:block;position:absolute;left:9px;bottom:3px;font:500 11px/1 "Desk Sans",sans-serif;color:#bfeef8}
+#cockpit.navy .hpTrack {margin-top:3px}
+#cockpit.navy #radar {width:104px;height:104px}
+#cockpit.navy #emcon:not(.pressed) {color:#ffd76a;border-color:#ffd76a8c}
+#cockpit.navy #ordnance {right:14px;bottom:140px;width:60px;height:60px;font-size:0}
+#cockpit.navy #cycleTrack {right:calc(var(--r) + 90px);bottom:calc(var(--pad) + 124px)}
+#cockpit.navy #scope {position:absolute;right:calc(var(--r) + 20px);bottom:calc(var(--pad) + 212px);width:48px;height:48px;border-radius:50%}
+#cockpit.navy #scope:before {width:20px;height:20px;background:none;mask:none;-webkit-mask:none}
+#cockpit.navy #arsenal {width:246px}
+#cockpit.navy #arsenal span {min-width:138px}
+[data-driving=sea][data-operation] #hud > #operation:not([hidden]) {left:calc(var(--l) + 388px);flex-wrap:wrap;gap:0 7px;align-content:center;padding:0 5px;font-size:11px;line-height:1.35}
+@media(max-width:760px) {[data-driving=sea][data-operation] #hud > #operation:not([hidden]) {left:calc(var(--l) + 262px)}}

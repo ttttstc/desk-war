@@ -2,8 +2,9 @@
 // Nearest-open and A* both return useful partial answers on a blocked field.
 // Here a lane must connect opposite deployment belts without either fallback.
 import assert from 'node:assert/strict';
-import { Field } from '../mirror/9/js/field.js';
-import { battlefields } from './battlefields.mjs';
+import { SCALES } from '../mirror/9/js/operations.js';
+import { Field, originalDesk, tableScale } from '../mirror/9/js/field.js';
+import { battlefields, table } from './battlefields.mjs';
 
 function audit(f,radius){
   const {nx,nz,dist,wall,cell}=f,n=nx*nz;
@@ -51,9 +52,12 @@ function audit(f,radius){
   const good=spawns.map(side=>side.filter(([x,z])=>connected[f.idx(x,z)]).length);
   return {lanes:paths.length,good};
 }
-for(const {id,s,scale} of battlefields(process.argv.slice(2))){
+const selected=process.argv.slice(2);
+const original=[...originalDesk.keys()].filter(id=>!selected.length||selected.includes(id));
+const other=selected.filter(id=>!originalDesk.has(id));
+for(const {id,s,scale} of (!selected.length||other.length?battlefields(other):[])){
   const lanes=[];
-  for(const k of [.8,1,1.25]){
+  for(const k of new Set([.8,1,1.25,...SCALES[s.domain||'land']])){
     const f=new Field(s,scale*k), r=audit(f,.56);
     assert.equal(r.lanes,3,id+' at '+k+'x needs three separate approaches');
     assert.deepEqual(r.good,[12,12],id+' has isolated spawns');
@@ -75,4 +79,18 @@ for(const {id,s,scale} of battlefields(process.argv.slice(2))){
     lanes.push(r.lanes);
   }
   console.log(id,(scale*1000).toFixed(1)+'mm',lanes.join('/'));
+}
+
+for(const id of original){
+  const s=table(id);
+  const size=(k,fit)=>Math.round(tableScale(id,.072,k,fit)*1000);
+  const min=size(SCALES.land[0],.72),max=size(SCALES.land[2],1);
+  for(let mm=min;mm<=max;mm++){
+    const size=mm/1000;
+    const f=new Field(s,size),r=audit(f,.56);
+    assert.equal(r.lanes,3,id+' at '+size+' needs three separate approaches');
+    assert.deepEqual(r.good,[12,12],id+' at '+size+' has isolated spawns');
+    assert(audit(f,.691).lanes>=2,id+' at '+size+' lacks an alternate heavy route');
+  }
+  console.log(id,min+'–'+max+'mm','three approaches, two heavy routes');
 }

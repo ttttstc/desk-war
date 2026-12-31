@@ -78,7 +78,7 @@ async function domains(browser) {
     assert(b && b.x>=0 && b.y>=0 && b.x+b.width<=845 && b.y+b.height<=391,selector+' '+JSON.stringify(b));
     return {x:b.x+b.width/2, y:b.y+b.height/2};
   };
-  for (const [id,domain,nation] of [['living','air','cn'],['tub','sea','us'],['office','land','cn']]) {
+  for (const [id,domain,nation] of [['living','air','cn'],['tub','sea','us'],['office','land','cn']].filter(([id])=>!process.argv[4]||id===process.argv[4])) {
     await p.goto(root+'army.html?t='+id);
     await p.waitForFunction(()=>window.tw?.state==='home');
     await p.waitForTimeout(350);
@@ -92,6 +92,8 @@ async function domains(browser) {
       await p.waitForFunction(()=>tw.state==='home');
     }
     await p.tap('#virtual'); await p.selectOption('#national',nation);
+    // The software renderer is slow: a small fleet is enough for the controls.
+    if(domain==='sea')await p.tap('#budgets [data-b="50"]');
     assert.equal(await p.evaluate(()=>tw.muster.nation),nation);
     assert.equal(await p.evaluate(()=>tw.muster.domain),domain);
     assert(await p.evaluate(()=>tw.muster.worth>0 && tw.muster.worth<=tw.muster.budget));
@@ -122,6 +124,8 @@ async function domains(browser) {
       assert.equal(await p.getAttribute('#orbit','aria-pressed'),'false');
       await p.tap('#squads [data-kind="j20"], #squads [data-kind="j10"], #squads [data-kind="j35a"], #squads [data-kind="j36"], #squads [data-kind="j11b"], #squads [data-kind="j16"]');
     }
+    // The armies roll in first; a software renderer takes its time over it.
+    await p.waitForSelector('#takeControl',{timeout:80000});
     await p.tap('#takeControl');
     await p.waitForFunction(()=>!!tw.game.battle.driver && !!tw.ar.firstPerson);
     const get = ()=>p.evaluate(()=>{
@@ -134,24 +138,68 @@ async function domains(browser) {
     await finger('touchStart',{id:1,...a});
     await finger('touchMove',{id:1,x:a.x,y:a.y-33});
     await finger('touchStart',{id:1,x:a.x,y:a.y-33},{id:2,...b});
-    await p.waitForFunction(()=>{ const h=tw.game.battle.driver?.hand; return (tw.game.battle.driver?.T.fighter?h?.climb:h?.gas)>.3 && h.fire; });
+    await p.waitForFunction(()=>{ const h=tw.game.battle.driver?.hand; return (tw.game.battle.driver?.T.fighter?h?.climb:h?.gas)>.3 && (h.fire||h.alt); });
     await p.waitForFunction(([x,z])=>{const u=tw.game.battle.driver;return u&&Math.hypot(u.x-x,u.z-z)>.015;},[u.x,u.z]);
     await finger('touchEnd');
-    await p.waitForFunction(()=>!tw.game.battle.driver?.hand.fire);
-    if(domain==='air'){
-      const power=await shot('#afterburner'), brake=await shot('#airBrake');
+    await p.waitForFunction(()=>!tw.game.battle.driver?.hand.fire && !tw.game.battle.driver?.hand.alt);
+    if(domain==='sea'){
+      // A picked ship: radar on and off, decoys, the missile arrows, the view.
       await p.waitForSelector('#flightHud');
+      for(const id of ['#emcon','#counter','#trigger','#ordnance','#cycleTrack','#radar'])await shot(id);
+      const lit=await p.evaluate(()=>!!tw.game.battle.driver.emit);
+      const press=async id=>{const at=await shot(id);await finger('touchStart',{id:1,...at});await finger('touchEnd');};
+      await press('#emcon');
+      await p.waitForFunction(on=>!!tw.game.battle.driver.emit!==on&&(document.querySelector('#emcon').getAttribute('aria-pressed')==='true')!==on,lit);
+      const flares=await p.evaluate(()=>tw.game.battle.driver.flares);
+      await press('#counter');
+      await p.waitForFunction(n=>tw.game.battle.driver.flares<n,flares);
+    }
+    if(domain==='air'){
+      const lever=await p.locator('#throttle').boundingBox(), at=k=>({x:lever.x+lever.width/2,y:lever.y+lever.height*k});
+      await p.waitForSelector('#flightHud');
+      // Every type names its own missiles, and the arrows step through them.
+      const arm=()=>p.evaluate(()=>{const u=tw.game.battle.driver;return [u.pick,u.T.arms.length,u.T.arms[u.pick].name,document.querySelector('#arsenal b').textContent];});
+      const first=await arm();
+      await p.tap('#arsenal [data-trigger=next]');
+      if(first[1]>1)await p.waitForFunction(()=>tw.game.battle.driver.pick===1);
+      await p.waitForFunction(()=>{const u=tw.game.battle.driver;return document.querySelector('#arsenal b').textContent===u.T.arms[u.pick].name;});
+      await p.tap('#arsenal [data-trigger=prev]');
+      await p.waitForFunction(()=>tw.game.battle.driver.pick===0);
+      assert.equal(await p.evaluate(()=>tw.game.battle.driver.T.gun.kind),'none');
       await finger('touchStart',{id:1,...a});
       await finger('touchMove',{id:1,x:a.x+32,y:a.y});
-      await finger('touchStart',{id:1,x:a.x+32,y:a.y},{id:2,...power});
+      await finger('touchStart',{id:1,x:a.x+32,y:a.y},{id:2,...at(.08)});
       await p.waitForFunction(()=>{
         const u=tw.game.battle.driver;
         return u.boosting && u.hand.turn>.4 && u.v>u.T.speed*1.35 && u.reserve<1 && u.roll>.05;
       });
       await finger('touchEnd');
-      await finger('touchStart',{id:1,...brake});
+      // The lever stays up without a thumb on it; the brake springs back.
+      assert(await p.evaluate(()=>tw.game.battle.driver.hand.boost||tw.game.battle.driver.cooling));
+      await finger('touchStart',{id:1,...at(.95)});
       await p.waitForFunction(()=>{const u=tw.game.battle.driver;return !u.boosting && u.hand.gas<0 && u.v<u.T.speed;});
       await finger('touchEnd');
+      await p.waitForFunction(()=>{const u=tw.game.battle.driver;return u.hand.gas===0 && !u.cooling;});
+      // Tilt: a phone leaning back is neutral, its right side down banks right,
+      // its upper edge brought nearer climbs. The angles follow the screen.
+      await p.tap('#gyro');
+      await p.waitForFunction(()=>document.querySelector('#gyro').getAttribute('aria-pressed')==='true');
+      const lean=(back,side)=>p.evaluate(([back,side])=>{
+        const t=(screen.orientation?.angle||0)*Math.PI/180,b=back*Math.PI/180,r=side*Math.PI/180;
+        const x=-Math.sin(r),y=Math.cos(r)*Math.cos(b),z=Math.cos(r)*Math.sin(b);
+        const X=Math.cos(t)*x+Math.sin(t)*y,Y=-Math.sin(t)*x+Math.cos(t)*y;
+        const beta=Math.asin(Y),gamma=Math.atan2(-X,z);
+        for(let i=0;i<16;i++)window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:beta*180/Math.PI,gamma:gamma*180/Math.PI}));
+      },[back,side]);
+      await lean(50,0);
+      await lean(50,18);
+      await p.waitForFunction(()=>tw.game.battle.driver.hand.turn>.4);
+      await lean(50,-18);
+      await p.waitForFunction(()=>tw.game.battle.driver.hand.turn<-.4);
+      await lean(36,0);
+      await p.waitForFunction(()=>{const h=tw.game.battle.driver.hand;return h.climb>.3 && Math.abs(h.turn)<.1;});
+      await p.tap('#gyro');
+      await p.waitForFunction(()=>tw.game.battle.driver.hand.climb===0);
       await p.keyboard.down('Shift');
       await p.waitForFunction(()=>tw.game.battle.driver.boosting);
       await p.keyboard.up('Shift');
@@ -299,7 +347,7 @@ async function check() {
     await page.waitForFunction(() => window.twReady);
     await click('#virtual');
     assert.equal(await page.locator('#shop .unit:not([data-country])').count(), 4);
-    assert.equal(await page.locator('#shop .unit[data-country]').count(), 89);
+    assert.equal(await page.locator('#shop .unit[data-country]').count(), 92);
     assert.equal(await page.locator('[data-c="common"],[data-group="common"]').count(),0);
     for(const nation of ['cn','us','ru','gb','fr','de','jp']){
       const squad=nation==='cn'?'squad':'squad_'+nation;
@@ -329,7 +377,7 @@ async function check() {
     const visible = () => page.locator('#shop .cards [data-k]:visible').evaluateAll(list => list.map(e => e.dataset.k));
     const stats = await page.locator('#shop .cards .ratings').evaluateAll(list => Object.fromEntries(
       list.map(e => [e.closest('[data-k]').dataset.k, [...e.querySelectorAll('strong')].map(v => v.textContent)])));
-    assert.equal(Object.keys(stats).length,89);
+    assert.equal(Object.keys(stats).length,92);
     assert(Object.values(stats).flat().every(v => v==='—' || Number(v)>0));
     assert.deepEqual(stats.mshorad,['53','95']);
     assert.deepEqual(stats.squad_jp,stats.squad);

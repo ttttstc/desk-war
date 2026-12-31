@@ -20,14 +20,27 @@ export const TEAM = [{ tint: [1.89, 1.75, 1.38], glow: [.12, .62, 1.0], ui: '#63
 /** once a picture is a texture its source goes: Safari keeps a second unpacked copy of it otherwise */
 export const letGo = (t) => { const i = t.image; t.onUpdate = null; t.source.data = { width: i.width, height: i.height }; i.close?.(); if (i.getContext) i.width = i.height = 1; };
 /** most: the widest picture to keep (a phone shows the props small) */
+/** Wing and fin tips carry a painted sleeve hardly thicker than the wing below. On a
+ *  phone's depth buffer the two take turns, and the tips blink. Move the sleeves
+ *  (closed pieces of two rings with eight points) outwards by a pixel's width. */
+function sleeve(p) {
+  const n = p.p.length / 3, at = new Map(), id = new Int32Array(n), P = p.p, N = p.nr;
+  for (let i = 0; i < n; i++) { const k = P[i * 3] + '_' + P[i * 3 + 1] + '_' + P[i * 3 + 2]; if (!at.has(k)) at.set(k, at.size); id[i] = at.get(k); }
+  const up = Int32Array.from({ length: at.size }, (_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (let t = 0; t < p.i.length; t += 3) { const a = root(id[p.i[t]]); up[root(id[p.i[t + 1]])] = a; up[root(id[p.i[t + 2]])] = a; }
+  const size = new Int32Array(at.size), out = new Float32Array(at.size * 3); for (let i = 0; i < at.size; i++) size[root(i)]++;
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) out[id[i] * 3 + k] += N[i * 4 + k];
+  for (let i = 0; i < n; i++) { const j = id[i] * 3; if (size[root(id[i])] !== 16) continue; const l = Math.hypot(out[j], out[j + 1], out[j + 2]) || 1; for (let k = 0; k < 3; k++) P[i * 3 + k] = Math.max(-32767, Math.min(32767, P[i * 3 + k] + 120 * out[j + k] / l)); }
+}
 /** names: which vehicles; into: what is already here (a vehicle is fetched when the first fight needs it) */
 export async function loadModels(base, renderer, names, onProgress, into = {}, most = 0) {
   const phone = Math.min(screen.width, screen.height) < 600, small = (i, most) => { const c = document.createElement('canvas'), k = most / Math.max(i.width, i.height); c.width = i.width * k; c.height = i.height * k; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height); return c; };
   const L = new THREE.TextureLoader(), lib = into; names = names.filter(n => !lib[n]); let done = 0;
-  const tex = (f, srgb, top = most) => new Promise((ok, no) => L.load(base + f, t => { if (top && t.image.width > top) t.image = small(t.image, top); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.onUpdate = letGo; ok(t); }, undefined, no));
+  const tex = (f, srgb, top = most) => new Promise((ok, no) => L.load(base + f, t => { if (top && t.image.width > top) t.image = small(t.image, top); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.onUpdate = letGo; ok(t); }, undefined, no));
   await Promise.all(names.map(async n => {
     const [D, a, nn, m] = await Promise.all([vehicleData(base,n), tex(n + '_a.webp', true), tex(n + '_n.webp'), tex(n + '_m.webp', false, phone ? 512 : most)]), parts = {};      // how rough and how much metal: half the size is plenty where a vehicle is a finger wide
     for (const [k, p] of Object.entries(D.parts)) {
+      if (p.p instanceof Int16Array && EQUIPMENT[n]?.domain === 'air') sleeve(p);
       const g = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(column(p.p, Int16Array), 3, true);
       g.setAttribute('position', pos); g.setAttribute('normal', new THREE.BufferAttribute(column(p.nr, Int8Array), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(column(p.uv, Uint16Array), 2, true));
       g.setIndex(new THREE.BufferAttribute(column(p.i, (p.wide ? Uint32Array : Uint16Array)), 1)); g.computeBoundingBox(); g.computeBoundingSphere();

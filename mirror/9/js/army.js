@@ -6,13 +6,13 @@ import { infantry, roleOf } from './infantry.js';
 import { EQUIPMENT, NATIONS } from './arsenal.js';
 import { TYPES, PERKS } from './battle.js';
 
-export const BUDGETS = [50, 100, 150];
+export const BUDGETS = [50, 100, 150, 200];
 // price; `max`: as many of one kind for every 50 points as the COMPUTER takes, so that its armies stay mixed (the player is limited by the points alone); what it is for: a = holds the ground, s = strikes, f = fast or cheap, u = in the air, g = shoots at aircraft
 export const SHOP = {
   squad: { cost: 5, max: 6, as: 'a' }, operator: { cost: 2, max: 2, as: 'f' }, mortar: { cost: 3, max: 3, as: 'f' }, sam: { cost: 3, max: 2, as: 'g' }, sniper: { cost: 2, max: 2, as: 'f' }, biker: { cost: 3, max: 3, as: 'f' }, pickup: { cost: 6, max: 3, as: 'g' },
-  centauro: { cost: 10, max: 3, as: 'a' }, flak: { cost: 9, max: 2, as: 'g' }, segol: { cost: 12, max: 3, as: 'a' }, laser: { cost: 13, max: 2, as: 'a' },
-  plasma: { cost: 7, max: 2, as: 's' }, heavy: { cost: 14, max: 2, as: 'a' }, mech: { cost: 24, max: 2, as: 'a' }, rocket: { cost: 7, max: 2, as: 's' },
-  mlrs: { cost: 11, max: 1, as: 's' }, sau: { cost: 13, max: 2, as: 's' }, tos: { cost: 11, max: 1, as: 's' }, rail: { cost: 15, max: 1, as: 's' }, jammer: { cost: 4, max: 1, as: 'j' }, hornet: { cost: 8, max: 2, as: 'u' }, manta: { cost: 8, max: 2, as: 'u' }, heli: { cost: 14, max: 2, as: 'u' }, warthog: { cost: 18, max: 1, as: 'u' },
+  centauro: { cost: 10, max: 3, as: 'a' }, flak: { cost: 9, max: 2, as: 'g' }, segol: { cost: 12, max: 3, as: 'a' }, laser: { cost: 15, max: 2, as: 'a' },
+  plasma: { cost: 7, max: 2, as: 's' }, heavy: { cost: 16, max: 2, as: 'a' }, mech: { cost: 24, max: 2, as: 'a' }, rocket: { cost: 7, max: 2, as: 's' },
+  mlrs: { cost: 11, max: 1, as: 's' }, sau: { cost: 13, max: 2, as: 's' }, tos: { cost: 11, max: 1, as: 's' }, rail: { cost: 15, max: 1, as: 's' }, jammer: { cost: 4, max: 1, as: 'j' }, hornet: { cost: 8, max: 2, as: 'u' }, manta: { cost: 10, max: 2, as: 'u' }, heli: { cost: 16, max: 2, as: 'u' }, warthog: { cost: 18, max: 1, as: 'u' },
   strike: { cost: 4, max: 2, as: 'p' }, orbital: { cost: 4, max: 2, as: 'p' }, barrage: { cost: 4, max: 2, as: 'p' }, shield: { cost: 4, max: 2, as: 'p' },
 };
 for (const [id, { base, cost }] of Object.entries(EQUIPMENT)) SHOP[id] = { ...SHOP[base], cost, as: TYPES[id].aa ? 'g' : SHOP[base].as };
@@ -59,7 +59,7 @@ export const forces = (A, V = [], nation = '') => {
 export function checked(q, budget) {
   const nation = q?.nation || '';
   if (nation && !Object.hasOwn(NATIONS, nation)) return null;
-  const A = {}, V = [], n = v => Number.isInteger(v) && v >= 0 && v < 1e6; if (!q?.a || !Array.isArray(q.v) || q.v.length > 60) return null; for (const k of ALL) { const m = q.a[k]; if (m == null) continue; if (!n(m) || (m && !eligible(k,'land',nation))) return null; if (m) A[k] = m; }
+  const A = {}, V = [], n = v => Number.isInteger(v) && v >= 0 && v < 1e6; if (!q?.a || !Array.isArray(q.v) || q.v.length > Math.floor(budget / 2)) return null; for (const k of ALL) { const m = q.a[k]; if (m == null) continue; if (!n(m) || (m && !eligible(k,'land',nation))) return null; if (m) A[k] = m; }
   for (const e of q.v) { if (!Array.isArray(e) || !KINDS.includes(e[0]) || !eligible(e[0],'land',nation) || !n(e[1]) || !e[1] || e[1] > HERO || !n(e[2])) return null; V.push({ k: e[0], r: e[1], id: e[2] }); } return units(A, V) && worth(A, V) <= budget ? forces(A, V, nation) : null;
 }
 
@@ -67,35 +67,56 @@ export function checked(q, budget) {
  * budget of 10, 15, 20 etc. when matching a manually assembled opponent. */
 export function autoTake(rand, budget, base = {}, strikes = true, domain = 'land', nation = '') {
   const keys = KINDS.filter(k => eligible(k,domain,nation));
-  const pick = list => list[Math.floor(rand()*list.length)];
   const start = Object.fromEntries(keys.filter(k => base[k] > 0).map(k => [k,base[k]]));
   if (domain !== 'land') {
-    const A = { ...start };
-    const roles = domain === 'air' ? ['intercept','escort'] : ['line','screen'];
-    const types = role => keys.filter(k => EQUIPMENT[k].role === role);
-    const one = role => {
-      const L = types(role), fresh = L.filter(k => !A[k]);
-      const k = pick(fresh.length ? fresh : L);
-      if (k) A[k] = (A[k] || 0) + 1;
-    };
-    let n = budget - worth(A);
-    while (n >= 50) {
-      one(roles[0]); one(roles[1]);
-      if (types('carrier').length) one('carrier');
-      else {
-        one(roles[0]);
-        one(domain==='air' && !types('awacs').some(k=>A[k]) ? 'awacs' : roles[1]);
+    // Prices follow fighting value, so sums are uneven. One of each needed role
+    // comes first, then whatever fills the points: at every spend keep the most
+    // varied roster, and take the dearest in the end.
+    const air=domain==='air', available=budget-worth(start);
+    const by=role=>keys.filter(k=>EQUIPMENT[k].role===role), has=role=>by(role).some(k=>start[k]);
+    const line=by(air?'intercept':'line'), support=by(air?'escort':'screen'), special=by(air?'awacs':'carrier');
+    // The rare one goes in first: a small budget may not hold all three.
+    const jobs=[has(air?'awacs':'carrier')?[]:special,line,support].filter(L=>L.length);
+    let states=new Map([[0,{bag:start,score:0}]]), full=states;
+    const add=(from,to,choices)=>{
+      for(const [used,{bag,score}] of from)for(const k of choices) {
+        const cost=used+SHOP[k].cost;
+        if(cost>available)continue;
+        if(EQUIPMENT[k].role==='carrier' && by('carrier').reduce((t,c)=>t+(bag[c]||0),0)>=Math.max(1,Math.floor(budget/100)))continue;
+        // Small ships escort the big ones: a fleet is not a swarm of corvettes.
+        const count=role=>by(role).reduce((t,c)=>t+(bag[c]||0),0);
+        if(!air && line.length && EQUIPMENT[k].role==='screen' && count('screen')>=2+count('line'))continue;
+        const n=bag[k]||0, value=score-n*1.1+rand()*3;
+        if(!to.has(cost) || to.get(cost).score<value) to.set(cost,{bag:{...bag,[k]:n+1},score:value});
       }
-      n -= 50;
+    };
+    let whole=true;
+    for(const choices of jobs) {
+      const next=new Map();add(states,next,choices);
+      if(!next.size){whole=false;continue;}
+      states=next;
     }
-    // Spend amounts reachable with 10 and 15 without stranding five points.
-    while (n >= 10) {
-      const heavy = n === 15 || n >= 25 && n !== 35;
-      one(roles[heavy ? 0 : 1]); n -= heavy ? 15 : 10;
+    if(whole || Object.keys([...states.values()][0].bag).length) {
+      full=new Map(states);
+      // One carrier for every hundred points, and never a second controller.
+      const more=[...line,...support,...(air||budget<100?[]:special)];
+      for(let wave=states;wave.size;) {
+        const next=new Map();add(wave,next,more);
+        wave=new Map();
+        for(const [cost,q] of next)if(!full.has(cost) || full.get(cost).score<q.score-.9){full.set(cost,q);wave.set(cost,q);}
+      }
     }
-    return A;
+    // A point left over is no loss, and it lets more kinds of roster appear.
+    const top=Math.max(...full.keys()), near=[...full.keys()].filter(v=>v>=top-1);
+    const result={...full.get(near[Math.floor(rand()*near.length)]).bag};
+    if (!Object.keys(result).length) {
+      const legal=keys.filter(k=>EQUIPMENT[k].role!== 'awacs' && SHOP[k].cost<=available);
+      if(legal.length)result[legal[Math.floor(rand()*legal.length)]]=1;
+    }
+    return result;
   }
 
+  const pick = list => list[Math.floor(rand()*list.length)];
   let best = start, left = Infinity;
   const job=role=>keys.filter(k=>roleOf(k)===role);
   const armour = keys.filter(k => ['segol','heavy'].includes(EQUIPMENT[k]?.base || k));
