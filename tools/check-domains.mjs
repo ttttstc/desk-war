@@ -7,7 +7,7 @@ import {Field} from '../mirror/9/js/field.js';
 import {arenaSurface,ARENAS} from '../mirror/9/js/arena.js';
 import {SquadBattle} from '../mirror/9/js/squads.js';
 import {autoTake,BUDGETS,eligible,forces,worth,checked} from '../mirror/9/js/army.js';
-import {EQUIPMENT,NATIONS,nationalGain} from '../mirror/9/js/arsenal.js';
+import {EQUIPMENT,NATIONS} from '../mirror/9/js/arsenal.js';
 import {sweep,lockRange} from '../mirror/9/js/airspace.js';
 import {take,release} from '../mirror/9/js/control.js';
 import {TYPES} from '../mirror/9/js/battle.js';
@@ -20,9 +20,6 @@ for(const retired of ['segol','biker','centauro','jammer','mlrs','sau','pickup',
 }
 assert(eligible('f35','air','jp') && eligible('heli','land','gb'));
 assert.deepEqual(nations.filter(k=>eligible('mech','land',k)),['cn','us']);
-assert.equal(nationalGain('cn'),nationalGain('us'));
-for(const k of nations.filter(k=>!['cn','us'].includes(k)))assert(nationalGain(k)<nationalGain('cn'));
-assert.equal(nationalGain(''),1);
 // Infantry sight checks may use a point in the air without a unit profile.
 assert.equal(SquadBattle.prototype.eye({air:true, y:1.2}),1.2);
 assert.equal(SquadBattle.prototype.eye({man:true, y:0, high:1}),.9);
@@ -51,7 +48,12 @@ const fields=Object.fromEntries(Object.keys(ARENAS).map(id=>{const s=arenaSurfac
 function duel(id,a,b,extra={}) {
   return new SquadBattle(fields[id],{seed:345,army:[[a],[b]],men:[0,0],human:2,strikes:0,...extra});
 }
-// Mixed crews retain their own national kit without gaining the national bonus.
+// A flag changes nothing: the same equipment is equally strong for everybody.
+for(const [id,k] of [['living','f22'],['tub','burke']])for(const flag of nations) {
+  const [a,b]=duel(id,k,k,{nations:[flag,''],operations:true}).veh;
+  assert(a.hp===b.hp && a.max===b.max && a.pow===b.pow && a.hp===a.T.hp,flag+' '+k);
+}
+// Mixed crews retain their own national kit.
 {
   const keys=Object.keys(infantry);
   const A=Object.fromEntries(keys.map(k=>[k,1]));

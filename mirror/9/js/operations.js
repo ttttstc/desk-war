@@ -1,6 +1,5 @@
 // Battle-clock rules only. This module also runs during a replay without a renderer.
 import * as SM from './same.js';
-import { nationalGain } from './arsenal.js';
 
 export const LAND_HP=1.60, LAND_RELOAD=1.22;
 // A battle may take three to ten minutes. The limit only ends one that nobody
@@ -53,7 +52,7 @@ function reinforce(B,s) {
       [x,z]=p;
     }
   }
-  const crew=[],gain=nationalGain(B.nations[team],domainOf(B));
+  const crew=[];
   const q=man && {id:++B.qid,team,men:[],crew,x,z,st:'wait',until:0,think:.2,tgt:null,goal:null,path:null,
     phase:0,swap:0,hot:-9,order:null,late:B.t+.25,solo:s.solo,slot:s.key};
   if(q)B.squads.push(q);
@@ -68,7 +67,7 @@ function reinforce(B,s) {
       if(role==='snipe')Object.assign(u,{slook:.5,prey:null});
       if(s.solo && role!=='pilot')u.gren=0;
     }
-    u.nation=s.nation; u.hp*=gain; u.pow=gain;
+    u.nation=s.nation; u.pow=1;
     if(land)tune(u); else u.max=u.hp;
     if(domainOf(B)==='air')u.lane=u.z;
     crew.push(u);

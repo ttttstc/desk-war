@@ -3,7 +3,6 @@ import { infantry, crewRole } from './infantry.js';
 // Soldiers in squads of five. The squad decides together: whom to fight, where to go, who runs while the others cover. Every man then acts for himself: his own place,
 // his own target, his own rhythm of aiming, firing, ducking and reloading. When men fall the rest carry on, pick up the rocket tube, or join another squad.
 import { targetInSight } from './control.js';
-import { nationalGain } from './arsenal.js';
 import * as SM from './same.js'; import { Battle, TYPES, SHIELD, bonus, short } from './battle.js';
 
 const wrap = a => { a %= 6.283185307; return a > Math.PI ? a - 6.283185307 : a < -Math.PI ? a + 6.283185307 : a; }, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -39,11 +38,6 @@ export class SquadBattle extends Battle {
     this.nations = o.nations || ['', ''];
     for (const u of this.units) {
       u.nation = this.nations[u.team] || infantry[u.q?.slot]?.country || '';
-      const gain = nationalGain(this.nations[u.team], field.surface.domain);
-      if (gain === 1) continue;
-      u.pow = (u.pow || 1) * gain;
-      u.hp *= gain;
-      u.max = u.hp;
     }
     if(o.operations)startOperation(this,o.mission);
     this.homes = [0, 1].map(t => this.pieces(t).map(u => u.man ? [u.q.x, u.q.z] : [u.x, u.z]));

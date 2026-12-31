@@ -1,7 +1,6 @@
 // These are game roles and values, not specifications of the real vehicles.
 import { FLEET } from './fleet.js';
 // A game handicap for national rosters. Mixed forces use the base values.
-export const nationalGain = (nation,domain = 'land') => nation === 'cn' || nation === 'us' ? (domain === 'land' ? 1.12 : 1.06) : 1;
 export const NATIONS = { cn:'中国', us:'美国', ru:'俄罗斯', gb:'英国', fr:'法国', de:'德国', jp:'日本' };
 // Prices follow measured fighting value (tools/rate.mjs). A stronger unit costs
 // more; it is not made weaker to fit a price.
