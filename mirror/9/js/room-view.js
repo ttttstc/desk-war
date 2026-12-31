@@ -38,9 +38,9 @@ const fragment=`
     if(r<.0011)return sharp;
     float lod=max(0.,log2(r*lens.y*.42));
     vec3 sum=sharp*.6;float n=.6;
-    float turn=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))*.9;
+    // A fixed pattern: noise that stays on the glass while the room moves flickers.
     for(int i=0;i<14;i++){
-      float k=sqrt((float(i)+.5)/14.),a=float(i)*2.39996+turn;
+      float k=sqrt((float(i)+.5)/14.),a=float(i)*2.39996;
       vec2 q=v+vec2(cos(a)*lens.y/lens.x,sin(a))*k*r;
       float w=smoothstep(.62,.9,away(texture2D(depthMap,q).r)/z);
       vec3 s=textureLod(plate,q,lod).rgb;
@@ -49,9 +49,27 @@ const fragment=`
     }
     return mix(sharp,sum/n,smoothstep(.0011,.0032,r));
   }
+  // Multisampling averages light before the film curve, so a dark edge in
+  // front of a bright window stays jagged. Smooth along such edges here.
+  vec3 fit(vec2 q){vec3 c=texture2D(plate,q).rgb;return c/(1.+max(c.r,max(c.g,c.b)));}
+  vec3 edge(){
+    vec2 px=1./vec2(textureSize(plate,0));
+    vec3 m=fit(v);
+    float a=dot(fit(v+px*vec2(-1.,-1.)),Y),b=dot(fit(v+px*vec2(1.,-1.)),Y);
+    float e=dot(fit(v+px*vec2(-1.,1.)),Y),f=dot(fit(v+px),Y),g=dot(m,Y);
+    float lo=min(g,min(min(a,b),min(e,f))),hi=max(g,max(max(a,b),max(e,f)));
+    if(hi-lo>max(.02,hi*.09)){
+      vec2 n=vec2(e+f-a-b,a+e-b-f);
+      n=clamp(n/(min(abs(n.x),abs(n.y))+max((a+b+e+f)*.03,.008)),-6.,6.)*px;
+      vec3 A=.5*(fit(v-n/6.)+fit(v+n/6.));
+      vec3 B=.5*A+.25*(fit(v-n*.5)+fit(v+n*.5));
+      float l=dot(B,Y);m=l<lo||l>hi?A:B;
+    }
+    return m/max(.004,1.-max(m.r,max(m.g,m.b)));
+  }
   void main(){
     float d=texture2D(depthMap,v).r;
-    vec3 c=texture2D(plate,v).rgb;
+    vec3 c=edge();
     c=defocus(away(d),c);
     #ifdef WET
       gl_FragDepth=d;

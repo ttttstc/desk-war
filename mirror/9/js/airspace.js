@@ -18,14 +18,16 @@ export function sweep(B) {
   B.nextSweep=B.t+.16;
   for (const t of B.veh) {
     if (!t.alive) continue;
+    // A contact on the rim of the radar does not blink: it is lost a little later.
     // With two sides a target has just one hostile track. No third-party
     // observer is allowed to reveal it to the team that owns the contact.
+    const held=t.tracked;
     t.tracked=t.linked=false;
     if(t.screened)continue;
     const fx=B.ops?.effects[1-t.team];
     if(fx?.id==='scan' && B.t<fx.until)t.tracked=t.linked=true;
     for (const u of B.veh) {
-      if (!u.alive || u.team===t.team || dist(u,t)>radarRange(u,B.t)) continue;
+      if (!u.alive || u.team===t.team || dist(u,t)>radarRange(u,B.t)*(held?1.05:1)) continue;
       t.tracked=true;
       if (u.T.awacs) { t.linked=true; break; }
     }
@@ -189,7 +191,11 @@ export function intercept(B,u,t,dt) {
   }
   if (!canLock || u.acquired<delay || B.over || u.cool2>0 || !u.racks ||
       (h ? !h.alt : u.leg!=='intercept' && u.leg!=='vector' || u.inward)) return;
-  const g=armOf(u), n=Math.min(u.racks,g.n);
+  // One attack at a time on an aircraft that a player flies, and a breather
+  // after each one that was shaken off.
+  const seat=!h && !!t.hand;
+  if (seat && (t.relief>B.t || B.shots.some(s=>s.kind==='missile' && s.tgt===t && s.team===u.team))) return;
+  const g=armOf(u), n=seat ? 1 : Math.min(u.racks,g.n);
   u.racks-=n;
   u.cool2=u.racks ? g.reload*(.92+B.rand()*.16) : g.rearm;
   u.extend=B.t+6.6+B.rand()*2;

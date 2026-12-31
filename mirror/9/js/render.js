@@ -30,16 +30,17 @@ export class World {
   // ---- the reconstructed table ----
   setField(field, surface, tank) {
     this.f = field; if (this.table) { this.scene.remove(this.table); this.table.geometry.dispose(); }
+    this.sky = surface.domain === 'air';
     const M = this.shape = this.shape?.of === surface && this.shape.tank === tank ? this.shape : Object.assign((surface.real ? realShape : shapeOf)(surface, tank, field), { of: surface, tank });      // a rematch: the same table
     this.installShape(M);
     // soot map over the table
     const b = field.bounds, m = 1.5, w = b.maxx - b.minx + 2 * m, d = b.maxz - b.minz + 2 * m, px = 2048 / Math.max(w, d); this.box = [b.minx - m, b.minz - m, w, d]; this.u.uBox.value.set(...this.box);
     this.soot?.dispose(); this.soot = new THREE.WebGLRenderTarget(Math.round(w * px), Math.round(d * px), { type: THREE.UnsignedByteType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter }); this.u.uSoot.value = this.soot.texture; this.stamps = []; this.cleared = false; this.scars.reset(M);
-    const R = Math.hypot(w, d) / 2, cx = b.minx + (b.maxx - b.minx) / 2, cz = b.minz + (b.maxz - b.minz) / 2; this.center = new V3(cx, 0, cz); const sc = this.sun.shadow.camera; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = R * 4 + 10; sc.updateProjectionMatrix(); this.u.uSoft.value = .19 / (2 * R); this.room(surface.light, field); this.sun.position.copy(this.toSun).multiplyScalar(R * 1.8 + 4).add(this.center); this.sun.target.position.copy(this.center); this.sun.target.updateMatrixWorld();
+    const R = this.sky ? 7 : Math.hypot(w, d) / 2, cx = b.minx + (b.maxx - b.minx) / 2, cz = b.minz + (b.maxz - b.minz) / 2; this.center = new V3(cx, 0, cz); const sc = this.sun.shadow.camera; sc.left = -R; sc.right = R; sc.top = R; sc.bottom = -R; sc.near = 1; sc.far = this.sky ? 80 : R * 4 + 10; sc.updateProjectionMatrix(); this.u.uSoft.value = .19 / (2 * R); this.room(surface.light, field); this.sun.position.copy(this.toSun).multiplyScalar(R * 1.8 + 4).add(this.center); this.sun.target.position.copy(this.center); this.sun.target.updateMatrixWorld();
   }
   installShape(M) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(M.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(M.N, 3)); g.setAttribute('tall', new THREE.BufferAttribute(M.tall, 1)); g.setIndex(new THREE.BufferAttribute(M.I, 1)); g.computeBoundingSphere();
-    this.table = new THREE.Mesh(g, this.tableMat ||= this.tableMaterial()); this.table.receiveShadow = true; this.table.renderOrder = -5; this.scene.add(this.table); this.tris = M.I.length / 3;
+    this.table = new THREE.Mesh(g, this.tableMat ||= this.tableMaterial()); this.table.receiveShadow = true; this.table.visible = !this.sky; this.table.renderOrder = -5; this.scene.add(this.table); this.tris = M.I.length / 3;
   }
 
   updateCover() {
@@ -78,8 +79,6 @@ export class World {
     if (!small && r > .2 && this.scars.lay(x, this.f.ground(x, z), z, r, this.f, { hot: false })) { if (heat) this.stamps.push([x, z, r, Math.random() * 6.28, 2, heat]); return; } this.stamps.push([x, z, r, Math.random() * 6.28, 0, heat]);
   }
   meet(x, y, z, dx, dy, dz, side) { return this.scars.meet(x, y, z, dx, dy, dz, side); }
-  /** a dark stain on the table; k: how much */
-  stain(x, z, r, k = .8) { this.stamps.push([x, z, r, Math.random() * 6.28, 3, k]); }
   track(x, z, a, w) { this.stamps.push([x, z, w, a, 1, 0]); }
   /** the shaders of the burn marks, before the first one is needed */
   warm() { this.stamps.push([1e4, 1e4, .1, 0, 0, 0]); this.paint(0); const c = this.ct, r = this.r, ac = r.autoClear; r.autoClear = false; r.setRenderTarget(this.soot); r.render(this.sc2, this.flat); r.setRenderTarget(null); r.autoClear = ac; this.ct = c; }
@@ -138,7 +137,7 @@ export class World {
   setCamera(f, toWorldInv, scale) {
     const c = this.cam, e = this._e ||= new THREE.Matrix4(), q = this._q ||= new THREE.Quaternion(), p = this._p ||= new V3(), s = this._s ||= new V3(), put = (o, m) => { e.compose(p.fromArray(o.position), q.fromArray(o.quaternion), s.set(1, 1, 1)); if (toWorldInv) e.premultiply(toWorldInv); e.decompose(p, q, s); p.multiplyScalar(scale); return m.compose(p, q, s.set(1, 1, 1)); };
     const pic = this.u.uPic.value; put(f.shot || f, pic).invert(); put(f, c.matrixWorld); c.matrix.copy(c.matrixWorld); c.matrixWorldInverse.copy(c.matrixWorld).invert(); c.position.copy(p); c.quaternion.copy(q);
-    const P = c.projectionMatrix.fromArray(f.projection), n = .08, F = 600; P.elements[10] = -(F + n) / (F - n); P.elements[14] = -2 * F * n / (F - n); c.projectionMatrixInverse.copy(P).invert(); c.near = n; c.far = F;
+    const P = c.projectionMatrix.fromArray(f.projection), n = f.driving && this.sky ? .3 : f.driving || !f.span ? .08 : Math.max(.08, Math.min(4, p.y * .03)), F = f.span ? 900 : 600; P.elements[10] = -(F + n) / (F - n); P.elements[14] = -2 * F * n / (F - n); c.projectionMatrixInverse.copy(P).invert(); c.near = n; c.far = F;
     // uPic: a place in the world -> where the camera's picture has it; uRay: a spot of the screen -> the way the eye looks there (behind the table's edge the picture is laid on the table's plane, no farther than uFar)
     pic.premultiply(P); const R = this.u.uRay.value.copy(c.matrixWorld).setPosition(0, 0, 0), k = P.elements, r = this._r ||= new THREE.Matrix4(); r.set(1 / k[0], 0, 0, k[8] / k[0], 0, 1 / k[5], 0, k[9] / k[5], 0, 0, 0, -1, 0, 0, 0, 0); R.multiply(r); this.u.uEye.value.copy(c.position); this.u.uEye.value.y = Math.max(.05, c.position.y); this.u.uFar.value = 12 * this.u.uEye.value.y;
   }
@@ -149,7 +148,15 @@ export class World {
     u.uShock.value.forEach((q, i) => { const s = fx.shocks[i]; if (!s) { q.w = 0; return; } v.set(s.x, s.y, s.z); const d = v.distanceTo(c.position); v.project(c); const k = 1 - s.t / .55; q.set(v.x * .5 + .5, v.y * .5 + .5, s.t * s.speed / d * c.projectionMatrix.elements[5] * .5, v.z < 1 ? s.power * .014 * k * k : 0); });
   }
   /** quick: the shadows are drawn with every second picture, a vehicle has moved a hair's breadth in between */
-  render(quick = false) { const r = this.r, sh = r.shadowMap; sh.autoUpdate = false; this.shaded = quick ? !this.shaded : true; if (this.shaded) sh.needsUpdate = true; r.autoClear = false; r.setRenderTarget(null); r.clear(); r.render(this.bg, this.flat); r.render(this.scene, this.cam); }
+  render(quick = false) { const r = this.r, sh = r.shadowMap; sh.autoUpdate = false;
+    if (this.sky) {
+      // Aircraft are fast and the airspace is wide: one sharp shadow map
+      // travels with the aircraft in hand and is never a picture behind.
+      quick = false; const p = this.escort || this.center;
+      this.sun.target.position.set(p.x, p.y || 0, p.z); this.sun.target.updateMatrixWorld();
+      this.sun.position.copy(this.sun.target.position).addScaledVector(this.toSun, 40);
+    }
+    this.shaded = quick ? !this.shaded : true; if (this.shaded) sh.needsUpdate = true; r.autoClear = false; r.setRenderTarget(null); r.clear(); r.render(this.bg, this.flat); r.render(this.scene, this.cam); }
 }
 
 // Contact shadows (a negative size: the faint soft patch under something that flies), team marks, selection and order rings: flat quads on the ground

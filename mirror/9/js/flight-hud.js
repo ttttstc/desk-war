@@ -48,7 +48,7 @@ export function flightHud(canvas) {
   let evading=null, evadeSide=0;
   function escape(B,u,s) {
     const d=Math.hypot(s.x-u.x,s.z-u.z);
-    if(d>26)return;
+    if(d>34)return;
     if(evading!==s) {
       evading=s;
       const rel=Math.atan2(Math.sin(Math.atan2(s.z-u.z,s.x-u.x)-u.a),Math.cos(Math.atan2(s.z-u.z,s.x-u.x)-u.a));
@@ -56,6 +56,7 @@ export function flightHud(canvas) {
       // Not into the wall.
       const b=B.f.bounds,x=u.x+14*Math.cos(u.a+evadeSide*1.4),z=u.z+14*Math.sin(u.a+evadeSide*1.4);
       if(x<b.minx+4||x>b.maxx-4||z<b.minz+4||z>b.maxz-4)evadeSide*=-1;
+      draw.side=evadeSide;
     }
     const W=innerWidth,H=innerHeight,cam=lens;
     let a=u.a,x=u.x,z=u.z,y=u.y;

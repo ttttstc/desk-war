@@ -88,7 +88,7 @@ export function operationHud(G) {
   const status=fx.until>B.t?({scan:'侦察',silent:'静默',decoy:'诱饵'})[fx.id]+' '+Math.ceil(fx.until-B.t):wait>0?'计谋 '+wait:'计谋';
   if(key.textContent!==status){key.textContent=status;key.disabled=wait>0;}
   const m=o.mission,p=m?.phases[o.stage];
-  const reinforcement=o.waves?'增援 '+Math.max(0,Math.ceil(nextReserve(o)-B.t))+'秒':'';
+  const reinforcement=o.pool[0]+o.pool[1]>0?'援军 我'+o.pool[G.me]+' 敌'+o.pool[1-G.me]:o.waves?'增援 '+Math.max(0,Math.ceil(nextReserve(o)-B.t))+'秒':'';
   if(m && stage!==o.stage && o.stage>0)save(m,o.stage);
   stage=o.stage;
   const values=[clock(Math.max(0,Math.ceil(o.limit-B.t))),

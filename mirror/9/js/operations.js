@@ -10,9 +10,12 @@ const QUIET={land:75,sea:90,air:150};
 export const SCALES={land:[.40,.48,.60],sea:[.33,.39,.47],air:[.72,.86,1.03]};
 const dist=(a,b)=>SM.hypot(a.x-b.x,a.z-b.z);
 const fighting=u=>u.alive && !u.T.awacs && !u.T.jam && u.type!=='fpv';
-// Seconds at which lost crews come back. One second flight in the air, none at
-// sea: a sunken ship stays sunk. Early warning aircraft are never replaced.
-export const RESERVES={land:[95,190],sea:[],air:[105]};
+// Seconds at which lost crews come back; none at sea: a sunken ship stays sunk.
+export const RESERVES={land:[95,190],sea:[],air:[]};
+// In the air each side has spare aircraft. SCRAMBLE seconds after a fighter is
+// shot down the next one comes in from the own edge, as long as any are left.
+// Early warning aircraft are never replaced.
+export const SCRAMBLE=16;
 export const nextReserve=o=>o.schedule[o.schedule.length-o.waves];
 const domainOf=B=>B.f.surface.domain||'land';
 
@@ -88,10 +91,14 @@ export function startOperation(B,mission=null) {
   const roster=slots(B);
   // A mission may put its places towards the enemy or back at the own side.
   const zones=(mission?.zones||[[-.29],[0],[.29]]).map(z=>objective(B,...z));
-  B.ops={land,ready:[0,0],effects:[{},{}],roster,schedule:RESERVES[domainOf(B)],waves:RESERVES[domainOf(B)].length,arrived:-10,mission,zones,limit:mission?.limit||LIMITS[domainOf(B)],
+  B.ops={land,ready:[0,0],effects:[{},{}],roster,pool:[0,0],schedule:RESERVES[domainOf(B)],waves:RESERVES[domainOf(B)].length,arrived:-10,mission,zones,limit:mission?.limit||LIMITS[domainOf(B)],
     downs:[0,0],lost:[0,0],press:6,score:[0,0],sample:0,
     total:[0,1].map(t=>roster.filter(s=>s.team===t).reduce((sum,s)=>sum+s.value,0)),
     stage:0,phaseStart:0,objectiveTime:0,reason:''};
+  if(domainOf(B)==='air')for(const t of [0,1]){
+    const n=roster.filter(s=>s.team===t && !s.awacs).length;
+    B.ops.pool[t]=mission && t ? Math.floor(n/3) : Math.ceil(n/2);
+  }
   if(mission){
     B.ops.stage=mission.resume||0;
     B.ops.convoy=B.veh.find(u=>u.team===0 && mission.phases.some(p=>p.kind==='escort' && p.unit===u.type));
@@ -179,6 +186,16 @@ export function resolveOperation(B,alive) {
     if(B.units.length>before)arrive(B,-1);
     B.hash();
     alive=[0,1].map(t=>B.units.some(u=>u.team===t && fighting(u)));
+  }
+  // The last one of a side was lost since the count: do not call it a defeat yet.
+  if(!due && [0,1].some(t=>!alive[t] && o.pool[t]>0)){o.sample=B.t;sample(B,elapsed);}
+  for(const s of o.roster)if(s.down && !s.awacs && o.pool[s.team]>0){
+    s.back??=B.t+SCRAMBLE;
+    if(B.t<s.back && alive[s.team])continue;
+    if(!reinforce(B,s))continue;
+    s.back=undefined;o.pool[s.team]--;alive[s.team]=true;
+    arrive(B,B.t-o.arrived<3 && o.arrivedFor!==s.team?-1:s.team);
+    B.hash();
   }
   if(o.mission)return missionStep(B,alive,due?elapsed:0);
   if(!alive[0]||!alive[1]) {
@@ -296,7 +313,7 @@ function missionStep(B,alive,dt){
       for(const u of B.veh)if(u.alive && u.team===0 && !u.T.ram && !u.T.awacs && dist(u,goal)<=goal.r)o.crossed.add(u.id);
       o.objectiveTime=o.crossed.size;
       done=o.crossed.size>=p.count;
-      if(!done && !o.waves && o.objectiveTime+B.veh.filter(u=>fighting(u)&&u.team===0&&!o.crossed.has(u.id)).length<p.count)return lose('可撤离的单位不足');
+      if(!done && !o.waves && !o.pool[0] && o.objectiveTime+B.veh.filter(u=>fighting(u)&&u.team===0&&!o.crossed.has(u.id)).length<p.count)return lose('可撤离的单位不足');
       break;
   }
   if(!done)return;

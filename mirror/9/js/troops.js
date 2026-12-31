@@ -2,18 +2,20 @@
 import * as THREE from 'three';
 import { buildBody } from './body.js';
 import { Crowd } from './crowd.js';
-import { Gore } from './gore.js';
 import { Rig, POSES, FALLS, P, CYCLE, CRAWL, run, crawl, throwing, mix, fresh } from './pose.js';
 import { MAN } from './squads.js';
 import { Mortars } from './mortar.js';
 
 const V3 = THREE.Vector3, rand = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, S = MAN.size, ease = k => k * k * (3 - 2 * k), wrap = a => { a %= 6.283185307; return a > Math.PI ? a - 6.283185307 : a < -Math.PI ? a + 6.283185307 : a; };
 const HOLD = [0, 1, 1, 2];      // how each weapon is held (GRIPS in body.js): rifle, tube, missile, long rifle
-const Q0 = new THREE.Quaternion(), TEAR = new Set(['burst', 'rocket', 'missile', 'shell', 'bomb', 'arty', 'grenade']);      // the ends that leave no whole man
+const Q0 = new THREE.Quaternion(), BLAST = new Set(['burst', 'rocket', 'missile', 'shell', 'bomb', 'arty', 'grenade']);      // explosions: they throw a man over, never more than that
+
+// The fallen do not stay on the desk: after REST seconds only a little dust is left.
+const REST = 5;
 
 export class Troops {
-  constructor(game, { bodies, map } = { bodies: [buildBody(1), buildBody(0)] }) { this.G = game; this.rig = new Rig(bodies[0].joints, bodies[0].grips); this.crowd = new Crowd(game.scene, bodies, 400, map); this.gore = new Gore(game, bodies[1] || bodies[0], map); this.men = new Map(); this.runs = fresh(); this.out = fresh(); this.n = 0; this.frame = 0; this.later = []; this.mortars = new Mortars(game.scene); }
-  clear() { this.mortars.begin(); this.mortars.end(); this.gore.clear(); this.men.clear(); this.n = 0; this.later = []; this.crowd.begin(); this.crowd.end(); }
+  constructor(game, { bodies, map } = { bodies: [buildBody(1), buildBody(0)] }) { this.G = game; this.rig = new Rig(bodies[0].joints, bodies[0].grips); this.crowd = new Crowd(game.scene, bodies, 400, map); this.men = new Map(); this.runs = fresh(); this.out = fresh(); this.n = 0; this.frame = 0; this.mortars = new Mortars(game.scene); }
+  clear() { this.mortars.begin(); this.mortars.end(); this.men.clear(); this.n = 0; this.crowd.begin(); this.crowd.end(); }
   add(u, delay) {
     // Each point buys at most one soldier. Keep the pose texture bounded
     // to two 200-point armies even after the second reserve arrives.
@@ -40,28 +42,27 @@ export class Troops {
   mortar({ u }) {
     const m = this.men.get(u.id), F = this.G.fx; if (!m?.mo) return; m.kick = 1; const t = m.mo.tip, d = m.mo.dir; F.sheet('muzzle', { pos: t, dir: d, size: .34, rate: 2 }); F.light(t.x, t.y, t.z, 1, .66, .3, .7, .10, 1.4); for (let i = 0; i < 6; i++) F.puffs.put(t.x, t.y, t.z, d.x * (.4 + rand()) + (rand() - .5) * .3, .5 + rand() * .7, d.z * (.4 + rand()) + (rand() - .5) * .3, .9 + rand() * .6, .78, .77, .75, .3, .03, .2, .1); F.dust(u.x + Math.cos(u.a) * .05, u.y, u.z + Math.sin(u.a) * .05, 3, { speed: .5, s0: .03, s1: .14, alpha: .22 }); this.G.snd('cannon', t, { v: .34, rate: 1.5 + rand() * .2 });
   }
-  // a bullet: a little dark red, no more than that
-  hit({ u, dx, dz }) { const F = this.G.fx, y = u.y + u.high * .7, l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; F.puffs.put(u.x + dx * .04, y, u.z + dz * .04, dx * .8, .12, dz * .8, .26, .26, .022, .018, .5, .012, .06, 0); F.clods(u.x + dx * .03, y, u.z + dz * .03, 3, { speed: .9, col: [.20, .012, .010], size: .009, life: .6 }); if (rand() < .3) this.G.world.stain(u.x + dx * (.1 + rand() * .16), u.z + dz * (.1 + rand() * .16), .03 + rand() * .03, .6); }
-  pick({ u, body }) { this.gore.taken(body); const m = this.men.get(u.id), b = this.men.get(body.id); if (m) m.kind = 1; if (b) { b.kind = -1; b.still = false; } }
+  /** a bullet: a small puff of dust off the jacket */
+  hit({ u, dx, dz }) { const F = this.G.fx, l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; F.puffs.put(u.x + dx * .04, u.y + u.high * .7, u.z + dz * .04, dx * .6, .12, dz * .6, .28, .52, .48, .42, .3, .012, .06, 0); }
+  pick({ u, body }) { const m = this.men.get(u.id), b = this.men.get(body.id); if (m) m.kind = 1; if (b) { b.kind = -1; b.still = false; } }
   down({ u, dx, dz, kind }) {
     const m = this.men.get(u.id); if (!m) return;
-    if (m.pop > .5 && TEAR.has(kind)) { this.gore.tear(this.crowd.data, m.row, u, m.tone, S * m.big, dx, dz, m.kind, kind === 'burst' ? 1 : 1.15); m.gone = m.still = true; m.dead = { t: 0 }; return; }
     if (kind === 'orbital') { const F = this.G.fx; m.gone = m.still = true; m.dead = { t: 0 }; for (let i = 0; i < 4; i++) F.puffs.put(u.x, u.y + .1 * i, u.z, (rand() - .5) * .5, .7, (rand() - .5) * .5, 1.2, .06, .055, .05, .5, .04, .22, .3); return; }
-    if (kind === 'fire') { const F = this.G.fx; for (let i = 0; i < 3; i++) m.tone[i] *= .3; for (let i = 0; i < 4; i++) F.puffs.put(u.x, u.y + .05 + .07 * i, u.z, (rand() - .5) * .3, .5, (rand() - .5) * .3, 1.3 + rand() * .5, .07, .065, .06, .5, .04, .24, .35); F.sparks(u.x, u.y + .15, u.z, 6, { speed: .8, life: .8, grav: -.5, size: .011 }); }
-    if (kind !== 'fall' && kind !== 'fire') this.later.push({ t: .9, m, r: .07 + rand() * .06 }); const F = this.G.fx, along = dx * Math.cos(u.a) + dz * Math.sin(u.a), blast = kind === 'blast' || TEAR.has(kind); let name = along > .25 ? 'front' : along < -.45 ? (rand() < .7 ? 'back' : 'front') : 'side'; if (blast) name = along > 0 ? 'front' : 'back';
+    if (kind === 'fire') { const F = this.G.fx; for (let i = 0; i < 3; i++) m.tone[i] *= .7; for (let i = 0; i < 4; i++) F.puffs.put(u.x, u.y + .05 + .07 * i, u.z, (rand() - .5) * .3, .5, (rand() - .5) * .3, 1.3 + rand() * .5, .07, .065, .06, .5, .04, .24, .35); F.sparks(u.x, u.y + .15, u.z, 6, { speed: .8, life: .8, grav: -.5, size: .011 }); }
+    const F = this.G.fx, along = dx * Math.cos(u.a) + dz * Math.sin(u.a), blast = kind === 'blast' || BLAST.has(kind); let name = along > .25 ? 'front' : along < -.45 ? (rand() < .7 ? 'back' : 'front') : 'side'; if (blast) name = along > 0 ? 'front' : 'back';
     const d = m.dead = { t: 0, keys: FALLS[name], from: Float32Array.from(m.v), x: u.x, z: u.z, y: u.y, a: u.a, vx: u.vx * .7, vz: u.vz * .7, vy: 0, ax: 0, az: 0, w: 0, r: 0, lie: name === 'front' ? [Math.cos(u.a), Math.sin(u.a)] : name === 'back' ? [-Math.cos(u.a), -Math.sin(u.a)] : [Math.cos(u.a) * .4, Math.sin(u.a) * .4], air: false, rate: .85 + rand() * .35 }; m.still = false;
-    if (blast) { const h = 1.9 + rand() * 1.3, v = .7 + rand() * 1.2; d.vx = dx * v + (rand() - .5) * .5; d.vz = dz * v + (rand() - .5) * .5; d.vy = h; d.air = true; d.ax = dz; d.az = -dx; const T = 2 * h / 7; d.r = rand() < .55 ? 6.283185 : 0; d.w = d.r / T; d.rate = .8 / T; F.dust(u.x, u.y, u.z, 4, { speed: .8, s0: .04, s1: .2, alpha: .3 }); }
+    if (blast) { const h = 1 + rand() * .5, v = .5 + rand() * .6; d.vx = dx * v + (rand() - .5) * .5; d.vz = dz * v + (rand() - .5) * .5; d.vy = h; d.air = true; d.ax = dz; d.az = -dx; const T = 2 * h / 7; d.r = 0; d.w = d.r / T; d.rate = .8 / T; F.dust(u.x, u.y, u.z, 4, { speed: .8, s0: .04, s1: .2, alpha: .3 }); }
     else { d.vx += dx * .35; d.vz += dz * .35; F.puffs.put(u.x, u.y + S * .6, u.z, dx * .5, .1, dz * .5, .4, .5, .46, .4, .35, .02, .10, .05); }
   }
 
   // ---- every frame ----
   update(dt) {
-    const G = this.G, C = this.crowd, R = this.rig, o = this.out, cam = G.cam.position, px = G.cam.projectionMatrix.elements[5] * (G.world.u.uRes.value.y || 900) * .5; this.frame++; C.begin(); const M = this.mortars; M.begin(); if (!this.men.size) { M.end(); return; } this.gore.update(); for (let i = this.later.length - 1; i >= 0; i--) { const l = this.later[i]; if ((l.t -= dt) > 0) continue; this.later.splice(i, 1); const e = l.m.dead; if (e?.lie && !l.m.gone) G.world.stain(e.x + e.lie[0] * S * .55, e.z + e.lie[1] * S * .55, l.r, .75); } let near = 36; const time = G.time, me = G.battle?.human ?? 0;
+    const G = this.G, C = this.crowd, R = this.rig, o = this.out, cam = G.cam.position, px = G.cam.projectionMatrix.elements[5] * (G.world.u.uRes.value.y || 900) * .5; this.frame++; C.begin(); const M = this.mortars; M.begin(); if (!this.men.size) { M.end(); return; } let near = 36; const time = G.time, me = G.battle?.human ?? 0;
     for (const m of this.men.values()) {
       const u = m.u; if (u.hand && u.alive) {
         m.tip.set(u.x + .21 * Math.cos(u.hand.yaw), G.battle.eye(u) - .035 + .21 * Math.sin(u.hand.pitch), u.z + .21 * Math.sin(u.hand.yaw));
         continue;
-      } m.delay -= dt; if (m.delay > 0) continue; const w = m.dead || u, d = Math.hypot(w.x - cam.x, w.y - cam.y, w.z - cam.z), tall = S * px / d, fine = tall > 96 && !m.dead && near-- > 0; if (m.dead) { if (m.mo) M.left(m); if (m.gone) continue; if (!m.still) this.fall(m, dt); if (m.gone) continue; const e = m.dead; C.put(fine, m.row, m.kind, G.look(u.team), m.tone, u.nation); G.marks.put(e.x, e.g ?? e.y, e.z, Q0, -.17, -.13, .34 * (e.air ? .4 : 1), 0, null, 0); continue; }
+      } m.delay -= dt; if (m.delay > 0) continue; const w = m.dead || u, d = Math.hypot(w.x - cam.x, w.y - cam.y, w.z - cam.z), tall = S * px / d, fine = tall > 96 && !m.dead && near-- > 0; if (m.dead) { if (m.mo) M.left(m); if (m.gone) continue; if (!m.still) this.fall(m, dt); if (m.gone) continue; const e = m.dead; if ((m.rest = (m.rest || 0) + dt) > REST) { m.gone = m.still = true; G.fx.dust(e.x, e.g ?? e.y, e.z, 3, { speed: .3, s0: .04, s1: .16, alpha: .22 }); continue; } C.put(fine, m.row, m.kind, G.look(u.team), m.tone, u.nation); G.marks.put(e.x, e.g ?? e.y, e.z, Q0, -.17, -.13, .34 * (e.air ? .4 : 1), 0, null, 0); continue; }
       m.pop = Math.min(1, m.pop + dt * 3.6); const size = S * m.big * (m.pop < 1 ? 1 + 1.9 * (m.pop - 1) ** 3 + .9 * (m.pop - 1) ** 2 : 1), sam = u.mode === 'sam', mode = u.mode === 'dead' ? 'ready' : sam ? 'tube' : u.mode, low = mode === 'crawl' || mode === 'prone' || mode === 'flat', going = !low && (mode === 'run' || u.v > .22);
       const T = POSES[going ? 'ready' : mode === 'crawl' ? 'prone' : mode] || POSES.ready, q = 1 - Math.exp(-dt * (mode === 'flat' ? 13 : low ? 7.5 : 9.5)), b = m.base; for (let i = 0; i < b.length; i++) b[i] += (T[i] - b[i]) * q; m.c += ((mode === 'crawl' ? 1 : 0) - m.c) * (1 - Math.exp(-dt * 6)); m.k += (clamp(u.v / .4, 0, 1) * (low ? 0 : 1) - m.k) * (1 - Math.exp(-dt * 11));
       m.crouch += ((G.battle.t - u.q.hot < 2 ? .75 : .12) - m.crouch) * Math.min(1, dt * 4); m.f = (m.f + u.v * dt / (S * (m.c > .5 ? CRAWL : CYCLE))) % 1;

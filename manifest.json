@@ -108,8 +108,8 @@
   },
   {
    "path": "9/js/airspace.js",
-   "bytes": 8305,
-   "sha256": "510412afd1b14cd1a83a7c400cda0008e45901c3635d43a03e18483a699abd54",
+   "bytes": 8696,
+   "sha256": "53981d2f901ea5654d7ff7ed4090b1b95a5a5ce219264b25faa9b7ebbf0cc1e3",
    "local": true
   },
   {
@@ -141,8 +141,8 @@
   },
   {
    "path": "9/js/arms.js",
-   "bytes": 3174,
-   "sha256": "d732d149474fb4409b4969f7805e6c590dcfb8ee5ae83a8cf7a132e62a4b5018",
+   "bytes": 3175,
+   "sha256": "3a58be25e4b9184ad63f1c278ec0648787493a6bd67ccb402ae3244896622355",
    "local": true
   },
   {
@@ -172,8 +172,8 @@
   {
    "path": "9/js/battle.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/battle.js",
-   "bytes": 119041,
-   "sha256": "f52c259bf0d4dd1d9d75eeb5caf6e0a38b623a80a4636a89f65a17919fcf5a33",
+   "bytes": 119442,
+   "sha256": "47e7cf47dab70354d4d21365168af6437a381617e6d5731d790b8d784e32aeb9",
    "patched": true,
    "originalSha256": "9c113e949822eecf6230fdc6b1ab48bc8ac228b3c66193db8675c305e9791831",
    "patchWhy": "接入六国装备、局部指挥与实景动态掩体更新"
@@ -189,8 +189,8 @@
   },
   {
    "path": "9/js/briefing.js",
-   "bytes": 6128,
-   "sha256": "71ea31c5d56ed86c4efc612ecee13c2a93826b17bb66199dec47cf8d1a590a08",
+   "bytes": 6198,
+   "sha256": "c300287c00e2e88fddf80099185c2bcfbea09291764d440cfc2cc272a257d5ce",
    "local": true
   },
   {
@@ -201,8 +201,8 @@
   },
   {
    "path": "9/js/cockpit.js",
-   "bytes": 40590,
-   "sha256": "f894abe5dfd5a2856967b223b20a9c7a928c66019509febfabe4be52be07643e",
+   "bytes": 40781,
+   "sha256": "1fefbf22cf251ce95879d83c8c9269c1eca1962a990c8f113bec132161c76719",
    "local": true
   },
   {
@@ -253,8 +253,8 @@
   {
    "path": "9/js/demo.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/demo.js",
-   "bytes": 27635,
-   "sha256": "cefaca18cac492785fb327a95aef333aba1eeb7b0d03eb46068906f54af85c22",
+   "bytes": 28590,
+   "sha256": "4091e9e6bdb5e8173c80b89afe79cf0d01c3344b4d029dd7bf85b2921ac4575d",
    "originalSha256": "7c220e78f4ce030b3619e0f166642e686c84aa83297442c5269ee6d7a13ec8c7",
    "patched": true,
    "patchWhy": "横屏布局与共享战场、适配历史战役与专属装备演示"
@@ -276,21 +276,21 @@
   },
   {
    "path": "9/js/fleet.js",
-   "bytes": 9509,
-   "sha256": "3ce1b41b1609fb78d49b0e554a37c05015b607034892486be6420493d758090e",
+   "bytes": 9505,
+   "sha256": "7201baf2439d24472969909c65ff3248b5e825a013df319f802e2b77ab6a9ed8",
    "local": true
   },
   {
    "path": "9/js/flight-hud.js",
-   "bytes": 8221,
-   "sha256": "43c5358c6eb6e2210cb22970b3b8b29c579e042c1bc9f98a944338da92b10119",
+   "bytes": 8248,
+   "sha256": "699f3ade2c1a3b4a99d4132ee254f541dc333b6fc858d2bf1387d41d72ce550b",
    "local": true
   },
   {
    "path": "9/js/flight.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/flight.js",
-   "bytes": 12888,
-   "sha256": "ddb73b4ae0c4f028203c1e096f11c4c349d109038d4ce9a36cbaf9e51238d5ed",
+   "bytes": 12968,
+   "sha256": "c37f9aa86962038942fe13d6a52cda8bd3bb054d02bd19b5080c2f9b01c5eee0",
    "patched": true,
    "originalSha256": "4068e668828539c08fd23c80b8c5ddbc92536089959c8d83b06ad8d8fc537b77",
    "patchWhy": "界面重构、地形战术与桌面场景"
@@ -313,17 +313,11 @@
   {
    "path": "9/js/game.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/game.js",
-   "bytes": 81431,
-   "sha256": "c2f0b770deef8468423bf620de54fabec65aa2be46d24719588617e41a9ae5d8",
+   "bytes": 81466,
+   "sha256": "e94c5216678f633abd79023097733c51d04427cdf07971dfb1070b475271a98d",
    "patched": true,
    "originalSha256": "2c185ac4318e50a79b138da58a7da2916f4958b242714ae9d51a21fba70d90ab",
    "patchWhy": "支持历史战役、动态掩体与专属装备渲染"
-  },
-  {
-   "path": "9/js/gore.js",
-   "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/gore.js",
-   "bytes": 8662,
-   "sha256": "fbde8aa80b8586a2eb4c715856199b19ea7de04bb4a29c7f5732d9083ba5ae1f"
   },
   {
    "path": "9/js/gyro.js",
@@ -379,8 +373,8 @@
   {
    "path": "9/js/models.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/models.js",
-   "bytes": 23252,
-   "sha256": "9bd25d492d8899620e7f73096154c020f40926dd39f8334cd88bb2417fcb1e70",
+   "bytes": 24605,
+   "sha256": "4fc91ff02ece287f70070b2131bd7509b1287612fbc95a5a7525cd37b3245ee6",
    "originalSha256": "d5ff3c616451733fc582c9dfc5691519d623a381d2ed5c057a8da1d76b7814ff",
    "patched": true,
    "patchWhy": "统一战场材质与特效、接入六国专属装备压缩模型解码与加载"
@@ -423,8 +417,8 @@
   },
   {
    "path": "9/js/operations.js",
-   "bytes": 14329,
-   "sha256": "f9279e9579dabc40a3447d0be3a5494afda46ea5703dd44d51b09da7847466b2",
+   "bytes": 15173,
+   "sha256": "4cfdbb815bd7c4ce173a61b5582ebb4ad4f772efff3d93574437d9905f7dc1fd",
    "local": true
   },
   {
@@ -466,22 +460,22 @@
   {
    "path": "9/js/render.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/render.js",
-   "bytes": 30999,
-   "sha256": "1882a4d024c5a7a5bd8053601a4a89a57c7db467bda85f30afc9807d6aee7e74",
+   "bytes": 31494,
+   "sha256": "a919ca88682064e72a6d4fda1f8c2d433f3d2e8aa16e16cd6cb50152d41cbe22",
    "patched": true,
    "originalSha256": "69331701a257fddefb5d4aa34409fecba5e6771aa0e44eb2299290909c298f28",
    "patchWhy": "支持历史战役地景与动态掩体渲染"
   },
   {
    "path": "9/js/room-view.js",
-   "bytes": 8390,
-   "sha256": "302cdee83baf1e5fbd2cfde1f1920bf44cd60edec9dbb651884abc6e13ad334e",
+   "bytes": 9247,
+   "sha256": "30ec802eb498b388d6ca962d5f92f46958cd6aa4c721c741f1830ef5954af900",
    "local": true
   },
   {
    "path": "9/js/rooms.js",
-   "bytes": 26888,
-   "sha256": "037aea697bf70f1f912ee49c8304ffc9cd82d14fec7d4c278aefcf50d6152813",
+   "bytes": 27232,
+   "sha256": "867d48e2bf782338fa196333d75067920e730724c53d0d2ca385d8d03691aebb",
    "local": true
   },
   {
@@ -562,8 +556,8 @@
   {
    "path": "9/js/troops.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/troops.js",
-   "bytes": 13868,
-   "sha256": "c8ad78b95c5a1f0faccff8cdd4dc33cccb87f7e0124be194071f55cdf4c9bafd",
+   "bytes": 13151,
+   "sha256": "cd961e48390577a58e423a2f7436f35958cc200996f6204058c52310a64baa51",
    "patched": true,
    "originalSha256": "f007fb67990eefacdbe60c1911d0404740bf8045d18ae41fe8df228478e0a3c4",
    "patchWhy": "界面重构、地形战术与桌面场景"
@@ -5605,26 +5599,26 @@
   },
   {
    "path": "fonts/desk-number.woff2",
-   "bytes": 7932,
-   "sha256": "de4533f7dfd6773da1b124dd29814720fc7f3140c79f94e45275cfe3d599d5c1",
+   "bytes": 7928,
+   "sha256": "d4770e3e7c441340c7b8dfb6641bd5f40ba014798aacd7ed1943f9c16866e7b6",
    "local": true
   },
   {
    "path": "fonts/desk-sans-500.woff2",
-   "bytes": 154812,
-   "sha256": "49a415c0b8d301addf6e10ba5501dccf57d434e3e557bb19af03c0f600aa8dc1",
+   "bytes": 154556,
+   "sha256": "7fa35acbdcaee2346f8f4adeeb2c1acf5daed670109e1bbde66a00cfda4c19a1",
    "local": true
   },
   {
    "path": "fonts/desk-sans-800.woff2",
-   "bytes": 156800,
-   "sha256": "c8b1a0e0da88296d8a495f1f9e3db14a8a51d9892a1282fe403363fd7f96b42a",
+   "bytes": 156588,
+   "sha256": "33f2d2202db8960e87489e7b76b93a18b2cee11721a7624fe79b0cba8985c6ad",
    "local": true
   },
   {
    "path": "fonts/desk-title.woff2",
-   "bytes": 145632,
-   "sha256": "04c3df05b9871d89d9452f571f68a8fa66cdd97c6f7a5ee1f3300718dc899649",
+   "bytes": 145552,
+   "sha256": "aec4713e81ffe0f57884013019e3ad2fcf011bac7c27ee435c4db55a1127c090",
    "local": true
   },
   {
@@ -5679,7 +5673,7 @@
  ],
  "absent": [],
  "totals": {
-  "files": 926,
-  "bytes": 145556547
+  "files": 925,
+  "bytes": 145552656
  }
 }

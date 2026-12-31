@@ -239,8 +239,9 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     if(!reduced.matches) {
       // Full thrust and near blasts reach the camera.
       trail.burn=(trail.burn||0)+((u.boosting?1:0)-(trail.burn||0))*ease(6);
-      const jolt=.0022*trail.burn+.012*Math.min(1,G.fx.shake||0), s=now*6.283;
-      cam.rotateX(jolt*Math.sin(s*17));cam.rotateY(jolt*.8*Math.sin(s*23+1));
+      const s=now*6.283, sway=.0016*trail.burn, jolt=.010*Math.min(1,G.fx.shake||0);
+      // Thrust sways slowly. Anything faster than the screen reads as flicker.
+      cam.rotateX(sway*Math.sin(s*1.9)+jolt*Math.sin(s*7));cam.rotateY(sway*Math.sin(s*1.3+1)+jolt*.8*Math.sin(s*9+1));
     }
     cam.near=Math.max(.00036,G.tank*.05);cam.aspect=aspect;
     cam.fov=zoom?34:reduced.matches?56:56+cap(fast*9,-3,10);
@@ -590,7 +591,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       if (T.fighter) {
         const a=Math.atan2(threat.z-u.z,threat.x-u.x)-u.a;
         const clock=(Math.round(a*6/Math.PI)+12)%12||12;
-        message+=' · '+clock+' 点钟'+(nearest<=5 && u.flares?' · 释放诱饵':u.boosting?' · 摆脱中 '+Math.round(100*(1-Math.max(0,threat.grip)))+'%':u.cooling?'':' · 加推力并急转');
+        message+=' · '+clock+' 点钟'+(nearest<=22 && u.flares && B.t-u.flareT>=1.6?' · 放诱饵':u.boosting?' · 摆脱中 '+Math.round(100*(1-Math.max(0,threat.grip)))+'%':' · '+(drawFlight.side<0?'向左':'向右')+'急转'+(u.cooling?'':'加推力'));
         if(ready() && B.t>=warningAt) {
           game().audio?.alarm(nearest<9);
           warningAt=B.t+(nearest<9?.23:.62);
@@ -624,7 +625,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     }
     if(T.flares) {
       label(flare,T.mast?'干扰弹':'诱饵',u.flareT+1.6-B.t,u.flares);
-      flare.classList.toggle('urgent',(T.mast?nearest<15:!!T.fighter && nearest<=5) && u.flares>0 && B.t-u.flareT>=1.6);
+      flare.classList.toggle('urgent',(T.mast?nearest<15:!!T.fighter && nearest<=22) && u.flares>0 && B.t-u.flareT>=1.6);
     }
   }
   function pad(e) {

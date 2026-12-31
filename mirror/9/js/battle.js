@@ -854,9 +854,11 @@ export class Battle {
   /** the plane throws burning flares behind it, the walking robot all round from its shoulders: most of the missiles that come for it go after them */
   decoy(u, free = false) {
     if (u.T.mast) { chaff(this,u,free); return; }
+    // The player sees a missile from afar and may answer it from afar.
+    const own = !!u.T.fighter && !!u.hand; if (own) u.relief = this.t + 4;
     u.flares--; u.flareT = this.t; const c = SM.cos(u.a), s = SM.sin(u.a), L = [], W = u.T.walk; if (W) for (let i = 0; i < FLARE.n; i++) { const a = u.a + (i % 2 ? 1 : -1) * (.45 + (i >> 1) * .62), v = 2 + this.rand() * .5, f = { id: ++this.uid, flare: 1, u, alive: true, air: 1, T: {}, team: u.team, vx: SM.cos(a) * v, vy: 1.35 + this.rand() * .5, vz: SM.sin(a) * v, g: 3.4, t: FLARE.life * (.8 + this.rand() * .4), wait: (i >> 1) * .05 }; this.port(f); L.push(f); }
     else for (let i = 0; i < FLARE.n; i++) { const o = i % 2 ? 1 : -1, w = (.7 + i * .16) * o; L.push({ id: ++this.uid, flare: 1, u, alive: true, air: 1, T: {}, team: u.team, x: u.x - c * .35, y: u.y - .06, z: u.z - s * .35, vx: u.vx * .45 - s * w, vy: u.vy * .3 - .25 - .1 * (i >> 1), vz: u.vz * .45 + c * w, t: FLARE.life * (.8 + this.rand() * .4), wait: (i >> 1) * .09 }); }
-    this.flares.push(...L); for (const m of this.shots) if (m.kind === 'missile' && m.tgt === u && SM.hypot(m.x - u.x, m.y - u.y, m.z - u.z) < FLARE.all && this.rand() < FLARE.fool * (m.hard || 1)) { m.tgt = W ? L.reduce((a, b) => (b.vx - a.vx) * (m.x - u.x) + (b.vz - a.vz) * (m.z - u.z) + (this.rand() - .5) * 2 > 0 ? b : a) : L[this.rand() * 4 | 0]; m.fooled = 1; if (u.T.fighter) u.evadedUntil=this.t+1.35; m.life = Math.min(m.life, 1.6); } this.emit('flares', { u, L });
+    this.flares.push(...L); for (const m of this.shots) if (m.kind === 'missile' && m.tgt === u && SM.hypot(m.x - u.x, m.y - u.y, m.z - u.z) < (own ? 28 : FLARE.all) && this.rand() < (own ? .48 + .48 * (m.hard || 1) : FLARE.fool * (m.hard || 1))) { m.tgt = W ? L.reduce((a, b) => (b.vx - a.vx) * (m.x - u.x) + (b.vz - a.vz) * (m.z - u.z) + (this.rand() - .5) * 2 > 0 ? b : a) : L[this.rand() * 4 | 0]; m.fooled = 1; if (u.T.fighter) u.evadedUntil=this.t+1.35; m.life = Math.min(m.life, 1.6); } this.emit('flares', { u, L });
   }
   /** where a flare that is not lit yet sits: at the tail of the plane, on the shoulder of the robot */
   port(f) { const u = f.u; if (f.g) { const l = SM.hypot(f.vx, f.vz) || 1; f.x = u.x + f.vx / l * .24; f.z = u.z + f.vz / l * .24; f.y = u.y + u.T.high * .86; } else { f.x = u.x - SM.cos(u.a) * .35; f.y = u.y - .06; f.z = u.z - SM.sin(u.a) * .35; } }
@@ -947,11 +949,13 @@ export class Battle {
         if (s.fooled && s.tgt.alive && SM.hypot(s.tgt.x - s.x, s.tgt.y - s.y, s.tgt.z - s.z) < .22) { this.emit('impact', { x: s.x, y: s.y, z: s.z, n: [0, 1, 0], kind: 'missile', on: 'air' }); S.splice(i, 1); continue; } if (s.tgt && s.tgt.alive) { s.tx = s.tgt.x; s.tz = s.tgt.z; s.ty = this.mid(s.tgt); } const dx = s.tx - s.x, dz = s.tz - s.z, dh = SM.hypot(dx, dz), climb = s.vls ? Math.min(dh*.35,s.age<.85 ? 2.48 : .31) : !s.tgt?.air && dh > 1.6 ? Math.min(1.3, dh * .3) : 0, dy = (s.ty ?? 0) + climb - s.y, l = SM.hypot(dx, dy, dz) || 1, k = s.vls && s.age<.34 ? 0 : Math.min(1, dt * (2 + s.age * 5) * (s.by?.T?.fighter ? 1.5 * s.agile : 1)), v = Math.min(s.v, 1.6 + s.age * 9);
         const jet=s.by?.T?.fighter && s.tgt?.T?.fighter;
         // Full thrust wears the seeker's hold down, a hard turn much faster.
-        if (jet && s.tgt.boosting && l<34) s.grip-=dt*s.loose*(.27+.62*Math.min(1,Math.abs(s.tgt.roll)/.85));
+        // For a pilot at the stick a held hard turn is enough if begun in time.
+        const bank=jet ? Math.min(1,Math.abs(s.tgt.roll)/.85) : 0;
+        if (jet && l<34) s.grip-=dt*s.loose*(s.tgt.hand ? .52*bank*bank+(s.tgt.boosting ? .1+.4*bank : 0) : s.tgt.boosting ? .27+.62*bank : 0);
         if (jet && (s.grip<=0 || s.age>.45 && l>.36 && l<3.6 && dx*s.vx+dy*s.vy+dz*s.vz<0)) {
           // An overshoot is final. Keep flying the last heading for the
           // visible pass, with normal collisions, instead of flipping around.
-          s.tgt.evadedUntil=this.t+1.35;
+          s.tgt.evadedUntil=this.t+1.35; s.tgt.relief=this.t+4;
           s.tgt=null; s.lost=true; s.life=Math.min(s.life,.85);
         } else {
           // Fast targets can outrun the final steering correction. Actual

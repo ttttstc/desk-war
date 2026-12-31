@@ -509,6 +509,12 @@ export async function roomScene(id, baking=false) {
   batch(root);
   for(const o of moving)root.add(o);
   for(const [,,,o] of walls)root.add(o);
+  if(!wet) {
+    // The free space for a camera: inside every wall and below the ceiling.
+    const edge=(i,s)=>Math.min(...walls.filter(w=>w[i]===s).map(w=>w[2]));
+    const top=walls.find(w=>!w[0]&&!w[1]);
+    surface.inside={x:(edge(0,1)-6.2)*A.tank,z:(Math.min(edge(1,1),edge(1,-1))-4.4)*A.tank,y:((top?top[2]:26)-2.8)*A.tank};
+  }
   if (baking) return {scene,surface,root,walls,moving};
   const {ao,light:contact}=baked;
   const meshes=receivers(root,moving);
@@ -545,7 +551,7 @@ export async function roomScene(id, baking=false) {
       o.rotation.z=Math.sin(t*.84)*.019;
       o.rotation.x=Math.cos(t)*.017;
     }
-    for(const [x,z,edge,o] of walls) o.visible=(x||z?cam.position.x*x+cam.position.z*z:cam.position.y)<(edge-(driving?.32:5.6))*A.tank;
+    for(const [x,z,edge,o] of walls) o.visible=!wet || (x||z?cam.position.x*x+cam.position.z*z:cam.position.y)<(edge-(driving?.32:5.6))*A.tank;
     wave?.update(r,cam,dt);
   };
   return {scene,surface,dispose(){
