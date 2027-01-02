@@ -155,7 +155,7 @@ function frameArmies(now, bearing=Math.PI/2) {
 function skyView(bearing, now) {
   const B = game.battle, M = new THREE.Matrix4(); if (surface.toWorld) M.fromArray(surface.toWorld);
   const seen = B.veh.filter(u => u.alive && (u.team === game.me || !u.hid)), jets = seen.filter(u => !u.T.awacs), L = jets.length ? jets : seen; if (!L.length) return;
-  const pts = L.map(u => new THREE.Vector3(u.x, u.y, u.z).multiplyScalar(game.tank).applyMatrix4(M)); pts.near = .95;
+  const pts = L.map(u => new THREE.Vector3(u.x, u.y, u.z).multiplyScalar(game.tank).applyMatrix4(M)); pts.near = .46;
   ar.frameAll(pts, [.12, Math.min(.2, 110 / H), .12, Math.min(.24, 120 / H)], [bearing], now);
 }
 let skyT = 0;

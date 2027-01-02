@@ -389,7 +389,7 @@
    "path": "9/js/main.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/main.js",
    "bytes": 74933,
-   "sha256": "688a2e0325642ec6613385a89d2416d5638cf7e6cf489f4b5773babce13102e9",
+   "sha256": "3566999b8e56adb8b96f22d2d90267d6a65bb7905989ece35054fb5ee50342b6",
    "patched": true,
    "originalSha256": "044922dd711a7adcb170f81f19ffd4dbea383826730e985160c6307e05bc8617",
    "patchWhy": "简体中文词表、战斗提示与分享标题、横屏布局与共享战场、历史战役与实景动态掩体及局部指挥入口"
