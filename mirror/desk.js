@@ -29,10 +29,10 @@ window.Desk = (() => {
   const mobile = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
   document.documentElement.classList.toggle('dw-mobile', mobile);
   async function fullscreen() {
-    if (!mobile) return;
+    if (!mobile || !Full.can || !Full.welcome) return;
     try {
-      if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.();
-      await screen.orientation?.lock?.('landscape');
+      await Full.enter();
+      await Full.landscape();
     } catch { /* Browser controls, including manual rotation, remain available. */ }
   }
   addEventListener('DOMContentLoaded', () => {
@@ -41,8 +41,8 @@ window.Desk = (() => {
     cover.id = 'dwRotate';
     cover.innerHTML = '<div><span aria-hidden="true">↻</span><strong>请横屏游玩</strong><p>将手机横过来，双手操控战场</p><button>尝试全屏</button></div>';
     document.body.append(cover);
-    cover.querySelector('button').onclick = fullscreen;
-    cover.querySelector('button').hidden = !document.fullscreenEnabled;
+    cover.querySelector('button').onclick = () => Full.enter().then(Full.landscape).catch(() => {});
+    cover.querySelector('button').hidden = !Full.can;
     document.addEventListener('click', event => {
       if (event.target.closest('#virtual,#play,#go,#original,#deploy,#begin,#record')) fullscreen();
     }, true);

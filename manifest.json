@@ -207,8 +207,8 @@
   },
   {
    "path": "9/js/cockpit.js",
-   "bytes": 43110,
-   "sha256": "cae898d3013d437b6af0ab81ef09468a336eda364af2929e9dacee4ad0a4cac7",
+   "bytes": 43690,
+   "sha256": "c530a027cb101147ccc3ffa49a3559feea544cf21fbfb16a733eab0ece5d1021",
    "local": true
   },
   {
@@ -328,8 +328,8 @@
   {
    "path": "9/js/fx.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/fx.js",
-   "bytes": 43976,
-   "sha256": "a53f621cb3b9fc313f0998bff2bf005c677aa2e82911a434399796b55f04f6b9",
+   "bytes": 44492,
+   "sha256": "cbb1987e81ededbf3e9f03c56fb0e9a85e7a5e9737d7d750cdaabb7bd6364aaa",
    "originalSha256": "ec6e1048bca609da0b94f9e81b6073706b32a6e6c78c4a6b6e5a9950426d6a62",
    "patched": true,
    "patchWhy": "统一战场材质与特效、适配专属装备发射与命中特效"
@@ -394,8 +394,8 @@
   {
    "path": "9/js/main.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/main.js",
-   "bytes": 76894,
-   "sha256": "0ac6abc461513c3facd3a0939f2158c0e091f827aed6986089ae3180f3413f1b",
+   "bytes": 77446,
+   "sha256": "658ed2ccce0f185caa7725cc17a69e096cbd8da2b1dc3d6e7d633c80592bcdfb",
    "patched": true,
    "originalSha256": "044922dd711a7adcb170f81f19ffd4dbea383826730e985160c6307e05bc8617",
    "patchWhy": "简体中文词表、战斗提示与分享标题、横屏布局与共享战场、历史战役与实景动态掩体及局部指挥入口"
@@ -5722,15 +5722,15 @@
   },
   {
    "path": "army.css",
-   "bytes": 40346,
-   "sha256": "fe7b03ae1ebaa70d13350a41e1a0c467f6ff05c41f28de35f5beca562db727d6",
+   "bytes": 40834,
+   "sha256": "afe7fc7edbea589e1e09b9163bf9d7cfa887e6055aec2e455353dbf068164173",
    "local": true
   },
   {
    "path": "army.html",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/index.html?v=9",
-   "bytes": 30389,
-   "sha256": "f63f6b1e31844667fe8bc3595c8cbe52df1c471298f2c371cec4479e1ec66a12",
+   "bytes": 30609,
+   "sha256": "36195ccc26b6131d220ff7ddc1b07a98003b07c99ffcdf5b79bc76063ac57375",
    "patched": true,
    "originalSha256": "6d93af828357b7add40035e114eccdd8b797f04a33704203e976b1689beb9e6b",
    "patchWhy": "本地 three 引用、简体中文界面与兵种技能图鉴、返回玩法选择页、横屏布局与共享战场、统一转场与宋体控件、历史战役入口与局部指挥界面"
@@ -5749,8 +5749,8 @@
   },
   {
    "path": "desk-battle/index.html",
-   "bytes": 1708051,
-   "sha256": "a616e729a4c69a0e6854fb8dac462715b0eb343ef3350a2d1cc7b54b8d3a1d35",
+   "bytes": 1707882,
+   "sha256": "71a4ebe09a4df640d2bfeef86c8b908370b8751667e36b38eb639bdcde29fd51",
    "local": true,
    "patched": true,
    "originalSha256": "497615656b632b3123f17bfccfd2f2e0858fa484e05b3fa21043f9a44bdc176d",
@@ -5758,14 +5758,14 @@
   },
   {
    "path": "desk.css",
-   "bytes": 30289,
-   "sha256": "534053d3d7acd0225653de492cd4a71b40b9aa3d0f55ac0afa70b6b465750489",
+   "bytes": 29633,
+   "sha256": "38e5c928b258e03393b6066db3b6ef4764a5eb520e31f4b222cef1dc9ea3d0f7",
    "local": true
   },
   {
    "path": "desk.js",
-   "bytes": 2560,
-   "sha256": "cfa3af05da21fa2907e70429eef1e017044e454158e49ba2eced3bf4db30152e",
+   "bytes": 2527,
+   "sha256": "e8c5ec9e78fab48f089918d5f51139f785582894510ca2930f1d06a96e168836",
    "local": true
   },
   {
@@ -5776,26 +5776,26 @@
   },
   {
    "path": "fonts/desk-number.woff2",
-   "bytes": 7920,
-   "sha256": "6d1235ca9da864318a5c065d0c937867bf78b2be08022c421e5193ba36e63c02",
+   "bytes": 7944,
+   "sha256": "8cbc1cff2a60ca0a3f7e2e754abe41d2dde8c86469d9ec9a4c62b6ec98eff1e0",
    "local": true
   },
   {
    "path": "fonts/desk-sans-500.woff2",
-   "bytes": 161912,
-   "sha256": "1ca401aa13f5861b5f7d5bcb925a55c62e16d9810da42232cbec56d9851b05df",
+   "bytes": 161712,
+   "sha256": "d642192153bbf6f3a74e965b28935e950cb138071de5f4efef7ef73aa8812da5",
    "local": true
   },
   {
    "path": "fonts/desk-sans-800.woff2",
-   "bytes": 163736,
-   "sha256": "f62dcf37a5177b40a5cba7d8dcc6d9104680d9ad96f6324a7932e0602f06a3c2",
+   "bytes": 163708,
+   "sha256": "37b463f54d9b39ace5ae5eca54685e8d65aed61956f13fb435bcd493e4ecf566",
    "local": true
   },
   {
    "path": "fonts/desk-title.woff2",
-   "bytes": 152200,
-   "sha256": "73722b68939bde4821ee4782d3098f7291021fcca86086c6bfe25595e35e27bd",
+   "bytes": 152204,
+   "sha256": "f3f6a56a776273c12cb1fb7debfb2457a621da9453e46a2d4836b1e7cc846848",
    "local": true
   },
   {
@@ -5806,15 +5806,15 @@
   },
   {
    "path": "index.html",
-   "bytes": 4040,
-   "sha256": "e1c08151cd9dc7b68a80f56ec027004e8479151dfcfb6884a96e5f9d4b0e1fc2",
+   "bytes": 3052,
+   "sha256": "990504eb392e0c50dfc1a66a6d76b0c0af5009c585fffd0c02fc4c179c4fa7c3",
    "local": true,
    "patchWhy": "横屏布局、共享战场与历史战役入口"
   },
   {
    "path": "maps.html",
-   "bytes": 9067,
-   "sha256": "16c3e4daf3fbc11f6cbee5eedc928d53610c0b99073ea39cccd9111c90c66a07",
+   "bytes": 9139,
+   "sha256": "4de320bd9bca2afa7efe17b731ac99a335d378e089bb15fad0dbd4cd68e4f5ea",
    "local": true
   },
   {
@@ -5896,6 +5896,12 @@
    "local": true
   },
   {
+   "path": "shell.js",
+   "bytes": 6282,
+   "sha256": "123174dc9b078e179ce1c30eb4be6ef4b7fafbb345d177ebe64688b0ec26dbc6",
+   "local": true
+  },
+  {
    "path": "war/boot.js",
    "bytes": 3214,
    "sha256": "a0eec2f1d28e718aa766ea42a296204ff27a1d0602b50bcefbacf4638d78788e",
@@ -5927,8 +5933,8 @@
   },
   {
    "path": "war/gunship/index.html",
-   "bytes": 44179,
-   "sha256": "bdd04c40d960a4c15b7a43895f2d987075b094d6917a9f5a6bac5e47eba661eb",
+   "bytes": 44217,
+   "sha256": "5d52a8ad7d2f5577cf0cb9d14f70c8418c33e2b8a688ced1acac06772b517ece",
    "local": true
   },
   {
@@ -10175,8 +10181,8 @@
   },
   {
    "path": "war/sniper/index.html",
-   "bytes": 21805,
-   "sha256": "c106a6dbae72094e797ce901e4fea9e57b71c4e2494d12524942e2a2881d53b4",
+   "bytes": 21843,
+   "sha256": "baa314bd8f296638e940255229d3687a46a1f166658e6fc7ed2ac2d370c1a8db",
    "local": true
   },
   {
@@ -11609,8 +11615,8 @@
   },
   {
    "path": "war/submarine/index.html",
-   "bytes": 27884,
-   "sha256": "b49bf312e2a61be6922b2906538cdd7c09d89b30f1b51c56fe9e970de483acd4",
+   "bytes": 27922,
+   "sha256": "ab0173f03bb5bbd2fb5276a5d604da31a814f4b9b5444a3c31b1c7c6ad2fb63a",
    "local": true
   },
   {
@@ -11640,7 +11646,7 @@
  ],
  "absent": [],
  "totals": {
-  "files": 1919,
-  "bytes": 330506326
+  "files": 1920,
+  "bytes": 330513104
  }
 }
