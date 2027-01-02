@@ -49,7 +49,7 @@ export function briefing(map,allowed) {
     $('#campaign p').textContent=m.brief;
     $('#campaign ol').replaceChildren(...m.phases.map(p=>{
       const el=document.createElement('li');
-      el.textContent=p.text+sector(p)+(level.value==='hard'&&m.id==='parcel'&&p.kind==='escort'?' · 护卫车先入圈接应':'')+(p.seconds?' · '+p.seconds+' 秒':p.kind==='repel'?' · '+p.count+' 支敌军':'');
+      el.textContent=p.text+sector(p)+(p.seconds?' · '+p.seconds+' 秒':p.kind==='repel'?' · '+p.count+' 支敌军':'');
       return el;
     }));
     const s=progress(m).stage;
@@ -153,10 +153,9 @@ export function operationHud(G,toast,aim) {
   const m=o.mission,p=m?.phases[o.stage];
   if(m && stage!==o.stage && o.stage>0)save(m,o.stage);
   stage=o.stage;
-  const command=o.difficulty==='easy' && o.commandUntil>B.t?'协防 '+Math.ceil(o.commandUntil-B.t)+'秒':'';
-  const values=[clock(Math.max(0,Math.ceil(o.limit-B.t)))+(command?' · '+command:''),
+  const values=[clock(Math.max(0,Math.ceil(o.limit-B.t))),
     // The task is spelled out when it begins; after that its number will do.
-    p?(stage+1)+'/'+m.phases.length+(B.t-o.phaseStart<7?'  '+p.text+(o.difficulty==='hard'&&m.id==='parcel'&&p.kind==='escort'?' · 护卫车先入圈':''):''):null,
+    p?(stage+1)+'/'+m.phases.length+(B.t-o.phaseStart<7?'  '+p.text:''):null,
     p?(p.seconds||p.count?Math.floor(o.objectiveTime)+' / '+(p.seconds||p.count):''):situation(G,o)];
   if(!p)posts(bar.children[1],G,o);
   bar.classList.toggle('news',!!m && B.t-o.arrived<3 || !m && !!o.taken && B.t-o.taken.t<4);

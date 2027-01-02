@@ -211,11 +211,6 @@ export class Battle {
   /** what a player tells his side, in the form in which it also goes from phone to phone: ['m', x, z, ids] go there; ['g', x, z, ids] advance there and fight on the way; ['h', ids] hold the place; ['f', ids] as you see fit; ['a', target, ids] attack it; ['p', kind, x, z, dx, dz] a strike.
       It may come from anybody: only known kinds, places on the table and his own units count */
   command(team,c) {
-    const ok=this.issue(team,c);
-    if(ok && this.ops?.difficulty==='easy' && team===this.ops.player && c[0]!=='cover')this.ops.commandUntil=this.t+18;
-    return ok;
-  }
-  issue(team, c) {
     if (!Array.isArray(c)) return false; const b = this.f.bounds, X = v => clamp(short(v), b.minx - 2, b.maxx + 2), Z = v => clamp(short(v), b.minz - 2, b.maxz + 2), own = L => { const S = new Set(apart(L)); return this.units.filter(u => u.alive && u.team === team && S.has(u.id)).map(u => u.id); };
     if (c[0] === 'tactic') return tactic(this,team,c[1],c[2],c[3]);
     if(c[0]==='route')return drawRoute(this,own(c[3]),c[1],c[2]);
@@ -338,7 +333,7 @@ export class Battle {
     }
     maneuverStep(this,dt);
     this.fields(dt); if (this.jamming) this.jams(); this.soldiers?.(dt);
-    for (const u of this.veh) if (u.alive) { if (!this.over && !u.hand && (u.think -= dt) <= 0) { u.think = .35 + this.rand() * .25; this.brain(u); } u.air ? this.fly(u, dt) : this.drive(u, dt); }
+    for (const u of this.veh) if (u.alive) { if (!this.over && !u.hand && (u.think -= dt) <= 0) { u.think = (.35 + this.rand() * .25) * (this.wit(u.team) ? 1 : 2.4); this.brain(u); } u.air ? this.fly(u, dt) : this.drive(u, dt); }
     this.collide(dt);
     for (const u of this.veh) if (u.alive) { if (!u.air) this.level(u, 0, dt); if (u.T.ram || u.T.jam) continue;
       this.gunner(u, dt); if ((!u.air || u.T.copter) && !u.T.noAA) this.roofGun(u, dt); }
@@ -366,6 +361,9 @@ export class Battle {
     }
   }
 
+  /** how clever a side's computer is: 0 slow and careless, 1 as the player's own troops are, 2 a good commander. The only thing the difficulty changes */
+  wit(team) { return this.ops?.wit[team] ?? 1; }
+
   // each side's commander: looks for the best use of the perks that are left
   commander() {
     for (let team = 0; team < 2; team++) {
@@ -377,7 +375,7 @@ export class Battle {
         if (P.strike > 0) { const a = this.rand() * 6.283, dx = SM.cos(a), dz = SM.sin(a); let s = 0; for (const q of this.units) { if (!q.alive || q.air || q.hid && q.team !== team) continue; const al = (q.x - e.x) * dx + (q.z - e.z) * dz, ac = Math.abs(-(q.x - e.x) * dz + (q.z - e.z) * dx); if (ac < .9 && Math.abs(al) < 3) s += w(q) * (q.team !== team ? 1 : -1.6); } put('strike', s / 2.2, e.x, e.z, dx, dz); }
       }
       if (P.shield > 0) { const H = O.filter(u => u.hurt > this.t - 2.5 || u.man && u.flinch > 0); for (let n = 0; n < 4 && H.length; n++) { const h = H[this.rand() * H.length | 0]; put('shield', near(O, h.x, h.z, 2) / 1.9 + H.length * .05, h.x, h.z); } }
-      if (best) { this.perk(team, best.kind, best.x, best.z, best.dx, best.dz); this.nextPerk[team] = this.t + 9 + this.rand() * 9; }
+      if (best) { this.perk(team, best.kind, best.x, best.z, best.dx, best.dz); this.nextPerk[team] = this.t + (9 + this.rand() * 9) * (this.wit(team) ? 1 : 2); }
     }
   }
 
@@ -497,7 +495,9 @@ export class Battle {
       }
       if (s < bs) { bs = s; best = e; }
     }
-    if (aim) best = ot; u.tgt = best; u.seen = threats; if (!best) best = E[0]; const d = SM.hypot(best.x - u.x, best.z - u.z), see = vis.get(best), ward = !see && this.warded(u, best);
+    if (aim) best = ot;
+    if (best && best !== u.tgt && !this.wit(u.team)) u.cool = Math.max(u.cool, 1.6);          // a slow crew takes its time over a new target
+    u.tgt = best; u.seen = threats; if (!best) best = E[0]; const d = SM.hypot(best.x - u.x, best.z - u.z), see = vis.get(best), ward = !see && this.warded(u, best);
     if (u.air) return;
     // movement
     if (u.order?.kind === 'hold') { u.path = u.goal = null; return; }
@@ -508,7 +508,7 @@ export class Battle {
       return;
     }
     // Unassigned vehicles defend locally until the player delegates pursuit.
-    if((this.ops?.mission || this.ops?.difficulty==='hard') && this.ops.land && this.hands[u.team] && !u.order && !u.autonomous && !u.air &&
+    if(this.ops?.mission && this.ops.land && this.hands[u.team] && !u.order && !u.autonomous && !u.air &&
        d>Math.max(7,u.T.range[1]+2)){u.path=u.goal=null;return;}
     if (ot && !aim) { if (SM.hypot(ot.x - u.x, ot.z - u.z) < (ot.hid ? .8 : MGS[u.T.roof || 'light'].range * .7)) u.path = null; else if (!u.path || this.t > (u.busy || 0)) { this.go(u, ot.x, ot.z); u.busy = this.t + 1.5; } return; }      // only its roof gun reaches him: it follows him
     const sh = this.shields.length && !ot ? this.shelter(u) : null; if (sh) { if (sh.at) { if (!u.path || this.t > (u.busy || 0)) { this.go(u, sh.at[0], sh.at[1]); u.busy = this.t + 2.5; } } else if (!u.path) u.hold = this.t + 1; return; }
@@ -532,7 +532,7 @@ export class Battle {
     if (u.path && (this.t < (u.busy || 0) || !see && this.t < (u.round || 0))) return;      // round: on the way past the end of a wall of light
     if (dull === 1 && !ot && (!see || d < u.T.range[0])) { if (see) { const a = SM.atan2(u.z - best.z, u.x - best.x), r = u.T.range[0] * 1.3; this.go(u, best.x + SM.cos(a) * r, best.z + SM.sin(a) * r); } else { this.go(u, best.x, best.z); const e = u.path?.at(-1); if (!e || SM.hypot(e[0] - best.x, e[1] - best.z) > 1.2) this.f.sweep(); } u.busy = this.t + 1.5; return; }      // shut in by wrecks: he pushes his way through them
     if (this.t < u.hold && see) { u.path = null; return; }
-    const hide = !ot && this.rand() > push * .9 && ((waiting && threats >= 2) || (weak && threats));
+    const hide = this.wit(u.team) && !ot && this.rand() > push * .9 && ((waiting && threats >= 2) || (weak && threats));
     if (hide) { const s = this.spot(u, best, E, true); if (s) { this.go(u, s[0], s[1]); u.busy = this.t + 2.2; return; } }
     const indirect = u.T.gun.kind === 'rocket';
     if ((see || indirect && !ward) && d < want && d > near * .8) {
@@ -930,11 +930,6 @@ export class Battle {
   }
 
   damage(e, dmg, by, dx, dz, kind) {
-    const o=this.ops;
-    if(o?.difficulty==='easy' && e.team===o.player && by?.team===1-o.player){
-      if(o.commandUntil>this.t)dmg*=.8;
-      else if(!o.mission)dmg*=e.T?.ship ? .88 : .95;
-    }
     if (e.T?.dodge && kind === 'round' && this.rand() < e.T.dodge) return;                  // small and fast: most of a burst goes past the rider
     if (!e.alive) return; if (by?.hand && by.team !== e.team) by.hand.hitAt = this.t; if (by?.T && by.team !== e.team && this.f.terrain && (AIMED.has(kind))) dmg *= 1 + CREST.dmg * this.crest(by, e); if ((by?.pow || 1) !== 1 && by.team !== e.team) dmg *= by.pow; if (e.man) { this.hurtMan(e, dmg, by, dx, dz, kind); return; } if (e.spotted > this.t && by && by.team !== e.team) dmg *= 1.18; let k = 1; if (e.T?.arm) { const l = SM.hypot(dx, dz) || 1, f = -(dx * SM.cos(e.a) + dz * SM.sin(e.a)) / l; k = f > .6 ? e.T.arm[0] : f < -.6 ? e.T.arm[2] : e.T.arm[1]; if (kind === 'splash' || kind === 'ram' && !by?.air || kind === 'grenade' || kind === 'orbital' || kind === 'fire') k = 1; if (kind === 'rail') k = Math.max(k, .9); }
     if(e.T.arm && (kind==='shell'||kind==='round'||kind==='missile'||kind==='rail') && (dx||dz)){

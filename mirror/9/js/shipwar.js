@@ -159,7 +159,6 @@ export function strike(B,u,t,dt) {
   const T=u.T,h=u.hand;
   reloads(u,dt);
   if(!T.arms || B.over)return;
-  if(B.ops?.difficulty==='hard' && u.team===B.ops.player && !h && !u.order && !u.autonomous && t && dist(u,t)>20)return;
   const fleet=B.strikes||=[null,null], S=fleet[u.team];
   if(h) {
     const n=T.arms.length;
@@ -178,7 +177,7 @@ export function strike(B,u,t,dt) {
     return;
   }
   if(u.order?.kind==='move' && !u.order.adv && !(S && B.t<S.end))return;
-  const join=S && B.t<S.end && S.tgt.alive && plotted(S.tgt)?S.tgt:null;
+  const wit=B.wit(u.team), join=wit && S && B.t<S.end && S.tgt.alive && plotted(S.tgt)?S.tgt:null;
   const goal=join||t;
   if(!goal?.alive || !goal.T.ship || !plotted(goal))return;
   const d=dist(u,goal);
@@ -196,6 +195,12 @@ export function strike(B,u,t,dt) {
   const g=T.arms[u.pick];
   if(!u.racks || u.cool2>0 || d>seaRange(u)*.97 || d<2.5)return;
   if(join) {fire(B,u,goal,g,Math.max(0,Math.min(4,S.at-B.t-d/g.v)));return;}
+  // A poor commander lets every ship fire for herself.
+  if(!wit){
+    u.wake||=B.t+4+B.rand()*5;
+    if(B.t>=u.wake){u.wake=0;fire(B,u,goal,g);}
+    return;
+  }
   if(S && B.t<S.next)return;
   // Wait a little for the others: a lone missile is an easy catch.
   u.keen=u.keen>B.t-9?u.keen:B.t;
@@ -203,7 +208,7 @@ export function strike(B,u,t,dt) {
   const ready=mates.filter(m=>m.racks && m.cool2<=.4).length;
   if(ready*2<mates.length+1 && B.t-u.keen<7)return;
   const time=Math.max(...mates.map(m=>dist(m,goal)/m.T.arms[m.pick].v));
-  fleet[u.team]={end:B.t+3,next:B.t+6,tgt:goal,at:B.t+time,lead:u};
+  fleet[u.team]={end:B.t+(wit>1?4.5:3),next:B.t+(wit>1?4.5:6),tgt:goal,at:B.t+time,lead:u};
   fire(B,u,goal,g,Math.max(0,Math.min(4,time-d/g.v)));
 }
 export function wingStrike(B,j) {launchAsm(B,j.carrier,j.target,{...winged,name:wingArm(j.carrier,j.type)},j.fired,j);}
@@ -358,10 +363,10 @@ export function command(B,u) {
   const reachable=T.carrier?T.range[1]:seaRange(u);
   u.tgt=ordered?.T.ship && plotted(ordered)?ordered:seen;
   // A strike goes for the ship that is worth it, if it can be reached.
-  if(!ordered && seen && !T.carrier) {
+  if(!ordered && seen && !T.carrier && B.wit(u.team)) {
     let q=dist(u,seen)-(seen===u.last?4:0);
     for(const e of B.veh)if(e!==seen && e.alive && e.T.ship && e.team!==u.team && plotted(e) && dist(u,e)<reachable*.95) {
-      const w=dist(u,e)-(e.T.cost||10)*.8-(1-e.hp/e.max)*14;
+      const w=dist(u,e)-(e.T.cost||10)*.8-(1-e.hp/e.max)*(B.wit(u.team)>1?30:14);
       if(w<q){q=w;u.tgt=e;}
     }
     if(dist(u,seen)<T.range[1])u.tgt=seen;
@@ -378,7 +383,7 @@ export function command(B,u) {
     if(!busy && (SM.hypot(o.x-u.x,o.z-u.z)<1.6 || !u.path && u.goal || B.late(u,60))){u.hold=B.t+7;u.order=u.path=u.goal=null;}
     if(!busy)return;
   }
-  if((B.ops?.mission || B.ops?.difficulty==='hard') && B.hands[u.team] && !u.autonomous && !o && (!trace || dist(u,trace)>=reachable)){
+  if(B.ops?.mission && B.hands[u.team] && !u.autonomous && !o && (!trace || dist(u,trace)>=reachable)){
     u.path=u.goal=null;return;
   }
   if(B.t<u.hold || u.path && B.t<(u.busy||0))return;

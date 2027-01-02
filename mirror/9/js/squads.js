@@ -100,7 +100,7 @@ export class SquadBattle extends Battle {
 
   // ---- one step of all soldiers ----
   soldiers(dt) {
-    if (!this.men.length) return; this.hash(); this.routes = 0; if (!this.over) for (const q of this.squads) { if (q.gone) continue; if ((q.swap -= dt) <= 0) { q.swap = 1.3 + this.rand() * 1.1; q.phase ^= 1; } if ((q.think -= dt) <= 0) { q.think = .4 + this.rand() * .35; this.lead(q); } }
+    if (!this.men.length) return; this.hash(); this.routes = 0; if (!this.over) for (const q of this.squads) { if (q.gone) continue; if ((q.swap -= dt) <= 0) { q.swap = 1.3 + this.rand() * 1.1; q.phase ^= 1; } if ((q.think -= dt) <= 0) { q.think = (.4 + this.rand() * .35) * (this.wit(q.team) ? 1 : 2.4); this.lead(q); } }
     for (const u of this.men) if (u.alive) this.man(u, dt);
   }
 

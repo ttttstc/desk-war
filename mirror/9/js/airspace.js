@@ -46,13 +46,15 @@ export function vector(B,u) {
   // A fresh contact starts the next search from the enemy's side again.
   const engage=t=>{u.tgt=t;u.reverse=false;u.searchLeg=0;};
   if (ordered?.tracked) { engage(ordered); return; }
+  const wit=B.wit(u.team);
   let best=null, score=Infinity;
   for (const t of B.veh) {
     if (!t.alive || t.team===u.team || !t.tracked) continue;
     // An attacker goes for the aircraft the mission is about.
     let q=dist(u,t)-(t===u.tgt?5:0)-(u.team && t===B.ops?.mark ? 6 : 0)-(threat(B,u,t) ? 14 : 0);
     // Split a patrol across contacts unless the player orders focus fire.
-    for (const p of B.veh) if (p!==u && p.alive && p.team===u.team && p.tgt===t) q+=7;
+    if (wit>1) q-=(1-t.hp/t.max)*9;
+    for (const p of B.veh) if (p!==u && p.alive && p.team===u.team && p.tgt===t) q+=wit ? 7 : 0;
     if (q<score) { best=t; score=q; }
   }
   if(best)engage(best); else u.tgt=null;
@@ -101,7 +103,7 @@ export function patrol(B,u) {
     order=null;
   }
   // Unassigned fighters defend their sector. Free delegates the full search.
-  const local=(B.ops?.mission || B.ops?.difficulty==='hard') && B.hands[u.team] && !u.autonomous && !u.order && T.fighter;
+  const local=B.ops?.mission && B.hands[u.team] && !u.autonomous && !u.order && T.fighter;
   const post=u.order?.kind==='hold' ? u.order : local ? (u.sector??={x:u.x,z:u.z}) : null;
   if (post && post.until<B.t) u.order=null;
   // Advancing or guarding aircraft engage what comes within reach. A plain
@@ -163,8 +165,6 @@ export function scan(B,u) {
 export function intercept(B,u,t,dt) {
   const T=u.T, h=u.hand;
   rearm(u,dt);
-  // Unassigned patrols conserve their long-range missiles for self-defence.
-  if(B.ops?.difficulty==='hard' && u.team===B.ops.player && !h && !u.order && !u.autonomous && t && dist(u,t)>18)return;
   if (h?.swap) {
     const n=T.arms.length;
     choose(u,(u.pick+h.swap+n)%n);h.swap=0;
@@ -183,7 +183,8 @@ export function intercept(B,u,t,dt) {
   const d=t?.alive && t.tracked ? dist(u,t) : Infinity;
   const bearing=d<Infinity && Math.abs(wrap(SM.atan2(t.z-u.z,t.x-u.x)-u.a))<armOf(u).cone;
   const canLock=bearing && d<=lockRange(u,t);
-  const delay=seekTime(u,t);
+  // A slow pilot needs a while longer before he presses the button.
+  const wit=h?1:B.wit(u.team), delay=seekTime(u,t)+(wit?0:1.4);
   // Thrust shakes off the radar as well: the lock slips while the target burns.
   const slip=canLock && t.boosting && d>4;
   u.acquired=canLock ? Math.max(0,Math.min(delay+.4,(u.tracking===t ? u.acquired : 0)+(slip ? -(.7+Math.abs(t.roll)) : 1)*dt)) : 0;

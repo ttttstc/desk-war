@@ -33,7 +33,7 @@ const durations=[],previous=[];
 for(let seed=1;seed<=12;seed++){
   const world=makeFight(seed,board),m=createMatch();
   // Neutral comparison isolates the change to the score and time limits.
-  world.pad.hard=false;
+  world.pad.hard=undefined;
   for(let i=0;i<60*150&&!m.result;i++){
     world.tick();
     if(previous.length<seed && (Math.max(...world.score)>=8 || world.time()>=45))previous.push(world.time());
@@ -52,7 +52,7 @@ assert(match.update([match.target,2],60).over);
 assert.equal(createMatch().update([5,1],45),null);
 console.log('6v6 空桌 12 个种子，同一伤害规则下旧目标 / 新目标中位秒数',median(previous),median(durations));
 
-const workshop=makeBoard(workshopLayout());
+const workshop=makeBoard(workshopLayout()),wins=[];
 for(const hard of [false,true]){
   const times=[];
   let won=0;
@@ -66,5 +66,8 @@ for(const hard of [false,true]){
     times.push(m.result.time);
     won+=Number(m.result.winner===0);
   }
+  wins.push(won);
   console.log(hard?'困难':'简单','6v6 工坊全队自主 24 回合，胜局',won,'中位秒数',median(times));
 }
+// Even without the player's own rifle the hard squad can be beaten.
+assert(wins[0]>wins[1] && wins[1]>=5,'6v6 难度失衡 '+wins);

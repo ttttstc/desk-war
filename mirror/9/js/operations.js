@@ -227,7 +227,7 @@ export function startOperation(B,mission=null,difficulty=null) {
     : land ? controlPoints(B) : [];
   // Difficulty is local to single player. Replays and network matches stay neutral.
   const player=[0,1].includes(B.human)?B.human:null;
-  B.ops={land,sea:domainOf(B)==='sea',player,difficulty:player==null?null:difficulty,commandUntil:0,ready:[0,0],effects:[{},{}],roster,arrived:-10,mission,zones,limit:mission?.limit||LIMITS[domainOf(B)],
+  B.ops={land,sea:domainOf(B)==='sea',player,difficulty:player==null?null:difficulty,wit:[1,1].map((w,t)=>player==null || t===player || !difficulty ? w : difficulty==='hard' ? 2 : 0),ready:[0,0],effects:[{},{}],roster,arrived:-10,mission,zones,limit:mission?.limit||LIMITS[domainOf(B)],
     downs:[0,0],lost:[0,0],press:6,sample:0,
     total,more,
     stage:0,phaseStart:0,objectiveTime:0,reason:''};
@@ -259,10 +259,6 @@ export function startOperation(B,mission=null,difficulty=null) {
       const u=B.veh.find(u=>!u.team && u.type===type);
       if(u){u.protected=true;u.max=u.hp*=land?2.3:1.75;}
     }
-    // Ground escorts start in a defensive line. The driver follows the column
-    // only after the player has secured a receiving area.
-    if(difficulty==='hard' && land && B.ops.convoy)
-      B.orderHold(B.veh.filter(u=>u.team===player && !u.air).map(u=>u.id));
     startPhase(B);
   }
 }
@@ -373,10 +369,6 @@ export function dominate(o,dt){
 // Undefined keeps the battle running.
 export function resolveOperation(B,alive) {
   const o=B.ops;
-  if(o.difficulty==='easy' && B.driver?.team===o.player){
-    const h=B.driver.hand;
-    if(h && (h.fire || h.alt || h.gas || h.turn || h.climb))o.commandUntil=B.t+18;
-  }
   const elapsed=B.t-o.sample, due=elapsed>=.25;
   if(due){o.sample=B.t;sample(B,elapsed);pressure(B);}
   if(o.mission)return missionStep(B,alive,due?elapsed:0);
@@ -401,12 +393,14 @@ const BACK=new Set(['lob','rocket','salvo','rail']);
 function pressure(B){
   const o=B.ops;
   if(B.t<o.press || domainOf(B)==='air')return;
-  const hard=o.difficulty==='hard';
-  o.press=B.t+(hard?5:8);
+  o.press=B.t+(Math.max(...o.wit)>1?4:8);
+  o.round=(o.round||0)+1;
   const p=o.mission?.phases[o.stage];
   for(const team of [0,1]){
-    if((o.mission || hard) && B.hands[team])continue;
-    if(!B.hands[team] && o.land && B.t>=o.ready[team]){
+    // A good commander looks twice as often as the others, a poor one half as often.
+    const wit=o.wit[team], hard=wit>1;
+    if(o.mission && B.hands[team] || !wit && o.round%3!==1 || wit===1 && Math.max(...o.wit)>1 && o.round%2===0)continue;
+    if(!B.hands[team] && wit && o.land && B.t>=o.ready[team]){
       const weak=B.veh.find(u=>u.alive && !u.air && u.team===team && u.hp<u.max*.4 && B.t-u.hurt<4);
       const enemyFake=B.feints?.some(p=>p.team!==team && p.alive);
       if(enemyFake)tactic(B,team,'scan');
@@ -420,10 +414,10 @@ function pressure(B){
       ...B.squads.filter(q=>!q.gone&&q.team===team&&!q.solo).map(q=>q.men.filter(u=>u.alive))].filter(g=>g.length);
     groups.forEach((g,i)=>{
       // Behind on flags nobody stays out of it.
-      const behind=!p && o.zones.filter(z=>z.owner===1-team).length>1;
+      const behind=!p && wit && o.zones.filter(z=>z.owner===1-team).length>1;
       const leader=g[0].q||g[0];
       if(!o.land && !p && B.t<35)return;
-      if(!hard && (i%3===2 || !o.land && !p && i>0) && !behind || leader.order || g[0].hand)return;
+      if(!hard && (i%3===2 || !wit && i%3===1 || !o.land && !p && i>0) && !behind || leader.order || g[0].hand)return;
       let to=null;
       if(p){
         const at=o.goal||(p.kind==='protect'?o.mark:null);
@@ -498,15 +492,7 @@ function missionStep(B,alive,dt){
       done=o.objectiveTime>=p.seconds || empty;
       break;
     case 'escort':
-      const escortRequired=o.difficulty==='hard' && !mark.air;
-      const escort=u=>u.team===0 && u!==mark && u.alive && !u.air && !u.T.ram;
-      if(escortRequired && !B.veh.some(escort))return lose('护卫车辆损失');
-      const covered=!escortRequired || B.veh.some(u=>escort(u) && dist(u,goal)<=goal.r);
-      if(escortRequired && !covered && !mark.hand && dist(mark,goal)>goal.r){
-        if(mark.order?.kind!=='hold')B.orderHold([mark.id]);
-        o.waiting=true;break;
-      }
-      done=dist(mark,goal)<=goal.r && covered;
+      done=dist(mark,goal)<=goal.r;
       if(!done && !mark.hand && dist(mark,goal)>goal.r){
         // The charge does not drive on alone into the enemy. It waits until
         // somebody of its own is close by, or until the way is clear.

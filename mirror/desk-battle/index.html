@@ -57626,17 +57626,21 @@ function makeFight(seed=830,Board){
    if(Math.hypot(a.x+dx*k-c.x,a.z+dz*k-c.z)<c.radius&&dist(a,b)>2.25)return true
   }return false
  }
+ // The difficulty changes only how clever the opposing squad is: 0 reacts late
+ // and never goes round, 1 is like the player's own men, 2 picks off the wounded.
+ const wit=u=>!u.team||pad.hard===undefined?1:pad.hard?2:0;
  function survey(u){
-  u.nextLook=t+.10+random()*.045;
-  const eye=eyes(u);let best=100;u.target=null;
+  const eye=eyes(u),last=u.aim?.id,w=wit(u);let best=100;
+  u.nextLook=t+.10+random()*.045;u.target=null;
   for(const v of units){
    if(v.team===u.team||v.dead)continue;
    const d=dist(u,v);if(d>18.5||trace(eye,torso(v)))continue;
    if(fog(u,v)){stats.smokeBlocks++;continue}
    info[u.team].set(v.id,{...torso(v),when:t,id:v.id});
-   const priority=d-(u.aim?.id===v.id?1.25:0);
+   const priority=d-(u.aim?.id===v.id?1.25:0)-(w>1?(100-v.hp)*.05:0);
    if(priority<best){best=priority;u.target=v}
   }
+  if(!w&&u.target&&u.target.id!==last)u.nextShot=Math.max(u.nextShot,t+.45);
   u.aim=u.target?info[u.team].get(u.target.id):memory(u)
  }
  function memory(u){
@@ -57659,7 +57663,7 @@ function makeFight(seed=830,Board){
  function plan(u){
   const focus=u.aim||P(u.team?3:14,-1,1.3),start=closest(u);if(!start){u.nextPlan=t+.25;return}
   const side=u.team?-1:1;
-  const flanker=u.role==='flank'&&u.heat<.60&&u.hp>31&&u.job!=='Flank';
+  const flanker=u.role==='flank'&&wit(u)&&u.heat<.60&&u.hp>31&&u.job!=='Flank';
   const seekCover=u.heat>.37||u.reload>0||u.hp<36;
   // A protected position alone is not useful if there is no way to peek out.
   if(u.cover!==null&&u.peek!==null&&u.job==='Cover'&&!seekCover&&!occupied(spots[u.peek],u)){
@@ -57825,7 +57829,6 @@ function makeFight(seed=830,Board){
   if(v.dead||v.safe>t)return;
   // More time to break contact, use smoke and rotate the squad.
   dmg*=.83;
-  if(!v.team)dmg*=pad.hard ? 1.12 : pad.supportUntil>t ? .8 : .95;
   if(isBlast)dmg*=v.army.blast||1;
   else{
    dmg*=v.army.bullet||1;
@@ -57874,10 +57877,7 @@ function makeFight(seed=830,Board){
    const k=((o.x-u.x)*(v.x-u.x)+(o.z-u.z)*(v.z-u.z))/(d*d);
    return k>0&&k<1&&Math.hypot(o.x-mix(u.x,v.x,k),o.z-mix(u.z,v.z,k))<.34&&eyes(o).y>mix(e.y,end.y,k)-.1
   }))return;
-  // On hard the opposing team leads moving targets more accurately,
-  // especially when firing from cover. Smoke and walls still block fire.
-  const aimedBonus=pad.hard && u.team ? .069 : 0;
-  const chance=clamp(.29+aimedBonus-.012*d-.026*u.speed-.015*v.speed-.11*u.heat,.051,.37);
+  const chance=clamp(.29-.012*d-.026*u.speed-.015*v.speed-.11*u.heat,.051,.37);
   const aimed=random()<chance;
   if(!aimed){
    end=P(v.x+random()*2.02-1.01,v.z+random()*2.02-1.01,random()<.72?.055:end.y+random()*.44);
@@ -57885,7 +57885,7 @@ function makeFight(seed=830,Board){
   const cover=trace(e,end);if(cover){end=cover;stats.blocked++}
   const shotHit=aimed&&!cover;
   u.fire=.084;u.ammo--;u.burst--;stats.shots++;
-  if(u.burst<=0){u.burst=2+Math.floor(random()*3);u.nextShot=t+.53+random()*.81}else u.nextShot=t+.091+random()*.051;
+  if(u.burst<=0){u.burst=2+Math.floor(random()*3);u.nextShot=t+(.53+random()*.81)*(wit(u)>1?.86:1)}else u.nextShot=t+.091+random()*.051;
   if(u.ammo===0){reload(u)}
   event('shot',u.x,e.y,u.z,{id:u.id,team:u.team,end,hit:shotHit,cover:cover?.name});
   if(shotHit){stats.tags++;damage(v,21+random()*17,u,1.46,false)}
@@ -57908,7 +57908,7 @@ function makeFight(seed=830,Board){
   }
   if(!goal||(!smoke&&best<1.08&&t-g.ready<1.45))return;
   u.wind={goal,smoke,start:t};u.grenades--;u.lastThrow=t;u.nextShot=t+1.2;
-  g.ready=t+2.81+random()*2.53;g.num++;
+  g.ready=(t+2.81+random()*2.53)+[3,0,-1.2][wit(u)];g.num++;
   event('prime',u.x,1.54,u.z,{id:u.id})
  }
  function release(u){
@@ -57962,7 +57962,7 @@ function makeFight(seed=830,Board){
    if(!dest)continue;
    u.cover=u.peek=null;u.order={dest,until:t+dist(u,dest)/2+11};
    taken.add(dest);out.push(dest)
-  }if(out.length)pad.supportUntil=t+18;return out
+  }return out
  }
  function action(kind,p){
   const u=units[pad.id];
@@ -57970,7 +57970,7 @@ function makeFight(seed=830,Board){
   if(kind==='roll'){
    if(t<pad.dodge)return false;
    const a=pad.x||pad.z?Math.atan2(pad.x,pad.z):u.face;
-   u.rx=Math.sin(a);u.rz=Math.cos(a);u.dash=.51;pad.supportUntil=t+18;pad.dodge=t+2.5;return true
+   u.rx=Math.sin(a);u.rz=Math.cos(a);u.dash=.51;pad.dodge=t+2.5;return true
   }
   if(u.reload>0)return false;
   if(kind==='reload'){if(u.ammo>=16)return false;reload(u);return true}
@@ -57978,7 +57978,7 @@ function makeFight(seed=830,Board){
   const d=dist(u,p),s=Math.min(1,14/Math.max(.001,d));
   const goal=P(mix(u.x,p.x,s),mix(u.z,p.z,s));
   u.wind={goal,smoke:kind==='smoke',start:t,player:true};
-  u.nextShot=t+.96;pad.supportUntil=t+18;pad[kind]=t+(kind==='smoke'?14:9);
+  u.nextShot=t+.96;pad[kind]=t+(kind==='smoke'?14:9);
   event('prime',u.x,1.54,u.z,{id:u.id});return true
  }
  function trigger(u){
@@ -58002,14 +58002,13 @@ function makeFight(seed=830,Board){
   if(victim)end=P(e.x+dx*best,e.z+dz*best,mix(e.y,end.y,best));
   const cover=trace(e,end);
   if(cover){victim=null;end=cover;stats.blocked++}
-  u.fire=.084;u.ammo--;u.nextShot=t+.117;stats.shots++;pad.shots++;pad.supportUntil=t+18;
+  u.fire=.084;u.ammo--;u.nextShot=t+.117;stats.shots++;pad.shots++;
   if(!u.ammo){reload(u)}
   event('shot',u.x,e.y,u.z,{id:u.id,team:0,end,hit:!!victim,cover:cover?.name});
   if(victim){stats.tags++;damage(victim,31+random()*7,u,1.56,false)}
  }
  function tick(){
   t=(++step)/60;stats.ticks=step;
-  if(pad.id>=0 && (pad.fire||pad.x||pad.z))pad.supportUntil=t+18;
   for(let i=clouds.length-1;i>=0;i--){
    const c=clouds[i],s=t-c.start;c.x+=D*.16;
    c.radius=2.03*Math.max(0,Math.min(1,s*1.45,(4.9-s)*.86));if(s>4.9)clouds.splice(i,1)

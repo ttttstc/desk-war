@@ -64,6 +64,14 @@ function commandTest({id,seed,budget,seat,policy}){
     }
     const points=o.zones.filter(z=>z.owner!==seat || z.contested || z.control===1-seat);
     if(!points.length)return;
+    // An ordinary player: a third of the troops goes for a flag and fights on
+    // the way, the others are left to their own judgement.
+    if(policy==='plain'){
+      useSkill(B,seat,d,points[0]);
+      const ids=own.filter(u=>(u.q?.id??u.id)%3===0 && !u.order).map(u=>u.id);
+      if(ids.length)B.command(seat,['g',points[0].x,points[0].z,ids]);
+      return;
+    }
     if(active && o.land){
       const injured=own.find(u=>!u.air&&!u.man&&u.hp<u.max*.25&&!u.order?.withdraw && !u.order?.kind);
       if(injured)B.command(seat,['retreat',[injured.id]]);
@@ -122,7 +130,7 @@ if(!isMainThread){
   const seeds=num('seeds',12), budget=num('budget',100), names=args.filter(a=>!a.startsWith('--'));
   const jobs=[], want=id=>!names.length||names.includes(id);
   const compare=args.includes('--compare'),log=args.find(a=>a.startsWith('--log='))?.slice(6);
-  const policies=args.includes('--idle')?['idle']:['idle','slow','active'];
+  const policies=args.find(a=>a.startsWith('--policy='))?.slice(9).split(',')||(args.includes('--idle')?['idle']:['idle','slow','active']);
   if(!args.includes('--missions'))for(const {id} of battlefields([]))if(want(id))
     for(let s=num('start',1);s<=seeds;s++){
       if(compare)for(const seat of [0,1])for(const policy of policies)jobs.push({free:1,id,seed:s,budget,seat,policy});

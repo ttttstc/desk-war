@@ -25,7 +25,7 @@ export const CHAPTERS=[
     {leopard:1,puma:1,wiesel:1,squad_de:2},
     [secure(0,23,'清理箱间通道'),escort('m1126',1,'护送斯特赖克到中转站'),protect('m1126',40,'掩护中转站装货'),repel(2,'清开收件区道路'),escort('m1126',2,'送物资到收件区')],{zones:[[-.22,-.1],[0,-.18],[.22,.04,.15]]}),
   chapter('blackout','repair','断电行动','维修台照明中断，干扰车正切断通信。借助夜视找回信号。','gb',
-    {challenger:2,ajax:2,stormer:1,as90:1,squad_gb:2},'ru',
+    {challenger:2,ajax:3,stormer:1,as90:1,squad_gb:2},'ru',
     {krasukha:1,t90m:2,bmp3:1,msta:1,squad_ru:2},
     [hunt('krasukha','定位并摧毁干扰车'),secure(1,25,'守住中央继电区'),repel(2,'挡住反击部队',2),secure(2,22,'接通备用线路')],{zones:[[-.29,0],[0,0],[.29,.12]]}),
   chapter('escape','cook','厨房突围','案板两端已被封锁。分兵打开缺口，让至少两辆车撤出。','fr',
