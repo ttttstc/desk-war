@@ -125,7 +125,7 @@ mirror/            离线站点根（也可整个拿去做静态托管）
   9/vendor/        three.module.min.js + three.core.min.js（three@0.183.0 原样）
                    xr.js + xr-slam.js（@8thwall/engine-binary@1.0.0 原样；xr.js 运行时会 import 同目录的 xr-slam.js）
 docs/              六国装备外观参考与挂接说明
-docs/handoff/      移交方案：战机与军舰精模（给后续建模用）
+docs/handoff/      移交方案：战机与军舰精模、海战（给后续开发用）
 original/          原始入口和修改前的脚本备份
 original/table-war2/   六国小队源文件、启动脚本、原说明和存档压缩包
 manifest.json      349 个文件：path / bytes / sha256；被改文件带 patched/originalSha256，派生文件带 derived/derivedFrom，新增本地文件带 local
