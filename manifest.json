@@ -207,8 +207,8 @@
   },
   {
    "path": "9/js/cockpit.js",
-   "bytes": 43690,
-   "sha256": "c530a027cb101147ccc3ffa49a3559feea544cf21fbfb16a733eab0ece5d1021",
+   "bytes": 45107,
+   "sha256": "ee133cad169bb9e78c779dfab066eda11967118eeb654003bad83c989553906c",
    "local": true
   },
   {
@@ -337,8 +337,8 @@
   {
    "path": "9/js/game.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/game.js",
-   "bytes": 86472,
-   "sha256": "2617a18f11be3eaa16ab713e1e7d8aee6455161154fef4b11097d41a0f6ff0d8",
+   "bytes": 88654,
+   "sha256": "914782aed732b24e5a3562ac8ec74403e80838c39a122bf697eaebc8372e1876",
    "patched": true,
    "originalSha256": "2c185ac4318e50a79b138da58a7da2916f4958b242714ae9d51a21fba70d90ab",
    "patchWhy": "支持历史战役、动态掩体与专属装备渲染"
@@ -353,6 +353,12 @@
    "path": "9/js/gyro.js",
    "bytes": 2991,
    "sha256": "7052e8ac4112501aa088d8c3ff21e4b57e80b72e57b371e6f24c44dcbdba9c4b",
+   "local": true
+  },
+  {
+   "path": "9/js/hero.js",
+   "bytes": 46956,
+   "sha256": "02b66db5750fe876456d2a87f2a43ff239000a9f0a8a5282cfb24a7aa5629f45",
    "local": true
   },
   {
@@ -1977,6 +1983,30 @@
    "local": true
   },
   {
+   "path": "9/models/j20_hero_a.webp",
+   "bytes": 277066,
+   "sha256": "d7a2fb0dfa1e0f5366faaf2ea5d86afcb0bc54036f462b5c80490e7bf238cb9d",
+   "local": true
+  },
+  {
+   "path": "9/models/j20_hero_m.webp",
+   "bytes": 153502,
+   "sha256": "a5df612e2afa2ea92a5987f76462eca1148308f1b3b2c0ad185d5cbf0b3d35b6",
+   "local": true
+  },
+  {
+   "path": "9/models/j20_hero_n.webp",
+   "bytes": 269894,
+   "sha256": "5d4773d49168c1db6a76668decebb48e1640e34c8af50071de45e298022d7aa4",
+   "local": true
+  },
+  {
+   "path": "9/models/j20_hero.bin",
+   "bytes": 362985,
+   "sha256": "8f7408c09ad24a48ee57f607973469b7d9c0d15a20ee20eb8c03cb127e5db1e4",
+   "local": true
+  },
+  {
    "path": "9/models/j20_m.webp",
    "bytes": 16242,
    "sha256": "bb3f5d80d037ea718d7c14497d4b5e6e761c96e9e08a5980d6e52c47ba640e8f",
@@ -2670,6 +2700,12 @@
    "path": "9/models/nanchang_a.webp",
    "bytes": 103452,
    "sha256": "ce487b835da39edebecd50eae1e546803abbf72495e97ac8c5f23d04f65aa386",
+   "local": true
+  },
+  {
+   "path": "9/models/nanchang_hero.bin",
+   "bytes": 257553,
+   "sha256": "8c2e3aa20d2e28d9865a65cae6fdf76713673a344ba09e86c46c43ea0486ccc5",
    "local": true
   },
   {
@@ -5729,8 +5765,8 @@
   {
    "path": "army.html",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/index.html?v=9",
-   "bytes": 30609,
-   "sha256": "36195ccc26b6131d220ff7ddc1b07a98003b07c99ffcdf5b79bc76063ac57375",
+   "bytes": 31201,
+   "sha256": "0aa5090fda91e4cf7b2640a9619354435c070bdd706d2426e0f9fe96a3c1e03f",
    "patched": true,
    "originalSha256": "6d93af828357b7add40035e114eccdd8b797f04a33704203e976b1689beb9e6b",
    "patchWhy": "本地 three 引用、简体中文界面与兵种技能图鉴、返回玩法选择页、横屏布局与共享战场、统一转场与宋体控件、历史战役入口与局部指挥界面"
@@ -11646,7 +11682,7 @@
  ],
  "absent": [],
  "totals": {
-  "files": 1920,
-  "bytes": 330513104
+  "files": 1926,
+  "bytes": 331885251
  }
 }

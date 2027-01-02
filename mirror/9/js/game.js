@@ -63,6 +63,7 @@ export class Game {
     if (this.fx) this.fx.reset(this.field); else this.fx = new FX({ scene: this.scene, renderer: this.r, defs: this.fxData.defs, T: this.fxData.T, field: this.field }); this.rigid = new Rigid(this.field, this.fx);
   }
   clear() {
+    this.releaseHero();
     if (this.line) this.line.visible = false; this.hold = false; this.lifted = null; this.troops?.clear(); for (const v of this.vis.values()) this.scene.remove(v.root); this.vis.clear(); for (const w of this.wrecks) this.scene.remove(w.root); this.wrecks = []; if (this.rigid) { for (const b of this.rigid.L) this.scene.remove(b.obj); this.rigid.L = []; } for (const j of this.jets.values()) this.scene.remove(j.root); this.jets.clear(); this.sel.clear(); this.aim = null; this.battle = null; this.later = []; this.slugs = [];
     if (this.ammo) this.ammo.count = 0; this.fx?.empty(); this.trails?.clear(); this.wakes?.clear(); this.flags?.clear(); this.powers.clear(); for (const v of this.made) { for (const g of v.own || []) drop(g); v.mat.dispose(); v.discs?.[0].material.dispose(); } this.made = [];                   // every vehicle has its own materials; the shapes and pictures are shared
     const u = this.world.u; for (const k of ['uShock', 'uLp']) for (const q of u[k].value) q.w = 0; for (const q of u.uShade.value) q.w = 0;   // no light, shade or shock wave of the last fight stays on the camera picture
@@ -147,6 +148,10 @@ export class Game {
   }
   on_torpedo({x,z}) { this.spray(x,z,.54); }
   on_launch({ u, x, y, z, missile, k, fire, pod, side, sortie, asm }) {
+    if (u && this.heroSeat?.v.unit === u && !sortie) {
+      this.heroSeat.launchAt = this.time;
+      this.heroSeat.model?.openCell?.(x, z, u, this.time);
+    }
     if (asm && !sortie) {
       // A cell opens: a flash, a column of fire, smoke rolling over the deck.
       const F=this.fx, P=new V3(x,y,z), big=asm===1;
@@ -277,6 +282,7 @@ export class Game {
   /** the place that decided the battle: the last kill if it was just now, else the last flag */
   decisive() { const B = this.battle, k = this.lastKill, t = B.ops?.taken; return k && B.t - k.t < 3 ? k : t ? B.ops.zones[t.zone] : k; }
   on_kill({ u, by, dx, dz, dmg }) {
+    if (this.heroSeat?.v.unit === u) this.releaseHero();
     this.lastKill = { x: u.x, z: u.z, t: this.battle.t };
     const v = this.vis.get(u.id), p = v.root.position.clone(), S = u.T.size; this.sel.delete(u.id); v.dead = true; this.onEvent('kill', { u, by });
     if (u.T.ship) {
@@ -328,6 +334,48 @@ export class Game {
   warhead(v) { this.bomb ||= [new THREE.CylinderGeometry(.05, .05, .26, 10).rotateZ(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#4c5236', roughness: .6, metalness: .3 }), new THREE.ConeGeometry(.05, .12, 10).rotateZ(-Math.PI / 2).translate(.19, 0, 0)]; for (const g of [this.bomb[0], this.bomb[2]]) { const m = new THREE.Mesh(g, this.bomb[1]); m.position.set(.06, -.13, 0); v.body.add(m); } }
   breakUp(v, vel, n, k) { v.mat.side = THREE.DoubleSide; v.mat.needsUpdate = true; v.u.uPower.value = 0; v.u.uBurn.value = .75; v.u.uHeat.value = .5; v.root.updateMatrixWorld(true); for (const c of chunks(v.M, 'hull', n, v.seed || 1)) this.piece(v, v.parts.hull, c, new V3(vel.x + (rand() - .5) * 3 * k, vel.y + rand() * 2 * k, vel.z + (rand() - .5) * 3 * k), { fire: 1.4 }); for (const s of v.spin) s.visible = false; for (const s of v.discs || []) s.visible = false; }
 
+  // Only the locally controlled vehicle requests the close-up. A late
+  // response for a departed seat must never reattach to a wreck or a new match.
+  releaseHero() {
+    const slot = this.heroSeat;
+    if (!slot) return;
+    this.heroSeat = null;
+    slot.v.body.visible = true;
+    slot.model?.dispose();
+  }
+  syncHero(B) {
+    const u = B.driver;
+    const v = u?.alive && u.hand && !B.over &&
+      (u.type === 'j20' || u.type === 'nanchang') ? this.vis.get(u.id) : null;
+    if (this.heroSeat && this.heroSeat.v !== v) this.releaseHero();
+    if (!v) return;
+    if (!this.heroSeat) {
+      const slot = this.heroSeat = { v, launchAt: -10 };
+      const phone = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth,innerHeight) < 600;
+      import('./hero.js').then(m => this.heroSeat === slot ? m.loadHero(u.type,phone) : null).then(model => {
+        if (!model) return;
+        if (this.heroSeat !== slot) { model.dispose(); return; }
+        slot.model = model;
+        model.root.scale.setScalar(u.T.size);
+        model.root.visible = false;
+        v.root.add(model.root);
+      }).catch(error => console.warn('Close-up unavailable', u.type, error.message));
+    }
+    const {model, launchAt} = this.heroSeat;
+    if (!model) return;
+    model.root.visible = !!(u.T.ship || this.chase);
+    v.body.visible = !model.root.visible;
+    if (!model.root.visible) return;
+    const age = this.time - launchAt;
+    model.update({
+      time:this.time, thrust:v.thrust, burn:v.u.uBurn.value,
+      pitch:clamp(u.pitch*2,-1,1), roll:clamp(u.roll,-1,1),
+      brake:clamp((.8-u.v/u.T.speed)*3,0,1),
+      launch:clamp(Math.min(age*9,(.8-age)*5),0,1),
+      turret:-u.tur, gun:u.gp, bridge:!!v.inBridge, unit:u, battle:B,
+    });
+  }
+
   // ---- every frame ----
   update(dtReal) {
     const F = this.fx, B = this.battle; let sp = this.speed; if (this.slow > 0) { this.slow -= dtReal; sp *= clamp(1 - Math.min(this.slow, .6) / .6 * .78, .22, 1); } let dt = Math.min(.05, dtReal) * sp, steps = -1; if (!F) return;
@@ -336,6 +384,7 @@ export class Game {
     } this.dt = dt; this.time += dt;
     for (let i = this.later?.length - 1; i >= 0; i--) { const l = this.later[i]; if ((l.t -= dt) <= 0) { this.later.splice(i, 1); l.f(); } }
     F.beginFrame(); this.marks.begin(); this.powers.step(dt); if (B) {
+      this.syncHero(B);
       if (this.deploy > 0) this.deploy -= dt; else if (steps >= 0) { for (let i = 0; i < steps && !B.over; i++) D.step(); D.flush(); } else { const n = Math.max(1, Math.ceil(dt * 62)); for (let i = 0; i < n; i++) B.step(dt / n); }
       this.flames.begin(dt); this.troops?.update(dt); let moving = 0, rot = 0; for (const v of this.vis.values()) { this.unit(v, dt); if (v.unit.hand && !v.unit.T.ship && !this.chase) v.root.visible=false; if (v.unit.air) rot++; else moving += Math.min(1, Math.abs(v.unit.v)); } for (const w of this.wrecks) this.wreck(w, dt); for (const v of this.jets.values()) this.jet(v, dt); this.shots(B, dt); if (this.slugs?.length) this.slug(dt); this.burning(dt); this.powers.balled(); this.audio?.engines(moving, rot, B.driver);
     }
@@ -463,10 +512,12 @@ export class Game {
       // Two hot nozzles, or one. The flame grows with the throttle.
       const S = u.T.size, one = SINGLE.has(u.type), k = u.boosting ? 1 : clamp((u.v / u.T.speed - .7) * .9, .2, .55), f = .9 + .1 * rand();
       for (const s of one ? [0] : [-1, 1]) {
-        const p = this.t1.set(-.475 * S, .004 * S, s * S * .047).applyMatrix4(r.matrixWorld), q = this.t2.set((-.475 - (u.boosting ? .3 : .16) * k * f) * S, .004 * S, s * S * .047).applyMatrix4(r.matrixWorld);
+        const outlet = !v.body.visible && this.heroSeat?.v === v ? this.heroSeat.model?.nozzles : null;
+        const x = outlet?.x ?? -.475, y = outlet?.y ?? .004, z = outlet?.z ?? .047;
+        const p = this.t1.set(x*S,y*S,s*S*z).applyMatrix4(r.matrixWorld), q = this.t2.set((x - (u.boosting ? .3 : .16) * k * f) * S, y*S,s*S*z).applyMatrix4(r.matrixWorld);
         this.fx.streaks.glow(p, S * (.03 + .022 * k), 1, .6, .3, (.34 + .4 * k) * f);
         v.thrust = (v.thrust ?? k) + (k - (v.thrust ?? k)) * Math.min(1, dt * 7);
-        this.flames.put(p, q.sub(p).normalize(), S * (one ? .033 : .027), S * (.1 + .42 * v.thrust), v.thrust, u.id + s * .3);
+        this.flames.put(p, q.sub(p).normalize(), S * (outlet?.r ?? (one ? .033 : .027)), S * (.1 + .42 * v.thrust), v.thrust, u.id + s * .3);
       }
       if (u.boosting && !v.lit) v.ring = .34;
       v.lit = u.boosting;

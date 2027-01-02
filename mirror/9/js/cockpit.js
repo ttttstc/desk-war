@@ -115,6 +115,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     if(document.pointerLockElement===sight) document.exitPointerLock();
     tilt.stop();tiltKey.classList.remove('pressed');
     trail=filmTarget=null;portrait.hidden=true;game().chase=false;
+    if(unit){const v=game().vis?.get(unit.id);if(v)v.inBridge=false;}
     active.firstPerson=null; release(B); active=unit=B=null;
     document.body.removeAttribute('data-driving');
     shell.hidden=true;
@@ -227,7 +228,33 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
         cam.updateProjectionMatrix();cam.updateMatrixWorld();return true;
       }
     }
-    if(T.mast && !nose)return abaft(cam,aspect,G);
+    if(T.mast) {
+      const v=G.vis.get(u.id);
+      const rel=Math.abs(Math.atan2(Math.sin(h.yaw-u.a),Math.cos(h.yaw-u.a)));
+      const inBridge=!!(nose && rel<=2.094);
+      if(v)v.inBridge=inBridge;
+      if(!inBridge)return abaft(cam,aspect,G);
+      const be=G.heroSeat?.v===v ? G.heroSeat.model?.bridgeEye : null;
+      if(be && v?.root) {
+        const S=T.size;
+        v.root.position.set(u.x,u.y,u.z);
+        v.root.rotation.set(-u.roll,-u.a,u.pitch);
+        v.root.scale.setScalar(1);v.root.updateMatrix();
+        eye.set(be.x*S,be.y*S,be.z*S).applyMatrix4(v.root.matrix);
+        aim.set(Math.cos(h.yaw)*Math.cos(h.pitch),Math.sin(h.pitch),Math.sin(h.yaw)*Math.cos(h.pitch)).add(eye);
+        cam.position.copy(eye).multiplyScalar(G.tank).applyMatrix4(world);
+        cam.lookAt(aim.multiplyScalar(G.tank).applyMatrix4(world));
+        if(!reduced.matches){
+          const underway=Math.min(1,Math.abs(u.v)/T.speed);
+          cam.rotateZ(.007*Math.sin(B.t*1.81)+.013*underway*Math.sin(B.t*2.71));
+          cam.rotateX(.004*Math.cos(B.t*1.59));
+        }
+        cam.near=Math.max(.00008,G.tank*.0022);cam.aspect=aspect;
+        cam.fov=zoom?24:62;
+        cam.updateProjectionMatrix();cam.updateMatrixWorld();
+        return true;
+      }
+    }
     const a=T.plane?u.a:h.yaw, p=T.plane?u.g||0:h.pitch;
     const front=T.plane ? .28*T.size : T.carrier ? -.11*T.size : T.ship ? .14*T.size : 0;
     eye.set(u.x+front*Math.cos(u.a),B.eye(u)+(T.carrier ? .31 : T.ship ? .266 : u.air ? .074 : u.man ? 0 : .037),u.z+front*Math.sin(u.a));
@@ -776,5 +803,10 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   tiltKey.onclick=()=>tilting(!tilt.on);
   $('#giveBack').onclick=()=>leave();
   $('#nextUnit').onclick=()=>begin(true);
-  return {sync,input,leave,film,get active(){return !!active;},get cockpitNear(){return nose && unit?.T.fighter ? .025*unit.T.size : undefined;}};
+  return {sync,input,leave,film,get active(){return !!active;},get cockpitNear(){
+    if(!nose || !unit)return undefined;
+    if(unit.T.fighter)return .025*unit.T.size;
+    if(unit.T.mast && game()?.vis?.get(unit.id)?.inBridge)return .004*unit.T.size;
+    return undefined;
+  }};
 }

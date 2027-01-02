@@ -146,6 +146,14 @@ A、C 两点按装甲部队的实际行车距离选位，双方到自家据点�
 
 `tools/armory/sources.json` 记录原作 ID、数据集路径和 SHA-256。安装原军械库烘焙环境及 trimesh、fast-simplification 后，用 `python tools/armory/fleet_import.py` 下载到本地缓存，可用 `ARMORY_SOURCES` 指定缓存目录。再运行 `python tools/armory/bake.py j20` 和 `node tools/armory/previews.cjs j20` 生成战斗模型和商店图。原始 GLB 不进入站点。游戏不需要联网访问这些来源。
 
+### 驾驶近景
+
+歼-20 近景采用 xFORTUNAx 的 [J-20A Stealth Fighter - Game-Ready](https://sketchfab.com/3d-models/j-20a-stealth-fighter-game-ready-53f14ea8ae074bb79316fc5d3c0c16fe)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。游戏版收起起落架、移除副油箱和外挂架，简化并重新分组网格，离线重绘现役双色低可视灰涂装、低可视机徽与警示标识，保留 2048² 法线与 1024² 分块粗糙度/金属度/环境光遮蔽图，重建活动转轴、细化飞行员与双层锯齿喷口。
+
+055 型驱逐舰（南昌舰）近景采用 SB-129 的 [Type-055 Destroyer](https://sketchfab.com/3d-models/type-055-destroyer-f0a96b2475da407eb6ea2b430ba9ea85)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。游戏版清理冗余杂点并拆分 130 毫米舰炮、1130 近防炮、海红旗-10、导航雷达与舰桥窗，前 64 后 48 共 112 单元垂发改为可逐格开盖的实例化结构，舰体防腐漆、防滑甲板、水线锈迹、101 舷号、飞行甲板标线、舰面栏杆/救生筏/锚链及带实时战术屏的舰桥内景均由代码程序化生成。
+
+制作时从 Sketchfab 下载作者原始 ZIP，按 [来源表](../tools/armory/sources.json) 的 `manual` 文件名存入 `ARMORY_SOURCES`，默认 `~/.cache/desk-war`。用 Blender 5.2 的后台模式分别运行 `blender -b --factory-startup --python-exit-code 1 -P tools/armory/hero_export.py -- j20` 和 `-- nanchang`，`CWEBP` 可指定本地 cwebp 路径。预制包随站点提交，运行时无需 Blender 或下载原件。
+
 ## 建模参考
 
 以下为各项外形参考照片，仅用于观察，不随游戏分发。窗外远景和室内纹理另用 [CC0 素材](../tools/places/art/CREDITS.md#海战与空战)。

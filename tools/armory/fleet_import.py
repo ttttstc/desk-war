@@ -23,6 +23,8 @@ def fetch():
     """Fetch only pinned, attributed originals from the Objaverse release."""
     import urllib.request
     for entry in SOURCES.values():
+        if 'manual' in entry:  # Sketchfab originals used only by hero_export.py
+            continue
         path = source_file(entry)
         if path.exists():
             verified(entry, path.read_bytes())

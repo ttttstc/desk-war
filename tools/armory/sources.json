@@ -1,4 +1,28 @@
 {
+  "j20_hero": {
+    "id": "53f14ea8ae074bb79316fc5d3c0c16fe",
+    "author": "xFORTUNAx",
+    "username": "xFORTUNAx",
+    "name": "J-20A Stealth Fighter - Game-Ready",
+    "url": "https://sketchfab.com/3d-models/j-20a-stealth-fighter-game-ready-53f14ea8ae074bb79316fc5d3c0c16fe",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "manual": "j-20a-stealth-fighter-game-ready.zip",
+    "member": "source/j20a_sketchfab.glb",
+    "sha256": "3921a03c12dea1124203b4d22ccb0749744828c87764753fea020e183abf874e",
+    "changes": "Flight configuration, decimation, animation pivots, two-tone operational low-vis grey finish, PLAAF low-vis insignia, ORM/AO maps"
+  },
+  "nanchang_hero": {
+    "id": "f0a96b2475da407eb6ea2b430ba9ea85",
+    "author": "SB-129",
+    "username": "hrd4588",
+    "name": "Type-055 Destroyer",
+    "url": "https://sketchfab.com/3d-models/type-055-destroyer-f0a96b2475da407eb6ea2b430ba9ea85",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "manual": "type-055-destroyer.zip",
+    "member": "source/type-055.glb",
+    "sha256": "bba0e5e99483f7bf033fd9caecfb900c311e49894fec47139bbe31901732430f",
+    "changes": "Removed stray artifacts, separated animated 130mm gun, 1130 CIWS, HQ-10, nav radar and bridge glass; replaced static VLS blocks with 112 articulated parametric cells, procedural naval PBR finish, deck fittings and bridge interior"
+  },
   "01d9a26a": {
     "id": "01d9a26a89dc4a17a9fa4c4c1f7ac39f",
     "author": "robnewman76",
