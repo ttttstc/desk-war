@@ -368,7 +368,7 @@ def submarine(code):
 
 def page(game, html, entry, version):
     html = once(html, '<script src="../card-music.js" async></script>',
-                f'<script src="../boot.js?v={version}"></script>')
+                f'<script src="../../shell.js"></script><script src="../boot.js?v={version}"></script>')
     html = once(html, '<script type="module" src="../other.js"></script>', '')
     html = once(html, ' data-soon="boat apache"', '')
     html = once(html, f'<link rel="modulepreload" href="{MAIN[game]}"' +

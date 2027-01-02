@@ -58,6 +58,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   $('#trigger').style.setProperty('--gun',sign(GLYPHS.focus));
   const ctx=$('#radar').getContext('2d'), keys=new Set(), presses=new Map();
   const world=new Matrix4(), eye=new Vector3(), aim=new Vector3(), v=new Vector3();
+  const told=new Set();
   let active=null, B=null, unit=null, weapons, joy=null, look=null, zoom=false, radarAt=0;
   let watched=false, kills=0, hitAt=-9, hint='', hintUntil=0, lastPad=0, levelUntil=0;
   const aimers=new Map();
@@ -189,7 +190,11 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     document.body.dataset.driving=plane?'air':u.T.ship?'sea':u.man?'foot':'land';
     shell.hidden=false;
     put($('#pilotName'),name(u));
-    put($('#pilotHelp'),keyboard.matches?'WASD 移动 · 鼠标瞄准':'');
+    const keysFor=u.T.fighter?'WASD 操纵 · Shift 加力 · 左键发射 · F 诱饵 · T 换目标':u.T.carrier?'WASD 航行 · 左键起飞舰载机':
+      u.T.mast?'WASD 航行 · 鼠标瞄准 · 左键反舰导弹 · 右键舰炮':weapons[1]?'WASD 移动 · 鼠标瞄准 · 左键开火 · 右键'+weapons[1]:'WASD 移动 · 鼠标瞄准 · 左键开火';
+    put($('#pilotHelp'),keyboard.matches?keysFor:'');
+    // Aircraft and ships have no help line on the glass: the keys are told once.
+    if(keyboard.matches && (u.T.fighter||ship) && !told.has(keysFor)){told.add(keysFor);hint=keysFor;hintUntil=B.t+6;}
     shell.classList.remove('hurt','locked'); marker.hidden=true;
     flare.classList.remove('urgent');
     secondary.hidden=!weapons[1]; flare.hidden=!u.T.flares;
@@ -554,7 +559,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     if(h.alt || h.fire || h.flare) {
       const cooldown=T.mast?(h.alt&&!T.carrier||T.carrier&&h.fire?(T.carrier?u.cool:u.cool2):0):h.alt?(T.alt?.shared?Math.max(u.cool,u.cool2):u.cool2):h.fire?u.cool:T.torpedo?u.tubeCD:0;
       const msg=h.flare && T.flares && !u.flares?'诱饵已用尽':
-        h.alt && !weapons[1]?'未配备副武器':
+        h.alt && !weapons[1] && !T.fighter?'未配备副武器':
         h.flare && flare.hidden?'该单位无主动技能':
         cooldown>.25 ? '装填中 · '+cooldown.toFixed(1)+' 秒':h.reason;
       if(msg){h.notice=msg;h.noticeUntil=B.t+.72;}

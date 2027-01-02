@@ -5,7 +5,7 @@ import {SCALES,might} from './operations.js';
 // Screens, camera session, touch control. The fight itself lives in game.js.
 import { overviewHud } from './overview.js';
 import { tacticalControls } from './commands.js';
-import { TABLES, TABLE_NAMES, DOMAINS, room as arena } from './table.js';
+import { TABLES, TABLE_NAMES, ROOMS as ARENAS, DOMAINS, room as arena } from './table.js';
 import * as THREE from 'three';
 import { cockpit } from './cockpit.js';
 import { Game } from './game.js';
@@ -201,8 +201,9 @@ const theater = !Desk.params.has('r') && !Desk.params.has('a') && !mapId && aren
 const domain = theater?.domain || 'land';
 // The real desk, seen through the camera, is chosen on maps.html like any other battlefield.
 const live = TOUCH && !theater && !mapId && Desk.params.has('live');
-// A still of this battlefield replaces the unattended exhibition match on touch devices.
-const stillHome = TOUCH && !TEST && !Desk.params.has('r') && !Desk.params.has('a');
+// A still of this battlefield replaces the unattended exhibition match on touch devices, and when
+// the front was just changed: looking through land, air and sea must not load three battlefields.
+const stillHome = (TOUCH || Desk.params.has('still')) && !TEST && !Desk.params.has('r') && !Desk.params.has('a');
 document.body.dataset.domain = domain;
 sizeK=SCALES[domain][1];
 document.querySelectorAll('#sizes button').forEach((button,i)=>button.dataset.k=SCALES[domain][i]);
@@ -211,7 +212,7 @@ buildMuster(T, BASE, domain);
 function fieldCard(kind, name, shot, at) {
   $('#fieldKind').textContent = kind; $('#tableT').textContent = name;
   const box = $('#fieldShot');
-  if (stillHome) { document.body.style.setProperty('--preview', shot); document.body.classList.add('stillHome'); }
+  if (stillHome) { document.body.style.setProperty('--preview', innerWidth * devicePixelRatio > 1100 && shot.includes('ui/fields/') ? shot.replace('.webp', '-xl.webp') + ', ' + shot : shot); document.body.classList.add('stillHome'); }
   if (shot instanceof HTMLCanvasElement) box.replaceChildren(shot); else box.style.background = shot;
   $('#fieldCard').href = Desk.url('maps.html', { target: 'army', ...at });
 }
@@ -233,6 +234,15 @@ async function loadBattlefield() {
 }
 let plateK = new URLSearchParams(location.search).get('t') || TEST?.table || (() => { try { return localStorage.getItem('tw-table'); } catch { } })() || '', roomT = null; if (!theater) { if (!TABLES.includes(plateK)) plateK = TABLES[0]; try { localStorage.setItem('tw-table', plateK); } catch { } }
 const MODES = { a: { men: [100, 0], army: [[], ['segol', 'segol', 'heavy']], hp: [1, 4.8], size: .072 }, b: { men: [100, 100], army: [[], []], size: .066 }, c: { men: [20, 20], pilots: [2, 2], mortars: [2, 2], sams: [2, 2], snipers: [1, 1], army: [EACH, EACH], size: .072 } }; let modeK = TEST?.mode || new URLSearchParams(location.search).get('m') || 'p'; if (theater || !MODES[modeK] && modeK !== 'r') modeK = 'p';
+// Land, air and sea stand above the battlefield card. Each one opens the table last used there.
+try { if (theater) localStorage.setItem('tw-table-' + domain, plateK); } catch { }
+for (const a of document.querySelectorAll('#fronts a')) {
+  const k = a.dataset.front, here = k === domain, held = (() => { try { return localStorage.getItem(k === 'land' ? 'tw-table' : 'tw-table-' + k); } catch { } })();
+  const known = k === 'land' ? TABLES : Object.keys(ARENAS).filter(id => ARENAS[id].domain === k);
+  a.href = Desk.url('army.html', { t: known.includes(held) ? held : known[0], still: '1' }); if (here) a.setAttribute('aria-current', 'page');
+  // The lobby stays one step back, however often the front is changed.
+  a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (!here) location.replace(a.href); };
+}
 const mission=briefing(plateK,!mapId && !Desk.params.has('r') && !Desk.params.has('a'));
 if(mission)modeK='p';
 const SHOWN = domain === 'sea' ? [{fujian:1,nanchang:1,yueyang:1},{ford:1,burke:1,freedom:1}]
@@ -529,10 +539,9 @@ for (const b of document.querySelectorAll('#sizes button')) b.onclick = () => { 
 $('#credits').onclick = () => $('#about').classList.add('on'); $('#aboutClose').onclick = () => $('#about').classList.remove('on'); $('#about .shade').onclick = () => $('#about').classList.remove('on');
 $('#back').onclick = () => { for (const k of ['find', 'scan', 'hint']) toast(null, k); goHome(); }; $('#place').onclick = () => { if (!ar?.placeTable?.()) toast(T.down, 'find'); };
 // full screen: a button wherever the browser can do it (no browser on an iPhone can)
-const root = document.documentElement, isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement), canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(root.requestFullscreen || root.webkitRequestFullscreen);
-function fullMark() { const on = isFull(); $('#full').classList.toggle('on', on); $('#full').setAttribute('aria-label', on ? T.unfull : T.full); resize(); setTimeout(resize, 300); }
-if (canFull) { $('#full').hidden = false; document.body.classList.add('canfull'); fullMark(); for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, fullMark); }
-$('#full').onclick = async () => { try { if (isFull()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else await (root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen()); } catch (e) { console.warn('full screen', e?.message); toast(T.nofull, 'msg', 2500); } };
+function fullMark() { const on = Full.on(); $('#full').classList.toggle('on', on); $('#full').setAttribute('aria-label', on ? T.unfull : T.full); resize(); setTimeout(resize, 300); }
+if (Full.can) { $('#full').hidden = false; document.body.classList.add('canfull'); Full.watch(fullMark); }
+$('#full').onclick = () => Full.toggle().catch(e => { console.warn('full screen', e?.message); toast(T.nofull, 'msg', 2500); });
 async function goHome() {
   if(mission)return location.assign(Desk.url('army.html',{t:plateK,campaign:mission.id,difficulty:mission.difficulty}));
   part(); paused = false; audio.quiet(); aim(null); game?.sel.clear(); show('home'); if (stillHome) { demoMode=true; if (ar && !ar.virtual) await stopAr(); return; } await virtual(false); }

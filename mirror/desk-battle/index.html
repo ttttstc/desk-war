@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><script src="../shell.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070914">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; media-src blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; worker-src blob:">
@@ -60338,11 +60338,11 @@ $('changeMap').onclick=()=>location.assign($('fieldCard').href);
 $('homeBtn').onclick=()=>location.assign(Desk.url('desk-battle/'));
 $('restart').onclick=restart;
 $('pause').onclick=()=>{if(state==='play'||state==='count')menu('pause')};
-$('full').hidden=!document.fullscreenEnabled;
+$('full').hidden=!Full.can;
 $('mode').onclick=()=>{if(state==='play')changeMode(!command)};
 $('audio').onclick=toggleAudio;
 $('mobileSound').onclick=()=>{toggleAudio();if(sound&&state==='pause')spectator.pause(true)};
-$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>tell('按 F11 进入全屏'));
+$('full').onclick=()=>Full.toggle().catch(()=>tell('按 F11 进入全屏'));
 for(const u of blue){
  const b=document.createElement('button');b.textContent=u.id+1;b.title='士兵 '+(u.id+1);b.setAttribute('aria-label',b.title);
  b.onclick=e=>{if(state==='play')choose(u.id,command&&e.shiftKey)};
@@ -60732,8 +60732,8 @@ window.mapper=(()=>{
  settings();
  $('quality').onclick=()=>{window.ultra=!ultra;settingsStore.setItem('desk9.quality',ultra?'high':'fast');settings()};
  $('music').onclick=()=>{window.soundOn=!soundOn;storage.setItem('desk9.mute',soundOn?'':'yes');settings()};
- $('expand').hidden=!document.fullscreenEnabled;
- $('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{$('settingText').textContent='无法进入全屏'});
+ $('expand').hidden=!Full.can;
+ $('expand').onclick=()=>Full.toggle().catch(()=>{$('settingText').textContent='无法进入全屏'});
  function screen(name){
   $('menu').hidden=name==='editor';$('editor').hidden=name!=='editor';
   for(const k of ['home','sheet'])$(k).hidden=name!==k;

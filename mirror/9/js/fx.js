@@ -278,11 +278,14 @@ export class Rigid {
     for (let i=0; i<steps; i++) this.integrate(dt/steps);
   }
   integrate(dt) {
-    const { f, r, v } = this, g = 5.2;
+    const { f, r, v } = this, g = 5.2, where = f.surface?.domain;
     for (let i = this.L.length - 1; i >= 0; i--) {
       const b = this.L[i], o = b.obj; b.t += dt; if (b.rest > 1.2) { if ((b.life -= dt) < 0) { o.parent?.remove(o); this.L.splice(i, 1); } this.trail(b, dt); continue; }
       b.v.y -= g * dt; o.position.addScaledVector(b.v, dt); const wl = b.w.length(); if (wl > 1e-3) { this.q.setFromAxisAngle(v.copy(b.w).divideScalar(wl), wl * dt); o.quaternion.premultiply(this.q).normalize(); } b.w.multiplyScalar(Math.exp(-.25 * dt)); let deep = 0, touch = 0;
-      for (let c = 0; c < (b.points?.length || 8); c++) {
+      // There is nothing below an air battle to come to rest on, and wreckage that falls into water goes down.
+      const wet = where === 'sea' && o.position.y < b.half.y + .03 && f.solid(o.position.x, o.position.z) < .05;
+      if (wet) { b.fire = 0; b.smoke = 0; b.v.multiplyScalar(Math.exp(-5 * dt)); b.v.y = Math.min(b.v.y, -.45); b.w.multiplyScalar(Math.exp(-3 * dt)); if (o.position.y < -1.4) { o.parent?.remove(o); this.L.splice(i, 1); continue; } }
+      for (let c = where === 'air' || wet ? 99 : 0; c < (b.points?.length || 8); c++) {
         if (b.points?.length) r.copy(b.points[c]);
         else r.set((c & 1 ? 1 : -1) * b.half.x, (c & 2 ? 1 : -1) * b.half.y, (c & 4 ? 1 : -1) * b.half.z);
         r.applyQuaternion(o.quaternion); const x = o.position.x + r.x, y = o.position.y + r.y, z = o.position.z + r.z, h = f.solid(x, z); if (h === -Infinity || y >= h) continue; const pen = h - y; let nx = 0, ny = 1, nz = 0, p = pen;
