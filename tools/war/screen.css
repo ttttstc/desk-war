@@ -1,0 +1,163 @@
+/* The three players inject their original styles at different times. */
+:root {
+  --display-size: clamp(33px, min(8.6vmin, 10vw), 52px);
+  --heading-size: clamp(25px, 5.4vmin, 44px);
+  --action-size: clamp(16px, 2.2vmin, 21px);
+  --copy-size: clamp(14px, 1.95vmin, 19px);
+}
+#ui, #load, #ui button, #ui input, #ui textarea {
+  font-family: "Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
+}
+#ui h1, #load h1, #ui h2, #ui .strips .nm, #ui #mode .half b {
+  font-size: var(--display-size);
+  font-stretch: normal;
+  font-weight: 650;
+  line-height: 1.22;
+  letter-spacing: .045em;
+  margin-left: 0;
+  text-wrap: balance;
+}
+#ui #title h1, #ui #start h1, #ui #name h1 {
+  text-shadow: 0 2px 12px #0008;
+}
+#ui #name h1, .camp #ui #go, #ui #title:not(.cs) h1, #ui #mode .half b {
+  font-size: clamp(26px, 6.8vmin, 54px);
+}
+#ui .scr h2, #ui :is(#end,#dead,#home) h1, #ui #shop h2, #ui #shop .rack h3 {
+  font-size: var(--heading-size);
+  line-height: 1.22;
+  letter-spacing: .025em;
+}
+/* Group the chapter and action on the same edge, leaving the scene clear. */
+#ui :is(#title,#start) .foot {
+  display: grid;
+  grid-template-columns: max-content minmax(0,1fr);
+  align-items: center;
+  justify-items: start;
+  column-gap: clamp(16px, 3vmin, 28px);
+  row-gap: clamp(8px, 1.6vmin, 16px);
+  margin-bottom: clamp(4px, 2vmin, 28px);
+  text-align: left;
+}
+#ui :is(#title,#start) .foot :is(.line,.row) {display: contents}
+#ui :is(#title,#start) .foot i {
+  display: flex;
+  align-items: center;
+  gap: .85em;
+  grid-area: 1 / 1 / 2 / 3;
+  margin: 0;
+  font-size: clamp(13px,1.75vmin,16px);
+  font-weight: 500;
+  letter-spacing: .1em;
+  font-variant-numeric: tabular-nums;
+  color: #eef4f5;
+  text-shadow: 0 1px 4px #000;
+}
+#ui .foot i::before {
+  content: "";
+  width: 1.9em;
+  height: 2px;
+  background: currentColor;
+}
+#ui :is(#title,#start) .foot h1 {
+  grid-area: 2 / 1 / 3 / 3;
+  margin: 0 0 .27em;
+  font-size: var(--display-size);
+  white-space: normal;
+}
+#ui :is(#title,#start) .foot button {
+  grid-area: 3 / 1;
+  width: auto;
+  min-width: 7.8em;
+  --bh: clamp(44px,6vmin,56px);
+  height: var(--bh);
+  padding: 0 1.3em;
+  margin: 0;
+  border-radius: 6px;
+  font-size: var(--action-size);
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+#ui :is(#title,#start) .foot :is(.line,.row) > span {
+  grid-area: 3 / 2;
+  font-size: var(--copy-size);
+  line-height: 1.45;
+  font-weight: 500;
+  text-shadow: 0 1px 4px #000;
+}
+#ui :is(#title,#start,#end) .back, #ui .scr .lnk, #ui #missions header button,
+#ui .strips .ft, #ui .strips .lb, #ui #mode .half i, #ui .strips .gl,
+#ui #shop .hint, #ui #shop .spots span, #ui .scr .keys {
+  font-size: var(--copy-size);
+  font-weight: 500;
+  letter-spacing: .015em;
+}
+#ui .strips .nm {font-size: clamp(21px, min(6vmin, 8cqw), 46px)}
+#ui .scr .act, #ui #title .menu .act, #ui .scr .seg, #ui #pause .act,
+#ui #shop .act, #ui #shop .spots b, #ui #shop .rack .row, #ui :is(#end,#dead,#home) .btn,
+#ui .scr .stats, #ui .scr .set, #ui :is(#end,#dead,#home) p, #ui :is(#end,#dead,#home) dl {
+  font-size: var(--action-size);
+  letter-spacing: .015em;
+  font-weight: 550;
+}
+#ui .scr .act, #ui .scr .btn {min-height:44px; border-radius:6px}
+#ui #shop .cash {font-size: clamp(20px,3.5vmin,32px)}
+#ui .scr .acts, #ui .scr .menu {gap:clamp(8px,1.6vmin,16px)}
+#ui .scr .acts {margin-top:clamp(14px,3vmin,28px)}
+#ui .scr .stats, #ui :is(#end,#dead,#home) dl {line-height:1.45;font-variant-numeric:tabular-nums}
+#ui #sub, #ui #tip, #ui #goal, #ui #msg {
+  font-size: clamp(15px,2vmin,20px);
+  line-height: 1.4;
+  font-weight: 550;
+  letter-spacing: .015em;
+}
+#ui #sub b {font-size:.85em;line-height:1.5}
+@media (orientation:portrait) {
+  #ui #title:not(.cs) h1 {max-width:85vw;white-space:normal}
+  #ui :is(#title,#start) .foot {column-gap:12px}
+  #ui :is(#title,#start) .foot button {min-width:6.5em;padding:0 .9em}
+}
+@media (max-height:420px) {
+  #ui #pause .mid, #ui #set .mid {gap:8px}
+  #ui #pause .act {min-height:42px;padding:.5em 1em}
+  #ui :is(#end,#dead,#home) .stats, #ui :is(#end,#dead,#home) dl {margin-top:12px;row-gap:.15em}
+}
+
+#ui #title.cs h1, #ui :is(#end,#dead,#home).cs h1, .camp #ui #go {
+  font-family: inherit;
+  letter-spacing: .045em;
+  line-height: 1.22;
+}
+#ui :is(#end,#dead,#home) .bot dl {
+  width: max-content;
+  gap: .28em;
+  font-size: var(--action-size);
+  line-height: 1.35;
+}
+#ui :is(#end,#dead,#home) .bot dl div {
+  display: grid;
+  grid-template-columns: minmax(5.5em,1fr) auto;
+  gap: 1em;
+  align-items: baseline;
+}
+#ui :is(#end,#dead,#home) .bot dd {
+  order: 0;
+  text-align: right;
+  font-weight: 650;
+  letter-spacing: .015em;
+}
+#ui :is(#end,#dead,#home) .bot dt {font-size:var(--copy-size);margin-top:0}
+#ui :is(#end,#dead,#home) .bot .acts button {font-size:var(--action-size);--bh:clamp(44px,6vmin,56px)}
+#ui #touch button[data-t="fire"] {font-size:clamp(18px,2.5vmin,23px)}
+
+#ui #pause .menu {
+  font-size: var(--action-size);
+  column-gap: clamp(22px,5vmin,48px);
+}
+#ui #pause .menu button, #ui #pause .menu label {
+  font-size: inherit;
+  font-weight: 550;
+  line-height: 1.4;
+}
+#ui #pause .menu button:not(.act) {min-width:4em;text-align:left}
+#ui #pause .menu input {max-width:32vw}
