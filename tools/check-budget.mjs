@@ -15,7 +15,8 @@ function fight(a,b,seed,seat) {
     ...opts,nations:[a.nation,b.nation],vets:[],foeVets:[],
     operations:true,seed,human:-1,viewer:[0,9]
   });
-  for(let j=0;j<36100&&!g.over;j++)g.step(1/60);
+  // The clock runs up to 900 seconds at 300 points.
+  for(let j=0;j<54100&&!g.over;j++)g.step(1/60);
   assert(g.over);
   return g.over.winner===seat?'胜':g.over.winner<0?'平':'负';
 }

@@ -1,5 +1,6 @@
 import {cast} from './diversion.js';
 import {choose} from './arms.js';
+import {MIGHT} from './might.js';
 // Battle-clock rules only. This module also runs during a replay without a renderer.
 import * as SM from './same.js';
 
@@ -52,8 +53,9 @@ function slots(B){
       type:u.type,nation:u.nation,x:u.x,z:u.z,a:u.a,air:u.air,awacs:!!u.T.awacs,
       role:u.pilot?'pilot':u.sam?'sam':u.mort?'mort':u.snipe?'snipe':'',
       value:u.man ? crew.length===5?5:u.mort||u.sam?3:2:u.T.cost||1};
-  });
+  }).map(s=>({...s,might:MIGHT[s.type==='soldier' ? JOB[s.role]||'squad' : s.type] ?? s.value}));
 }
+const JOB={pilot:'operator',sam:'sam',mort:'mortar',snipe:'sniper'};
 
 function reinforce(B,s,authorize=()=>true) {
   const {team,a,role}=s, land=B.ops.land;
@@ -266,14 +268,16 @@ export function startOperation(B,mission=null,difficulty=null) {
 }
 
 /** fighting value still standing, in points: a damaged unit counts for what is left of it */
-export function power(B,team) {
+export function power(B,team,by='value') {
   const o=B.ops;
   let n=0;
   for(const s of o.roster)if(s.team===team){
-    for(const u of s.crew)if(u.alive)n+=s.value*u.hp/u.max/s.crew.length;
+    for(const u of s.crew)if(u.alive)n+=s[by]*u.hp/u.max/s.crew.length;
   }
   return n;
 }
+/** the same by measured strength, for the display alone: no rule may read it */
+export const might=(B,team)=>power(B,team,'might');
 const strength=(B,team)=>power(B,team)/Math.max(1,B.ops.total[team]);
 function decide(B,reason) {
   const o=B.ops, flags=[0,1].map(t=>o.zones.filter(z=>z.owner===t).length);

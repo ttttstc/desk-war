@@ -8,12 +8,12 @@ export const EQUIPMENT = {
   ztz99a: {
     mount:[0.00645,0.1419,0.24252,0.7353], short:'99A 坦克', country:'cn', label:'99A 主战坦克', base:'segol', cost:15,
     help:'机动型主战坦克。主炮装填快，配有一次主动拦截，适合抢占坡顶。',
-    stats:{ speed:1.46, hp:166, aps:1, arm:[.53,.95,1.36], alt:null, gun:{ dmg:38, reload:2.6, v:19, spread:.014 } }
+    stats:{ speed:1.46, hp:180, aps:1, arm:[.53,.95,1.36], alt:null, gun:{ dmg:41, reload:2.6, v:19, spread:.014 } }
   },
   phl191: {
     mount:[-0.2352,-0.1568,0.224,0.51856], short:'191 火箭炮', country:'cn', label:'191 箱式火箭炮', base:'mlrs', cost:14,
     help:'远程齐射覆盖狭窄地段，最短射程较远。发射间隙应借反斜面隐蔽。',
-    stats:{ speed:1.16, hp:62, range:[6.5,18], gun:{ standoff:4.55, dmg:48, n:8, reload:9.8, wide:.95 } }
+    stats:{ speed:1.16, hp:62, range:[6.5,18], gun:{ standoff:4.55, dmg:54, n:8, reload:9.4, wide:.95 } }
   },
   zbl08: {
     mount:[-0.0549,0.1098,0.28426,0.3477], short:'08 步战车', country:'cn', label:'08 轮式步战车', base:'centauro', cost:9,
@@ -73,7 +73,7 @@ export const EQUIPMENT = {
     stats:{hp:66,speed:1.69,turn:2.08,up:11.3,range:[2.3,7.2],gun:{dmg:13,air:4.2,n:3,gap:.17,v:9.2,reload:5.4}}
   },
   caesar: {
-    mount:[-0.2911,-0.0142,0.3692,0.96418], short:'凯撒火炮', country:'fr', label:'凯撒自行火炮', base:'sau', cost:10,
+    mount:[-0.2911,-0.0142,0.3692,0.96418], short:'凯撒火炮', country:'fr', label:'凯撒自行火炮', base:'sau', cost:11,
     help:'轮式高抛火炮。装甲薄，转移速度快，可以越过矮墙支援另一条路线。',
     stats:{ speed:1.53, hp:53, range:[5,17.5], gun:{ dmg:51, reload:3.6, splash:1.08 }, perch:null }
   },
@@ -83,7 +83,7 @@ export const EQUIPMENT = {
     stats:{hp:174,turn:1.74,speed:1.41,slew:2.03,alt:null,gun:{dmg:35,reload:2.25}}
   },
   amx10: {
-    mount:[-0.015,0.135,0.297,0.621], short:'AMX-10 RC', country:'fr', label:'AMX-10 RC 轮式侦察车', base:'centauro', cost:8,
+    mount:[-0.015,0.135,0.297,0.621], short:'AMX-10 RC', country:'fr', label:'AMX-10 RC 轮式侦察车', base:'centauro', cost:9,
     help:'六轮高速底盘搭配单发直射炮，能从侧路快速转场。开火后注意躲回掩体。',
     stats:{hp:80,speed:2.27,turn:2.26,range:[2.6,9],gun:{dmg:28,reload:2.65}}
   },
@@ -105,7 +105,7 @@ export const EQUIPMENT = {
   ztz100: {
     mount:[-0.03475,0.17375,0.2502,0.68805], short:'100 式坦克', country:'cn', label:'100 式主战坦克', base:'segol', cost:16,
     help:'无人炮塔搭配四面雷达，可主动拦截两次来袭导弹，装填和转向都快。车体较轻，正面硬拼不如重装坦克。',
-    stats:{ hp:160, speed:1.52, turn:1.8, slew:2.1, aps:2, alt:null, range:[3,9.35], gun:{ dmg:35, reload:2.18, spread:.014 } }
+    stats:{ hp:170, speed:1.52, turn:1.8, slew:2.1, aps:2, alt:null, range:[3,9.35], gun:{ dmg:37, reload:2.1, spread:.014 } }
   },
   gj11: {
     short:'攻击-11', country:'cn', label:'攻击-11 无人机', base:'manta', cost:9,

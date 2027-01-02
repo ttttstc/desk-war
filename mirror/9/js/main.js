@@ -1,7 +1,7 @@
 import {opening,closing,coach,curtain,tremble,commentary,tally} from './cinema.js';
 import {briefing,operationHud,finishChapter,victoryRule} from './briefing.js';
 import {prepareSupport,supportTick,settle} from './rewards.js';
-import {SCALES,power} from './operations.js';
+import {SCALES,might} from './operations.js';
 // Screens, camera session, touch control. The fight itself lives in game.js.
 import { overviewHud } from './overview.js';
 import { tacticalControls } from './commands.js';
@@ -127,7 +127,7 @@ let shown = ''; const scales = [$('#mine'), $('#foe')];
 /** the balance at the top: whose share of the fighting value still on the field is how large */
 function pips() {
   const B = game.battle; if (!B?.ops) return;
-  const own = power(B, game.me), foe = power(B, 1 - game.me), sum = own + foe, part = sum ? Math.round(100 * own / sum) : 50;
+  const own = might(B, game.me), foe = might(B, 1 - game.me), sum = own + foe, part = sum ? Math.round(100 * own / sum) : 50;
   const share = own && foe ? clamp(part, 1, 99) : part, n = [game.me, 1 - game.me].map(t => B.ops.roster.filter(s => s.team === t && s.type !== 'fpv' && s.crew.some(u => u.alive)).length);
   const key = share + '|' + n; if (key === shown) return; shown = key;
   scales.forEach((e, i) => { const v = i ? 100 - share : share; e.querySelector('b').textContent = v + '%'; e.querySelector('small').textContent = '余 ' + n[i]; e.setAttribute('aria-label', e.dataset.name + '战力占比 ' + v + '%，剩余 ' + n[i] + ' 个单位'); });
