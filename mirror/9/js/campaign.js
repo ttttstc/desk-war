@@ -8,7 +8,7 @@ const escort=(unit,zone,text,wave=0)=>({kind:'escort',unit,zone,text,wave});
 const hunt=(unit,text,wave=0)=>({kind:'hunt',unit,text,wave});
 const cross=(zone,count,text,wave=0)=>({kind:'cross',zone,count,text,wave});
 // zones: [across, towards the enemy] in parts of the table's short side, A B C.
-// par: seconds for the second star.
+// par: seconds for the second star. limit: seconds for the whole chapter, ten minutes unless given.
 const chapter=(id,map,title,brief,side,army,rival,enemy,phases,extra={})=>({id,map,title,brief,side,army,rival,enemy,phases,...extra});
 
 export const CHAPTERS=[
@@ -19,7 +19,7 @@ export const CHAPTERS=[
   chapter('lunch','dorm','午休防线','敌军趁午休穿过出租屋。先保护唯一的防空车，再夺回联络点。','us',
     {abrams:2,bradley:2,mshorad:1,m109a7:1,squad_us:3},'ru',
     {t90m:2,bmp3:1,msta:1,squad_ru:2,operator_ru:1},
-    [protect('mshorad',55,'掩护防空车'),repel(2,'打散正面攻势'),secure(2,28,'恢复联络'),repel(3,'清理防线附近的敌军',2)],{zones:[[-.29,0],[0,0],[.29,.18]]}),
+    [protect('mshorad',55,'掩护防空车'),repel(2,'打散正面攻势'),secure(2,28,'恢复联络'),repel(3,'清理防线附近的敌军',2)],{zones:[[-.29,0],[0,0],[.29,.18]],limit:720,par:360}),
   chapter('parcel','parcels','最后一公里','箱间车道被封锁。先派坦克开路，装甲车到站装货时需要步兵掩护。','us',
     {m1126:1,bradley:2,abrams:2,patriot:1,squad_us:2},'de',
     {leopard:1,puma:1,wiesel:1,squad_de:2},
@@ -40,7 +40,7 @@ export const CHAPTERS=[
     [hunt('horizon','拦截福尔班号'),secure(2,16,'封锁右翼水道'),secure(0,16,'转向左翼完成封锁',2)]),
   chapter('deck','pool','航母危机','福建舰正在泳道尽头整备。以护航舰拦截来袭导弹，随后反击。','cn',
     {fujian:1,nanchang:2,kunming:1,yueyang:3},'us',{ford:1,burke:3,freedom:2},
-    [protect('fujian',65,'保卫福建舰'),repel(3,'摧毁外围警戒舰'),hunt('ford','击沉对方旗舰',1)]),
+    [protect('fujian',65,'保卫福建舰'),repel(3,'摧毁外围警戒舰'),hunt('ford','击沉对方旗舰',1)],{limit:720,par:360}),
   chapter('intercept','living','客厅警戒','敌方机群越过了窗台。保护预警机，在远距离争夺制空权。','us',
     {e3:1,f22:2,f15e:1,f35:2,f16c:2},'ru',{a50:1,su57:3,su35:3},
     [protect('e3',45,'维持预警覆盖'),repel(3,'截击来袭战机',2),hunt('a50','切断对方预警支援',1)]),
@@ -52,6 +52,6 @@ export const CHAPTERS=[
     [repel(2,'清除前哨战机'),hunt('e7','驱离敌方预警机',1),repel(3,'拦截返航编队',1)]),
   chapter('horizon','avenue','最后的航线','地面部队即将穿过雨中的街口。守住空中走廊，接应撤退。','jp',
     {e767:1,f15j:3,f2a:2,f35:3},'cn',{kj500:1,j20:2,j16:2,j11b:2,j10:1},
-    [protect('e767',55,'维持街口预警'),hunt('kj500','压制对方预警机',2),cross(1,2,'两架战机进入接应空域',2)],{par:465})
+    [protect('e767',55,'维持街口预警'),hunt('kj500','压制对方预警机',2),cross(1,2,'两架战机进入接应空域',2)],{limit:720,par:465})
 ];
 export const missionFor=(id,map)=>CHAPTERS.find(c=>c.id===id && c.map===map);

@@ -1,11 +1,11 @@
 import {CHAPTERS,missionFor} from './campaign.js';
-import {POSTS,TACTIC_COOLDOWN} from './operations.js';
+import {FINALE,POSTS,TACTIC_COOLDOWN} from './operations.js';
 import {glyph,sign,GLYPHS} from './glyphs.js';
 
 const $=s=>document.querySelector(s);
 // The pause guide also covers the icon-only controls.
 $('#legend').replaceChildren(...Object.entries({
-  drive:'第一人称',focus:'拉近所选部队',map:'看全图',turn:'拖动时旋转视角',marquee:'拖动时框选',idea:'计谋',
+  drive:'第一人称',focus:'拉近所选部队',map:'看全图',marquee:'拖动时框选',idea:'计谋',
   health:'显示或隐藏双方血条',scan:'侦察',smoke:'烟幕',feint:'佯攻',all:'全选',add:'多选'
 }).map(([k,text])=>{
   const e=document.createElement('li'),i=document.createElement('u');
@@ -93,7 +93,7 @@ function situation(G,o){
     const left=Math.ceil(w.need-w.t);
     if(left<=10 && left>0 && counted!==left && w.rate)G.audio?.signal(w.team===G.me?'count':'danger');
     counted=left;
-    const rate=G.me?-w.rate:w.rate;
+    const rate=(G.me?-w.rate:w.rate)*(o.finale?FINALE.rate:1);
     return (w.team<0?'持平 ':w.team===G.me?'我方 ':'敌方 ')+Math.floor(w.t)+'/'+w.need+
       (rate?' '+(rate>0?'+':'−')+Math.abs(rate)+'/秒':'');
   }
@@ -160,7 +160,7 @@ export function operationHud(G,toast,aim) {
     p?(p.seconds||p.count?Math.floor(o.objectiveTime)+' / '+(p.seconds||p.count):''):situation(G,o)];
   if(!p)posts(bar.children[1],G,o);
   bar.classList.toggle('news',!!m && B.t-o.arrived<3 || !m && !!o.taken && B.t-o.taken.t<4);
-  bar.classList.toggle('ahead',o.win?.team===G.me);bar.classList.toggle('danger',o.win?.team===1-G.me);bar.classList.toggle('paused',!!o.win?.paused);
+  bar.classList.toggle('ahead',o.win?.team===G.me);bar.classList.toggle('danger',o.win?.team===1-G.me);bar.classList.toggle('paused',!!o.win?.paused && o.win.team>=0);
   values.forEach((v,i)=>{const e=bar.children[i];if(v!==null && e.textContent!==v)e.textContent=v;});
 }
 export function finishChapter(B,win) {

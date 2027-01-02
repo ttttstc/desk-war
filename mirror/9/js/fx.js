@@ -162,6 +162,22 @@ class Beam {
   }
 }
 
+// ---------- glare: what flashes dazzles, as through a real lens ----------
+class Glare {
+  constructor(fx, max = 16) {
+    const g = this.g = new THREE.InstancedBufferGeometry(); this.max = max; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.c = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); for (const [k, v] of [['a', this.a], ['c', this.c]]) { v.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, v); }
+    const m = new THREE.ShaderMaterial({ ...PREMUL, vertexShader: `attribute vec4 a, c; varying vec2 p; varying vec4 k; void main(){ vec4 v = viewMatrix * vec4(a.xyz, 1.); float d = max(.05, -v.z), pull = 1. - min(.5, a.w * .5 / d); p = position.xy * vec2(2.3, 1.); k = c; k.rgb *= smoothstep(.5, 2.4, d); v.xy += p * a.w; v.xyz *= pull; gl_Position = projectionMatrix * v; }`,
+      fragmentShader: `varying vec2 p; varying vec4 k; ${COLOR} void main(){ float r = length(p), fade = smoothstep(1., .15, r); float halo = (exp(-r * r * 7.) * .5 + .05 / (.05 + r * r * 3.2)) * fade; float streak = exp(-abs(p.y) * 46.) * exp(-abs(p.x) * 2.1) * smoothstep(2.3, 1.2, abs(p.x)) * k.w; gl_FragColor = vec4(enc(film((k.rgb + vec3(.10) * k.w) * (halo * .6 + streak * .7))), 0.); }` });
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 15; this.mesh.visible = false; fx.group.add(this.mesh);
+  }
+  /** lights: the strongest first */
+  show(lights) {
+    let n = 0; for (const l of lights) { if (n >= this.max) break; if (!(l.now > .12)) continue; const s = Math.min(3.4, .35 + l.radius * .34 * Math.min(1.25, .45 + l.now * .2)), k = Math.min(1, l.now * .34); this.a.setXYZW(n, l.x, l.y, l.z, s); this.c.setXYZW(n++, l.r * k, l.g * k, l.b * k, Math.max(0, Math.min(1, (l.now - 1.2) * .35))); }
+    this.g.instanceCount = n; this.mesh.visible = n > 0; if (n) for (const a of [this.a, this.c]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
+  }
+}
+
 export class FX {
   constructor({ scene, renderer, defs, T, field, quality = 1 }) {
     this.defs = defs; this.T = T; this.scene = scene; this.renderer = renderer; this.f = field; this.group = new THREE.Group(); scene.add(this.group);
@@ -169,14 +185,14 @@ export class FX {
     this.sheets = {}; const S = (n, m, ax) => { if (T[n]) this.sheets[n] = new Sheet(this, n, m, ax); };
     S('explosion_a', 10); S('explosion_b', 10); S('impact', 24); S('airburst', 10); S('muzzle', 90, true); S('fire_loop', 44); for (const k in LATE) S(k, LATE[k]); this.domes = new Domes(this, 16); this.due = [];
     this.bits = new Bits(this, 3200 * quality | 0); this.puffs = new Puffs(this, 900 * quality | 0); this.streaks = new Streaks(this, 520); this.beams = Array.from({ length: 6 }, () => new Beam(this)); this.beamN = 0;
-    this.lights = []; this.shocks = []; this.shades = []; this.glows = []; this.shake = 0;
+    this.lights = []; this.shocks = []; this.shades = []; this.glows = []; this.shake = 0; this.glare = new Glare(this);
     this.pl = [0, 1, 2].map(() => { const l = new THREE.PointLight('#fff', 0, 7, 1.6); scene.add(l); return l; });
   }
   /** nothing burns, smokes or flies any more */
   empty() {
     for (const s of Object.values(this.sheets)) { s.live.length = 0; s.g.instanceCount = 0; s.mesh.visible = false; } for (const l of this.pl) l.intensity = 0;
     for (const b of [this.bits, this.puffs]) { for (let i = 0; i < b.max; i++) b.A[0].array[i * 4 + 3] = -1e3; b.lo = 0; b.hi = b.max - 1; b.flush(); } this.due.length = 0; this.domes.last = -9; this.beginFrame(); this.streaks.end(); for (const b of this.beams) b.mesh.visible = false;
-    for (const k of ['lights', 'shocks', 'shades', 'glows']) this[k].length = 0; this.shake = 0;
+    for (const k of ['lights', 'shocks', 'shades', 'glows']) this[k].length = 0; this.shake = 0; this.glare?.show([]);
   }
   /** a new fight on this or another table: the same shapes and shaders, nothing left of the old one */
   reset(field) { this.f = field; this.empty(); }
@@ -247,7 +263,7 @@ export class FX {
   step(dt, camPos) {
     this.shared.uT.value += dt; for (let i = this.due.length - 1; i >= 0; i--) if ((this.due[i].t -= dt) <= 0) this.due.splice(i, 1)[0].f(); this.domes.flush(); for (const s of Object.values(this.sheets)) s.step(dt, camPos); this.bits.flush(); this.puffs.flush(); this.streaks.end(); for (let i = this.beamN; i < this.beams.length; i++) this.beams[i].mesh.visible = false;
     for (let i = this.lights.length - 1; i >= 0; i--) { const l = this.lights[i]; l.life -= dt; if (l.life <= 0) { this.lights.splice(i, 1); continue; } const k = l.life / l.T; l.now = l.power * k * k * (.86 + .28 * rand()); }
-    this.lights.sort((a, b) => b.now * b.radius - a.now * a.radius); this.pl.forEach((p, i) => { const l = this.lights[i]; if (!l) { p.intensity = 0; return; } p.position.set(l.x, l.y + .15, l.z); p.color.setRGB(l.r, l.g, l.b); p.intensity = l.now * 2.4; p.distance = l.radius * 1.6; });
+    this.lights.sort((a, b) => b.now * b.radius - a.now * a.radius); this.glare.show(this.lights); this.pl.forEach((p, i) => { const l = this.lights[i]; if (!l) { p.intensity = 0; return; } p.position.set(l.x, l.y + .15, l.z); p.color.setRGB(l.r, l.g, l.b); p.intensity = l.now * 2.4; p.distance = l.radius * 1.6; });
     for (let i = this.shocks.length - 1; i >= 0; i--) { const s = this.shocks[i]; s.t += dt; if (s.t > .55) this.shocks.splice(i, 1); } for (let i = this.shades.length - 1; i >= 0; i--) { const s = this.shades[i]; s.t += dt; if (s.t > s.T) this.shades.splice(i, 1); } this.shake *= Math.exp(-5.5 * dt);
   }
 }

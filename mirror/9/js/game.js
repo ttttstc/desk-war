@@ -67,11 +67,11 @@ export class Game {
   /** 0: the own side, 1: the enemy. The own one is always blue, whichever army of the two it is */
   look(team) { return team ^ this.me; }
   /** what the player tells his units: at once, or, with a second player, on both phones a moment later */
-  command(c) { return this.duel ? this.duel.send(c) : !!this.battle?.command(this.me, c); }
+  command(c) { this.onEvent?.('ordered', c); return this.duel ? this.duel.send(c) : !!this.battle?.command(this.me, c); }
   // o.me: the side the player leads; o.duel: the fight is shared with another phone; o.quiet: it is computed first, and shown by present()
   start(o = {}) {
     this.me = o.me || 0; this.duel = o.duel || null; this.ring = this.me ? [RING[1], RING[0]] : RING;
-    if (this.used) this.setSurface(this.surface, this.tank); this.used = true; this.later = []; this.slow = 0;
+    if (this.used) this.setSurface(this.surface, this.tank); this.used = true; this.later = []; this.slow = 0; this.lastKill = null;
     const p = this.cam.position; this.battle = new SquadBattle(this.field, { seed: o.seed ?? (rand() * 1e9 | 0), viewer: [p.x, p.z], human: 0, ...o, emit: o.quiet ? () => { } : this.heard }); if (o.quiet) { this.hold = false; this.deploy = 0; return this.battle; }
     this.hold = !!o.hold; const t = this.bring(o.hold ? this.me : null); this.deploy = o.hold ? 1e9 : t; if (o.hold) this.border(); this.world.bakeEnv(); this.r.shadowMap.needsUpdate = true; return this.battle;
   }
@@ -187,6 +187,7 @@ export class Game {
   on_flag({z,team,lost}) {
     const own=team===this.me;
     if(!lost)this.flags.raised(z);
+    this.onEvent('flag',{z,team,lost});
     this.audio.signal(lost ? own?'taking':'losing' : own?'ours':'theirs');
   }
   on_reinforcement({u}) {
@@ -234,6 +235,7 @@ export class Game {
     }
   }
   on_impact({ x, y, z, n, wall, kind, big, on, u, small, fire, dx = 0, dy = -1, dz = 0 }) {
+    if (on === 'unit' && u && kind !== 'round') this.onEvent('hurt', u);
     if (kind==='torpedo' || kind==='missile' && u?.T.ship) {
       this.spray(x,z,kind==='torpedo'?1.72:1.16);
       if (kind==='torpedo') kind='rocket';
@@ -263,8 +265,12 @@ export class Game {
     if (jet.carrier) { this.fx.boom(new V3(x,y,z),.66); this.spray(x,z,1); this.snd('boom',new V3(x,y,z),{v:.62}); return; }
     this.fx.boom(new V3(x, y, z), 1.5); this.world.scorch(x, y, z, 1.7, 1); this.snd('boom', new V3(x, y, z), { v: 1, rate: .8 }); if (v) { this.breakUp(v, new V3(jet.dx * 5, 3, jet.dz * 5), 6, 1.2); this.scene.remove(v.root); this.jets.delete(jet.id); } }
   on_cover() { this.world.updateCover(); this.marks.setField(this.field); this.r.shadowMap.needsUpdate = true; }
-  on_over(o) { this.slow = 2.2; this.later.push({ t: 2.6, f: () => this.onEvent('over', o) }); }
+  on_over(o) { this.slow = 2.2; this.onEvent('closing', this.decisive()); this.later.push({ t: 2.6, f: () => this.onEvent('over', o) }); }
+  on_finale() { this.onEvent('finale'); }
+  /** the place that decided the battle: the last kill if it was just now, else the last flag */
+  decisive() { const B = this.battle, k = this.lastKill, t = B.ops?.taken; return k && B.t - k.t < 3 ? k : t ? B.ops.zones[t.zone] : k; }
   on_kill({ u, by, dx, dz, dmg }) {
+    this.lastKill = { x: u.x, z: u.z, t: this.battle.t };
     const v = this.vis.get(u.id), p = v.root.position.clone(), S = u.T.size; this.sel.delete(u.id); v.dead = true; this.onEvent('kill', { u, by });
     if (u.T.ship) {
       v.sink = .001;

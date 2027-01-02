@@ -1,3 +1,4 @@
+import {opening,closing,coach,curtain,tremble,commentary,tally} from './cinema.js';
 import {briefing,operationHud,finishChapter,victoryRule} from './briefing.js';
 import {prepareSupport,supportTick,settle} from './rewards.js';
 import {SCALES} from './operations.js';
@@ -61,9 +62,18 @@ function speak() {
 speak();
 const BASE = window.TW_BASE || './', TEST = window.TW_TEST || null;
 
-const canvas = $('#view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!TEST });
+/** the picture needs WebGL 2. Without it the page says so instead of loading for ever */
+function screenOrWords() {
+  try { return new THREE.WebGLRenderer({ canvas: $('#view'), antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!TEST }); }
+  catch (e) {
+    $('#boot').hidden = true;
+    panel('无法显示战场画面', '浏览器没有开启图形加速（WebGL 2）。请更新浏览器，或在浏览器设置里打开“使用图形加速”，然后重试。', [[T.retry, () => location.reload(), 'main'], ['返回大厅', () => location.assign(Desk.url('./'))]]);
+    throw e;
+  }
+}
+const canvas = $('#view'), renderer = screenOrWords();
 renderer.setPixelRatio(1); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
-const audio = new Audio3(BASE + 'snd/'); let lib = {}, fxData, game, ar = null, state = 'boot', W = 1, H = 1, ratio = Math.min(2, devicePixelRatio || 1), last = 0, paused = false, sizeK = 1, frameN = 0, grid = 0, gridT = 0, muted = false;
+const audio = new Audio3(BASE + 'snd/'); let lib = {}, fxData, game, ar = null, state = 'boot', W = 1, H = 1, ratio = Math.min(2, devicePixelRatio || 1), last = 0, paused = false, sizeK = 1, frameN = 0, grid = 0, gridT = 0;
 
 let upright = innerWidth < innerHeight;
 function resize() { W = innerWidth; H = innerHeight; const w = Math.round(W * ratio), h = Math.round(H * ratio); if (canvas.width !== w || canvas.height !== h) { renderer.setSize(w, h, false); } game?.world.u.uRes.value.set(w, h); ar?.resize?.(w, h); const o = W < H; if (o !== upright) { upright = o; if (state === 'fight' || state === 'place') frameArmies(); } if (state === 'home') stage(); }
@@ -76,11 +86,12 @@ function tick(f) {
   if (!ar.virtual && (state === 'scan' || state === 'find') && f.tracking === 'normal' && frameN % 5 === 0) w.probe(f);
   if (grid > 0) { gridT += dt * 13; if (gridT > 34) grid = Math.max(0, grid - dt * 1.6); w.u.uGrid.value = grid; w.u.uGridT.value = gridT; } else w.u.uGrid.value = 0;
   if (Desk.mobile && H > W && state === 'fight' && !paused && !duo()) $('#pause').click();
-  pilot.input();
-  if (!paused) G.update(dt); else { G.fx?.beginFrame(); } w.render(dt < .024 && !TEST?.stepped); if (pilot.active) pilot.film(renderer, G, ratio); frameN++;
+  pilot.input(); if (!pilot.active) { steerView(dt); follow(now); }
+  G.speed = tempo > 1 && state === 'fight' && !duo() && !pilot.active && !G.battle?.over ? tempo : 1;
+  if (!paused) G.update(dt); else { G.fx?.beginFrame(); } tremble(canvas, pilot.active || paused ? 0 : G.fx?.shake || 0, now / 1000); w.render(dt < .024 && !TEST?.stepped); if (pilot.active) pilot.film(renderer, G, ratio); frameN++;
   if (state === 'fight') { if (f.tracking !== 'normal' && f.tracking !== undefined) lostT += dt; else lostT = 0; toast(lostT > 1.2 ? T.lost : null, 'lost'); pilot.sync(); operationHud(G,toast,aim);
     if(!paused && !demoMode && !duo())supportTick(G.battle,v=>{paused=v;},s=>toast(s,'hint'));
-    if(!pilot.active){pips(); perkBar(); orders.sync(); overview.draw(W,H);} } if (duel) line(dt);
+    if(!pilot.active){pips(); perkBar(); orders.sync(); overview.draw(W,H);} feed.tick(); if (G.sel.size) lesson.did('pick'); } if (duel) line(dt);
   if (state === 'fight' && !paused && !TEST?.stepped) pace(now);
 }
 let lostT = 0;
@@ -103,11 +114,11 @@ const show = s => { state = s; document.body.dataset.state = s;
   // The outgoing panel still fades for .3s. A second finger must reach
   // the same canvas even if it lands over the old map card or army shop.
   for (const panel of document.querySelectorAll('.ui:not(#hud)')) panel.inert = s === 'fight';
-  if (s !== 'fight') pilot.leave(false);
+  if (s !== 'fight') { pilot.leave(false); curtain(); lesson.stop(); }
   if (s === 'over') toast(null, 'hint');
   if (s === 'fight') {
-    orders.reset(ar?.virtual); overview.reset(); operationHud(game,toast,aim);
-    const controls = surface?.domain==='air' ? '拖动旋转，点按选机，点「框选」选择多架' : TOUCH ? '点选或框选部队，点地面移动，点敌人集火' : '左键选兵，右键移动或集火，Ctrl+数字编队', rule = game.battle?.ops && !mission ? '取胜：'+victoryRule(game.battle.ops) : '';
+    $('#tempo').hidden = !!duo(); if (!TEST && !demoMode && !duo() && ar?.virtual) lesson.start(); feed.clear(); orders.reset(ar?.virtual); overview.reset(); operationHud(game,toast,aim);
+    const controls = TOUCH ? '拖动转视角，点选部队后点地面移动、点敌人集火' : '左键拖动转视角，WASD 平移，点选部队后点地面移动', rule = game.battle?.ops && !mission ? '取胜：'+victoryRule(game.battle.ops) : '';
     toast(mission ? mission.title+' · '+mission.brief : rule || controls, 'hint', rule ? 5200 : 3300);
   } }; let toastK = null;
 function toast(t, key = 'msg', ms = 0) { const e = $('#toast'); if (t == null) { if (toastK === key) { e.classList.remove('on'); toastK = null; } return; } if (toastK === key && e.textContent === t) return; toastK = key; e.dataset.kind = key; e.textContent = t; e.classList.add('on'); clearTimeout(e._t); if (ms) e._t = setTimeout(() => toast(null, key), ms); }
@@ -127,7 +138,9 @@ function plan(surface, want = 0, own = sizeK) {
 const VROOM = 150;      // how much army the drawn table takes before the units get smaller
 // virtual table: your side at the bottom, both armies in view, clear of the counters and the buttons
 function frameArmies(now, bearing=Math.PI/2) {
-  const B = game?.battle; if (!ar?.frameAll || !B || demoMode || !surface) return; const M = new THREE.Matrix4(); if (surface.toWorld) M.fromArray(surface.toWorld); const U = B.units.filter(u => u.alive && (!u.air || surface.domain === 'air') && (!game.hold || u.team === game.me)); if (game.hold) { frameHalf(M, now); return; } const pts = U.map(u => new THREE.Vector3(u.x, u.y, u.z).multiplyScalar(game.tank).applyMatrix4(M)); if (pts.length < 2) return;
+  const B = game?.battle; if (!ar?.frameAll || !B || demoMode || !surface) return; if (ar.orb) ar.orb.held = false; const M = new THREE.Matrix4(); if (surface.toWorld) M.fromArray(surface.toWorld); const U = B.units.filter(u => u.alive && (!u.air || surface.domain === 'air') && (!game.hold || u.team === game.me)); if (game.hold) { frameHalf(M, now); return; } const pts = U.map(u => new THREE.Vector3(u.x, u.y, u.z).multiplyScalar(game.tank).applyMatrix4(M)); if (pts.length < 2) return;
+  for (const z of B.ops?.zones || []) pts.push(new THREE.Vector3(z.x, 0, z.z).multiplyScalar(game.tank).applyMatrix4(M));      // what is fought for belongs in the picture
+  if (surface.domain === 'air') { skyView(bearing, now); return; }
   if (surface.domain) {
     const y = surface.domain === 'air' ? game.tank*8 : 0;
     const corners = [-1,1].flatMap(s => [-1,1].map(t => new THREE.Vector3(s*surface.width*.48,y,t*surface.depth*.48)));
@@ -135,7 +148,21 @@ function frameArmies(now, bearing=Math.PI/2) {
     return;
   }
   const mid = t => { let x = 0, z = 0, n = 0; U.forEach((u, i) => { if (u.team === t) { x += pts[i].x; z += pts[i].z; n++; } }); return n ? [x / n, z / n] : null; }, a = mid(game.me), b = mid(1 - game.me); if (!a || !b) return; const az = Math.atan2(a[1] - b[1], a[0] - b[0]), low = H < 520;
-  ar.frameAll(pts, [40 / W, (low ? 66 : 110) / H, 40 / W, (low ? 26 : W < H ? 128 : 70) / H], W < H ? [az] : [az - 1.45, az + 1.45, az - 1, az + 1, az], now);
+  // From the side, own troops on the left as in the score above.
+  ar.frameAll(pts, [40 / W, (low ? 92 : 122) / H, 40 / W, (low ? 44 : W < H ? 128 : 84) / H], W < H ? [az] : [az - 1.45, az - 1.75, az - 1.1], now);
+}
+/** the air battle moves through the whole room: the camera keeps the fighters in the picture until a hand takes it */
+function skyView(bearing, now) {
+  const B = game.battle, M = new THREE.Matrix4(); if (surface.toWorld) M.fromArray(surface.toWorld);
+  const seen = B.veh.filter(u => u.alive && (u.team === game.me || !u.hid)), jets = seen.filter(u => !u.T.awacs), L = jets.length ? jets : seen; if (!L.length) return;
+  const pts = L.map(u => new THREE.Vector3(u.x, u.y, u.z).multiplyScalar(game.tank).applyMatrix4(M)); pts.near = .95;
+  ar.frameAll(pts, [.12, Math.min(.2, 110 / H), .12, Math.min(.24, 120 / H)], [bearing], now);
+}
+let skyT = 0;
+function follow(now) {
+  if (surface?.domain !== 'air' || state !== 'fight' || paused || pilot.active || !ar?.orb || ar.orb.held || TEST || game.battle.over || now - skyT < 3500) return;
+  skyT = now; const o = ar.orb, was = [o.tx, o.tz, o.td]; skyView(o.taz); o.speed = 1.6;
+  if (Math.hypot(o.tx - was[0], o.tz - was[1]) < was[2] * .1 && Math.abs(o.td / was[2] - 1) < .18) [o.tx, o.tz, o.td] = was;      // not worth a move
 }
 /** placing: the own half fills the screen, the enemy's side at the top */
 function frameHalf(M, now) {
@@ -218,7 +245,7 @@ async function deploy() {
   game.world.setCamera(ar.frame, game.toLocal, 1 / p.size); const cover = !demoMode && ar.virtual && M.army.flat().some(n => !lib[n]); if (cover) filled(.04, true); const late = cover && setTimeout(() => { if (my === deployN) $('#boot').classList.add('on'); }, 200), names = await need(M, cover ? k => filled(.04 + .8 * k) : null).catch(e => { console.warn('load', e?.message); return null; }); clearTimeout(late); if (!names) { $('#boot').classList.remove('on'); toast(null, 'build'); if (my === deployN) panel(T.broke, '', [[T.retry, () => { $('#panel').classList.remove('on'); deploy(); }, 'main']]); return; } grid = ar.virtual ? 0 : 1; gridT = 0; const cold = names.filter(n => !warmed.has(n + (ar.virtual ? 0 : 1))), hold = !mission && !demoMode && !D && modeK === 'p' && muster.hand && !TEST?.auto, seed = TEST?.seed ?? (Math.random() * 1e9 | 0), c = game.cam.position; const ask = { surface, size: p.size, count: p.count, drones: p.count > 3 ? 2 : 1, seed, viewer: [c.x, c.z] }, [f] = await Promise.all([{ hp: M.hp || [1, 1] }, !cold.length || TEST && !TEST.warm ? 0 : (cold.forEach(n => warmed.add(n + (ar.virtual ? 0 : 1))), game.warm(cold))]); if (!TEST) { filled(1); if (!TOUCH) await nap(500); } if (my !== deployN) return;   // another battle was picked meanwhile
   $('#boot').classList.remove('on'); toast(null, 'build'); if (D) { $('#earnings').hidden=$('#support').hidden=true; return together(D, M); } if (!mission && !demoMode && modeK === 'p') muster.march(!redo && muster.matched); redo = false; game.start({ mission, difficulty:demoMode?null:mission?.difficulty||$('#difficulty').value, operations:!demoMode, seed, crews:M.crews, nations:M.nations, count: p.count, drones: p.count > 3 ? 2 : 1, army: M.army, men: M.men, pilots: M.pilots, mortars: M.mortars, sams: M.sams, snipers: M.snipers, perks: M.perks || ONE, vets: M.vets, hp: f.hp, human: TEST?.auto || demoMode ? -1 : 0, hold });
   prepareSupport(game.battle,!mission && !demoMode && modeK==='p');
-  shown = left = ''; aim(null); paused = false; show(demoMode ? state === 'army' ? 'army' : 'home' : hold ? 'place' : 'fight'); paused = state === 'army'; if (hold) places(); if (ar.virtual) { ar.drift = demoMode; frameArmies(!!surface.domain); if (state === 'home') stage(staged !== ar); staged = ar; }
+  shown = left = ''; aim(null); paused = false; show(demoMode ? state === 'army' ? 'army' : 'home' : hold ? 'place' : 'fight'); paused = state === 'army'; if (hold) places(); if (ar.virtual) { ar.drift = demoMode; frameArmies(!!surface.domain); if (state === 'fight' && !TEST) opening(game, ar, game.me); if (state === 'home') stage(staged !== ar); staged = ar; }
 }
 let staged = null;
 let surface = null, warmed = new Set(), demoMode = false;
@@ -231,13 +258,19 @@ function army(next) { if (stillHome) prepare().catch(() => {}); redo = false; mu
 function places() { const B = game.battle, L = B.pieces(game.me), key = game.me + muster.key, k = game.tank; for (const u of L) u.home = u.man ? [u.q.x, u.q.z] : [u.x, u.z]; if (spots?.key === key && spots.on === surface) L.forEach((u, i) => { const s = spots.L[i]; if (s) B.put(u, s[0] / k, s[1] / k); }); else spots = { key, on: surface, L: [] }; }
 function fight() { const L = game.battle.pieces(game.me).map(u => u.man ? [u.q.x, u.q.z] : [u.x, u.z]); spots.L = L.map(q => q.map(v => v * game.tank));      // in metres: a tank is not always the same size
   if (duo()) { show('wait'); duel.place(L.map(q => q.map(v => +v.toFixed(2)))); return; }
-  shown = left = ''; game.release(); show('fight'); frameArmies(); }
+  shown = left = ''; game.release(); show('fight'); frameArmies(); if (!TEST) opening(game, ar, game.me); }
 
 /** wins in a row with the same build; from two on it can have a name */
 function streak(s) { const box = $('#streak'); box.hidden = !(s?.now > 1); if (box.hidden) return; box.querySelector('b').textContent = s.now; const b = box.querySelector('button'), say = () => { b.textContent = s.name || T.nameIt; b.setAttribute('aria-label', s.name ? `${T.rename}: ${s.name}` : T.nameIt); }; say(); b.onclick = () => nameBuild(s, say); }
 /** left in the middle of a fight: that is a defeat */
 const quit = () => { if (!mission && state === 'fight' && modeK === 'p' && !demoMode && !duo()) muster.tell(-1); };
-function onEvent(k, e) { if (k === 'present') { shown = left = ''; toast(null, 'foe'); show('fight'); frameArmies(); } if (k === 'over') { pilot.leave(false); if (demoMode) { deploy(); return; } const two = duo(), me = game.me, W1 = e.winner === me ? 0 : e.winner === 1 - me ? 1 : e.winner, w = W1 === 0 ? T.win : W1 === 1 ? T.lose : T.draw, n = game.battle.alive(me).length; $('#result h2').textContent = w; $('#result').dataset.win = W1; const op=game.battle.ops;
+const lesson = coach(TOUCH);
+const NEWS = { kill: 1, flag: 1, hurt: 1, finale: 1 };
+function onEvent(k, e) {
+  if (k === 'ordered') { lesson.did('order'); return; }
+  if (NEWS[k]) { if (state === 'fight' && !demoMode) feed[k](game, e); return; }
+  if (k === 'closing') { if (state === 'fight' && !demoMode && ar?.virtual) { pilot.leave(false); closing(game, ar, e); } return; }
+  if (k === 'present') { shown = left = ''; toast(null, 'foe'); show('fight'); frameArmies(); } if (k === 'over') { pilot.leave(false); if (demoMode) { deploy(); return; } const two = duo(), me = game.me, W1 = e.winner === me ? 0 : e.winner === 1 - me ? 1 : e.winner, w = W1 === 0 ? T.win : W1 === 1 ? T.lose : T.draw, n = game.battle.alive(me).length; $('#result h2').textContent = w; $('#result').dataset.win = W1; const op=game.battle.ops; tally(game,$('#report'));
     if(mission){settle(game.battle,W1===0,true,mission.id);finishChapter(game.battle,W1===0);show('over');audio.quiet();return;}
     $('#result p').textContent = [n+' '+T.left, Math.floor(e.t/60)+' 分 '+Math.floor(e.t%60)+' 秒',op?.reason,op?.points && op.points[me]+' ∶ '+op.points[1-me]].filter(Boolean).join(' · '); const own = modeK === 'p' || two, won = own && !two && e.winner === 0, s = own && !two ? muster.tell(e.winner === 0 ? 1 : e.winner === 1 ? -1 : 0) : null; $('#edit').hidden = !own; $('#next').hidden = !won; $('#again').classList.toggle('main', !won); $('#again').textContent = two ? T.re2 : own ? T.redo : T.again; $('#result .acts').classList.toggle('own', own); streak(s);
     const report=own && !two?game.battle.report(me):[];
@@ -347,6 +380,7 @@ const P = new Map(); let mode = null, held = null, lasso = $('#lasso'), aiming =
 const overview = overviewHud({
   current: () => ({ game, ar }), full: () => frameArmies(still.matches, surface?.domain==='air' ? ar.orb.taz : undefined), active: () => state === 'fight' && !paused && !pilot.active
 });
+const feed = commentary({ go: at => overview.look(at) });
 const orders = tacticalControls({
   getGame: () => game, active: () => state === 'fight' && !paused && !pilot.active,
   cancelPower: () => aim(null), message: text => toast(text, 'order', 1700),
@@ -359,7 +393,8 @@ const pilot=cockpit({
   onEnter:()=>{ aim(null); toast(null,'hint'); },
   onExit:text=>{ if(text){toast(text,'order',2600);return;} if(state==='fight' && !game.battle?.over && surface?.domain!=='air') frameArmies(); }
 });
-// Air defaults to orbit, ground and sea to box select. Alt/right drag always orbits.
+// A one-finger or left-button drag turns the view. Shift or the box tool selects.
+// Starting on an own unit draws its route. Right or Alt drag always turns.
 // Keep the signed vector as well as the span so a twist can cross ±π.
 const NEARER = 1.35;
 function grip() {
@@ -371,7 +406,7 @@ function grip() {
 const near = (e, k) => ar.grab(e.clientX / W, e.clientY / H, e.clientX / W, e.clientY / H, k, 22);
 const at = e => [e.clientX / W, e.clientY / H];
 canvas.addEventListener('pointerdown', e => { if (state === 'fight' && paused) return;
-  canvas.setPointerCapture?.(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, shift:e.shiftKey, button:e.button, turn:e.altKey }); if (P.size >= 2) { if(mode==='route')orders.cancelRoute(); if (mode === 'lasso') orders.restore(P.values().next().value); mode = 'pinch'; if (held) { held = game.lifted = null; game.sel.clear(); } lasso.classList.remove('on'); pin = grip(); return; } mode = null; if (ar?.virtual && (e.button === 1 || (e.button === 2 && state !== 'fight'))) { mode = 'move'; return; } if (state === 'place') { held = game.pickUnit(e.clientX, e.clientY, W, H, 46, game.me); if (held) { mode = 'carry'; const f = game.foot(held, W, H); held = { u: held, dx: f[0] - e.clientX, dy: f[1] - e.clientY, up: e.pointerType === 'mouse' ? 0 : 46 }; game.sel.clear(); mark(held.u); } return; } if (aiming) { const q = game.pickTable(...at(e)); if (aiming !== 'strike') { mode = 'point'; point(q); } else if (q) { mode = 'aim'; aim0 = q; setAim(q, q); } } });
+  canvas.setPointerCapture?.(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, shift:e.shiftKey, button:e.button, turn:e.altKey, touch:e.pointerType !== 'mouse' }); if (P.size >= 2) { if(mode==='route')orders.cancelRoute(); if (mode === 'lasso') orders.restore(P.values().next().value); mode = 'pinch'; if (held) { held = game.lifted = null; game.sel.clear(); } lasso.classList.remove('on'); pin = grip(); return; } mode = null; if (ar?.virtual && (e.button === 1 || (e.button === 2 && state !== 'fight'))) { mode = 'move'; return; } if (state === 'place') { held = game.pickUnit(e.clientX, e.clientY, W, H, 46, game.me); if (held) { mode = 'carry'; const f = game.foot(held, W, H); held = { u: held, dx: f[0] - e.clientX, dy: f[1] - e.clientY, up: e.pointerType === 'mouse' ? 0 : 46 }; game.sel.clear(); mark(held.u); } return; } if (aiming) { const q = game.pickTable(...at(e)); if (aiming !== 'strike') { mode = 'point'; point(q); } else if (q) { mode = 'aim'; aim0 = q; setAim(q, q); } } });
 let spot = null; function point(q) { spot = q && game.field.solid(q[0], q[1]) > -1e3 ? { x: q[0], z: q[1], r: REACH[aiming] } : null; game.setPoint(spot); }
 let aim0 = null, aimed = null; function setAim(a, b) { let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz); if (l < .5) { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(game.cam.quaternion), m = Math.hypot(f.x, f.z) || 1; dx = f.x / m; dz = f.z / m; aimed = { x: a[0], z: a[1], dx, dz }; } else aimed = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, dx: dx / l, dz: dz / l }; game.setAim(aimed); }
 canvas.addEventListener('pointermove', e => {
@@ -391,17 +426,44 @@ canvas.addEventListener('pointermove', e => {
   if (mode === 'move') { if (ar?.virtual) ar.grab((p.x - dx) / W, (p.y - dy) / H, p.x / W, p.y / H); return; }
   if (mode === 'carry') { const s = Math.min(1, Math.hypot(p.x - p.x0, p.y - p.y0) / 70); if (s > .06) game.carry(held.u, (p.x + held.dx) / W, (p.y + held.dy - held.up * s) / H); return; }
   if (mode === 'point') { point(game.pickTable(...at(e))); return; } if (mode === 'aim') { const q = game.pickTable(...at(e)); if (q) setAim(aim0, q); return; } if (!far && !mode) return;
-  if(state==='fight' && !paused && !p.turn && !p.shift && !p.button && (mode==='route'||!mode&&orders.canRoute)){
+  if(state==='fight' && !paused && !p.turn && !p.shift && !p.button && (mode==='route'||!mode&&orders.grabs(p,W,H))){
     mode='route';orders.trace(p,W,H);return;
   }
-  if (ar?.virtual && (state !== 'fight' || (orders.camera && !(surface?.domain==='air' && p.shift)) || p.turn || p.button === 2)) {
-    mode = 'orbit'; ar.turn(dx / W, dy / H); return;
+  // A drag over open ground always moves the view, on every kind of map. Once
+  // it has begun it stays what it was, even if Shift is let go on the way.
+  if (ar?.virtual && mode !== 'lasso' && (mode === 'orbit' || state !== 'fight' || p.turn || p.button === 2 || !orders.boxing && !p.shift)) {
+    mode = 'orbit'; canvas.classList.add('turning'); lesson.did('turn'); ar.turn(dx / W, dy / H); return;
   }
   if (state !== 'fight' || paused) return;
   mode = 'lasso'; orders.drag(p, W, H);
 });
+// The commander's keys: WASD or the arrows move over the board, Q and E turn.
+// They are read every frame, so the view glides instead of following key repeat.
+const VIEW = { KeyW:[0,1], ArrowUp:[0,1], KeyS:[0,-1], ArrowDown:[0,-1], KeyA:[-1,0], ArrowLeft:[-1,0], KeyD:[1,0], ArrowRight:[1,0] }, TURN = { KeyQ:-1, KeyE:1 }, pressed = new Set();
+addEventListener('keydown', e => {
+  if (!VIEW[e.code] && !TURN[e.code] || e.ctrlKey || e.metaKey || e.altKey || state !== 'fight' && state !== 'place' || pilot.active || paused) return;
+  if (e.target.matches?.('input,select,textarea') || document.querySelector('dialog[open], .modal.on')) return;
+  e.preventDefault(); pressed.add(e.code);
+});
+// X: twice the speed, against the computer only. P: pause. Any order ends the opening shot.
+let tempo = 1;
+function setTempo(v) { tempo = v; const b = $('#tempo'); b.textContent = v + '×'; b.setAttribute('aria-pressed', v > 1); }
+$('#tempo').onclick = () => setTempo(tempo > 1 ? 1 : 2);
+addEventListener('pointerdown', () => { if (state === 'fight' && !game?.battle?.over) curtain(); }, true);
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || state !== 'fight' || pilot.active || e.target.matches?.('input,select,textarea') || document.querySelector('dialog[open]')) return;
+  if (!game?.battle?.over) curtain();
+  if (e.code === 'KeyX' && !duo() && !paused) setTempo(tempo > 1 ? 1 : 2);
+  else if (e.code === 'KeyP') $('#sheet').classList.contains('on') ? $('#resume').click() : $('#pause').click();
+});
+addEventListener('keyup', e => pressed.delete(e.code)); addEventListener('blur', () => pressed.clear());
+function steerView(dt) {
+  if (!pressed.size || !ar?.virtual || state !== 'fight' && state !== 'place') { if (state !== 'fight' && state !== 'place') pressed.clear(); return; }
+  let x = 0, y = 0, t = 0; for (const k of pressed) { if (VIEW[k]) { x += VIEW[k][0]; y += VIEW[k][1]; } t += TURN[k] || 0; }
+  const l = Math.hypot(x, y); if (l) ar.pan(x / l * dt, y / l * dt); if (t) ar.turn(-t * dt * .5, 0);
+}
 const mark = u => { for (const m of u.man ? u.q.men : [u]) if (m.alive) game.sel.add(m.id); };                    // a soldier brings his whole squad
-const lift = e => { const p = P.get(e.pointerId); if (!p) return; P.delete(e.pointerId); if (mode === 'pinch') { pin = grip(); if (!P.size) mode = null; return; } lasso.classList.remove('on');
+const lift = e => { const p = P.get(e.pointerId); if (!p) return; P.delete(e.pointerId); canvas.classList.remove('turning'); if (mode === 'pinch') { pin = grip(); if (!P.size) mode = null; return; } lasso.classList.remove('on');
   if(mode==='route'){orders.finishRoute(p,e.type==='pointerup');mode=null;return;}
   if (mode === 'lasso') { if (e.type !== 'pointerup') orders.restore(p); else toast(null,'hint'); mode = null; return; }
   if (mode === 'carry') { held = game.lifted = null; game.sel.clear(); mode = null; return; } if (mode === 'aim') { if (e.type === 'pointerup') { game.command(['p', 'strike', ...[aimed.x, aimed.z, aimed.dx, aimed.dz].map(short)]); } aim(null); mode = null; return; } if (mode === 'point') { if (e.type === 'pointerup' && spot) { const skill=aiming==='smoke'||aiming==='feint';
@@ -434,7 +496,10 @@ for (const i of document.querySelectorAll('#quicks i')) i.style.cssText = place(
 $('#go').onclick = () => { if (duo()) { if (twin && !duel.set) moved = mayMove() || moved; duel.ready(duel.set ? null : muster.build); return; } paused = false; onArmy?.(); }; $('#leaveArmy').onclick = () => { if (muster.editingEnemy) return muster.turn(false); if (demoMode) { discardPreview(); paused = false; show('home'); } else goHome(); }; $('#fight').onclick = fight; $('#autoPlace').onclick = () => { for (const u of game.battle.pieces(game.me)) game.battle.setDown(u, ...u.home); }; $('#leavePlace').onclick = () => army(() => { show('wait'); deploy(); }); $('#scanDone').onclick = () => scanEnd?.(); $('#again').onclick = () => { if (duo()) { duel.again(); if (duel.phase === 'army') choice(); return; } redo = modeK === 'p'; show('wait'); deploy(); }; $('#next').onclick = () => { show('wait'); ar?.virtual ? virtual(true) : deploy(); }; $('#home').onclick = goHome;
 $('#changeMap').onclick = () => { if (!duo()) location.assign($('#fieldCard').href); };
 $('#pause').onclick = () => { if (!duo()) { paused = true; audio.quiet(); } $('#sheet').classList.add('on'); $('#rescan').hidden = !!ar?.virtual; }; const closeSheet = () => { paused = false; $('#sheet').classList.remove('on'); }; $('#resume').onclick = closeSheet; $('#sheet .shade').onclick = closeSheet; $('#rescan').onclick = () => { closeSheet(); if (duo()) { location.reload(); return; } scan().catch(failed); }; $('#restart').onclick = () => { closeSheet(); quit(); show('wait'); deploy(); }; $('#leave').onclick = () => { closeSheet(); quit(); goHome(); };
-$('#mute').onclick = () => { muted = !muted; audio.mute(muted); $('#mute span').textContent = muted ? T.off : T.on; }; $('#mute span').textContent = T.on; for (const b of document.querySelectorAll('#sizes button')) b.onclick = () => { sizeK = +b.dataset.k; for (const q of document.querySelectorAll('#sizes button')) q.setAttribute('aria-pressed', q === b); closeSheet(); show('wait'); deploy(); };
+function setSound(v) { audio.volume(v); for (const b of $('#volume').children) b.setAttribute('aria-pressed', +b.dataset.v === v); try { localStorage.setItem('tw-volume', v); } catch { } }
+for (const b of $('#volume').children) b.onclick = () => setSound(+b.dataset.v);
+setSound((() => { try { const v = localStorage.getItem('tw-volume'); return [0, .3, .6, .9].includes(+(v ?? .9)) ? +(v ?? .9) : .9; } catch { return .9; } })());
+for (const b of document.querySelectorAll('#sizes button')) b.onclick = () => { sizeK = +b.dataset.k; for (const q of document.querySelectorAll('#sizes button')) q.setAttribute('aria-pressed', q === b); closeSheet(); show('wait'); deploy(); };
 $('#credits').onclick = () => $('#about').classList.add('on'); $('#aboutClose').onclick = () => $('#about').classList.remove('on'); $('#about .shade').onclick = () => $('#about').classList.remove('on');
 $('#back').onclick = () => { for (const k of ['find', 'scan', 'hint']) toast(null, k); goHome(); }; $('#place').onclick = () => { if (!ar?.placeTable?.()) toast(T.down, 'find'); };
 // full screen: a button wherever the browser can do it (no browser on an iPhone can)
@@ -457,6 +522,18 @@ const SEAT = 'tw-duel', seat = v => { try { v ? sessionStorage.setItem(SEAT, JSO
 // On claude.ai everybody who has the page open is in one room. On its own page the game has a server (window.TW_ROOMS): a friend comes by a link with the code of the room, or the server finds somebody.
 const ROOMS = window.TW_ROOMS || '', ROOM = 'tw-room', PAST = 'tw-past', keep = (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch { } }, kept = k => { try { return sessionStorage.getItem(k); } catch { return null; } }; let host = false, queue = null, lonely = 0;
 const door = code => (window.TW_DOOR || LINK) + (twin ? '?a=' : '?r=') + code, invited = () => { for (const u of [location.href, document.referrer]) for (const k of ['r', 'a']) try { const r = new URL(u).searchParams.get(k)?.toUpperCase(); if (isCode(r)) return r === kept(PAST) ? null : (k === 'a' ? 'G' : 'g') + r; } catch { } return null; };
+/** nobody can join while the server does not answer: after nine seconds without it the player is told, and not left waiting */
+let roomsT = 0;
+function watchRooms() {
+  clearInterval(roomsT); if (!ROOMS) return; let off = 0; const title = T.seek2;
+  roomsT = setInterval(() => {
+    const p = $('#panel'); if (!p.classList.contains('on') || p.querySelector('h2').textContent !== title) { clearInterval(roomsT); return; }
+    if (queue?.online || wire?.online) { off = 0; return; } if (++off < 9) return; clearInterval(roomsT);
+    const mine = host, real = twin, code = wire?.code, again = () => !code ? anyone() : (enter(code, mine, real), look());
+    part(); hang();
+    panel('连接不上联机服务', '请检查网络后重试。联机服务暂时不可用时，仍可与电脑对战。', [[T.retry, again, 'main'], [T.exit, () => { if (state !== 'home') goHome(); }]]);
+  }, 1000);
+}
 /** lets go of the room and of everything that belongs to it */
 function hang() { twin = false; ours = came = null; clearTimeout(lonely); queue?.close(); queue = null; if (ROOMS) { duel?.end(); duel = null; wire = null; } }
 /** real: at a real table; the letter before the code in the tab's memory says so too */
@@ -483,13 +560,13 @@ const choice = () => { deployN++; $('#panel').classList.remove('on'); $('#sheet'
   army(null); rival(); };
 /** the end of the pairing, whoever wanted it */
 function part() { if (ROOMS) { clearTimeout(lonely); queue?.close(); queue = null; if (wire?.code) { keep(ROOM); keep(PAST, wire.code); } } keep(OURS); if (!duo()) return; duel.leave(); { const d = duel; if (ROOMS) setTimeout(() => { if (duel === d && d.phase === 'idle') hang(); }, 4500); } game.duel = null; seat(null); toast(null, 'foe'); document.body.removeAttribute('data-duo'); if(mineBefore)muster.load(mineBefore); mineBefore = null; rival(); }
-const farewell = (title, text = '') => { part(); $('#sheet').classList.remove('on'); panel(title, text, [[T.exit, goHome, 'main']]); }, seeking = () => { const stop = [T.cancel, () => { part(); if (state !== 'home') goHome(); }]; host && wire?.code ? panel(T.seek2, twin ? T.near2 : T.scan2, [[TOUCH && navigator.share ? T.send2 : T.copy, sendLink, 'main', true], stop], door(wire.code)) : panel(T.seek2, '', [stop]); };
+const farewell = (title, text = '') => { part(); $('#sheet').classList.remove('on'); panel(title, text, [[T.exit, goHome, 'main']]); }, seeking = () => { watchRooms(); const stop = [T.cancel, () => { part(); if (state !== 'home') goHome(); }]; host && wire?.code ? panel(T.seek2, twin ? T.near2 : T.scan2, [[TOUCH && navigator.share ? T.send2 : T.copy, sendLink, 'main', true], stop], door(wire.code)) : panel(T.seek2, '', [stop]); };
 /** the armies are known: to the table. A rematch goes on where the last fight was */
 function set() { if (!twin) virtual(true); else if (ar && !ar.virtual && ours && surface === ours.surface) { show('wait'); deploy(); } else camera(); }
 function pairing() {
   return duel ||= new Duel(wire, {
     pair: choice, seek() { goHome0(); seeking(); }, budget(b) { muster.limit(b); rival(); }, state: rival, start: set, rebuild: set, box(text) { import('./share.js').then(m => m.unpack(text)).then(t => { if (!ours && twin) mineNow(t, text); }).catch(e => console.warn('two: the table', e?.message)); }, drawn() { if (!twin) return; twin = false; ours = came = null; keep(OURS); if (wire?.code) keep(ROOM, (host ? 'h' : 'g') + wire.code); virtual(true); }, returned() { toast(T.back2, 'msg', 3000); }, away(left) { toast(left ? T.left2 : T.away2, 'msg', 4500); }, split() { farewell(T.split2, T.split2T); }, gone() { if (duel.phase === 'back') { part(); if (state !== 'home') goHome(); } else farewell(T.gone2); },
-    placed([a, b]) { const B = game.battle; B.lay(0, a); B.lay(1, b); duel.begin(B); seat({ g: duel.g, s: duel.side, r: wire.code }); shown = left = ''; game.release(); show('fight'); frameArmies(); },
+    placed([a, b]) { const B = game.battle; B.lay(0, a); B.lay(1, b); duel.begin(B); seat({ g: duel.g, s: duel.side, r: wire.code }); shown = left = ''; game.release(); show('fight'); frameArmies(); if (!TEST) opening(game, ar, game.me); },
   });
 }
 const goHome0 = () => { paused = false; show('home'); rival(); };

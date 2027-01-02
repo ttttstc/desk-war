@@ -76,7 +76,7 @@
     <canvas id="tactics" hidden aria-hidden="true"></canvas>
     <div id="score"><div class="side" id="mine" role="img"></div><div class="side" id="foe" role="img"></div></div>
     <button class="round" id="pause" aria-label="暂停"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 1.500h3.600v13H3zM9.400 1.500H13v13H9.400z"/></svg></button>
-    <div id="viewTools"><button id="takeControl" hidden title="接管选中单位（V）">接管</button><button id="overview" hidden title="切换全图和选中部队（空格）">聚焦</button><button id="health" aria-pressed="true" title="显示或隐藏双方血条" hidden>血条</button><button id="orbit" aria-pressed="false" title="拖动旋转视角。双指平移、缩放或旋转">旋转</button></div>
+    <div id="viewTools"><button id="takeControl" hidden title="接管选中单位（V）">接管</button><button id="overview" hidden title="切换全图和选中部队（空格）">聚焦</button><button id="health" aria-pressed="true" title="显示或隐藏双方血条" hidden>血条</button><button id="orbit" aria-pressed="false" title="拖动拉框选择部队（B）。按住 Shift 拖动也可框选">框选</button><button id="tempo" aria-pressed="false" title="两倍速（X）">1×</button></div>
     <section id="cockpit" hidden aria-label="第一人称操控">
       <div id="sight" aria-label="滑动瞄准"></div>
       <canvas id="flightHud" hidden aria-hidden="true"></canvas>
@@ -118,6 +118,8 @@
         <button data-trigger="next" aria-label="下一型导弹" title="下一型导弹（E）"><svg viewBox="0 0 24 24"><path d="m7 4 11 8-11 8z"/></svg></button>
       </div>
     </section>
+    <div id="feed" role="log" aria-label="战况播报"></div>
+    <div id="coach" role="status" hidden><b></b><span></span><button type="button">跳过</button></div>
     <div id="land" hidden><b></b><span></span></div>
     <div id="command">
       <div id="selection" hidden>
@@ -138,7 +140,7 @@
   </div>
 
 
-  <div class="ui" id="result"><h2></h2><p></p><div id="earnings" hidden></div><div id="streak" hidden><span data-t="row"></span><b></b><button class="pill"></button></div><div id="honours" hidden></div><div class="acts"><button class="btn main" id="next" data-t="next" hidden></button><button class="btn main" id="again" data-t="again"></button><button class="btn" id="edit" data-t="edit"></button><button class="btn" id="changeMap">更换战场</button><button class="btn" id="home" data-t="exit"></button></div></div>
+  <div class="ui" id="result"><h2></h2><p></p><div id="report" hidden></div><div id="earnings" hidden></div><div id="streak" hidden><span data-t="row"></span><b></b><button class="pill"></button></div><div id="honours" hidden></div><div class="acts"><button class="btn main" id="next" data-t="next" hidden></button><button class="btn main" id="again" data-t="again"></button><button class="btn" id="edit" data-t="edit"></button><button class="btn" id="changeMap">更换战场</button><button class="btn" id="home" data-t="exit"></button></div></div>
   <button class="round" id="full" hidden><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><path d="M6.5 2H2v4.5M11.5 2H16v4.5M6.5 16H2v-4.5M11.5 16H16v-4.5"/><path d="M2 6.5h4.5V2M16 6.5h-4.5V2M2 11.5h4.5V16M16 11.5h-4.5V16"/></svg></button>
   <div id="toast" role="status"></div><div id="turns" role="status"><b></b><span></span></div>
 
@@ -146,7 +148,7 @@
 
   <div class="modal" id="sheet"><div class="shade"></div><div class="card">
     <button class="row" data-guide>兵种图鉴与图标说明</button>
-    <button class="row" id="mute"><em data-t="sound" style="font-style:normal"></em><span></span></button>
+    <div class="row"><em data-t="sound" style="font-style:normal"></em><div id="volume" class="steps" role="group" aria-label="音量"><button data-v="0">关</button><button data-v=".3">低</button><button data-v=".6">中</button><button data-v=".9">高</button></div></div>
     <div class="row" id="sizeRow"><em data-t="size" style="font-style:normal"></em><div id="sizes"><button data-k=".8" aria-pressed="false" data-t="s"></button><button data-k="1" aria-pressed="true" data-t="m"></button><button data-k="1.25" aria-pressed="false" data-t="l"></button></div></div>
     <div class="acts"><button class="btn main" id="resume" data-t="resume"></button><button class="btn" id="restart" data-t="restart"></button><button class="btn" id="rescan" data-t="rescan"></button><button class="btn" id="leave" data-t="exit"></button></div>
   </div></div>
@@ -186,22 +188,23 @@
       <h3>国战与战场</h3>
       <p>选择国战阵营后，只能编入本国单位。陆战可用桌面物件挡住直射火力。海战可以绕过浮物夹击，护航舰能拦截导弹和舰载机。空战中，战机需要转弯才能再次攻击。</p>
       <h3>取胜与占点</h3>
-      <p>陆战和海战占两点每秒积 1 点，占三点每秒积 2 点，争夺中的据点不计。先抵消对手优势，再积到 120 点获胜。全歼敌军立即获胜，超时依次比较控制优势、占点数和剩余战力。空战以全歼敌机取胜。</p>
+      <p>陆战和海战占两点每秒积 1 点，占三点每秒积 2 点，争夺中的据点不计。先抵消对手优势，陆战积到 120 点、海战积到 90 点获胜。时限过半后进入决战阶段，积分加快一半。全歼敌军立即获胜，超时依次比较控制优势、占点数和剩余战力。空战以全歼敌机取胜。</p>
       <p>部队在圈内停留约 6 秒即可占点，海战约 8 秒，人多更快。敌方的点要先降旗再升旗。双方都在圈内时占领暂停。插旗后部队可以离开，旗帜一直归本方，直到对方来夺。A、B、C 三处据点只影响胜负，不提供属性加成。</p>
-      <p>简单模式下达指令或手动操控后，全队协防 18 秒，受到的敌方伤害降低 20%，重复下令只刷新时间。困难模式敌军更积极争点，我方不自动分兵。未受命的舰机只近距自卫，点「自主」可授权远程交战。自由对战默认自主作战。任务中可点「自主」让部队主动搜索，或直接指挥部队完成目标。选中部队后拖动画线规划路线，最多五个路点。多选模式下拖动框选。残血装备连续 12 秒未开火、未受伤，每秒恢复 0.5%，最高恢复到 40%。任务保护目标无法自行抢修。</p>
+      <p>简单模式下达指令或手动操控后，全队协防 18 秒，受到的敌方伤害降低 20%，重复下令只刷新时间。困难模式敌军更积极争点，我方不自动分兵。未受命的舰机只近距自卫，点「自主」可授权远程交战。自由对战默认自主作战。任务中可点「自主」让部队主动搜索，或直接指挥部队完成目标。从己方部队身上拖出一条线可规划路线，最多五个路点。残血装备连续 12 秒未开火、未受伤，每秒恢复 0.5%，最高恢复到 40%。任务保护目标无法自行抢修。</p>
       <p>陆战计谋共用 45 秒冷却。侦察可识破佯攻，烟幕遮挡双方直射 12 秒，佯攻派出三辆假车吸引火力。两辆车从相隔至少 90° 的方向在 4 秒内命中同一装甲目标，可压制其装填和转向 5 秒。</p>
       <h3>战场图标</h3>
-      <p>上方蓝色是我方，红色是敌方。短条表示载具，旁边的数字表示步兵人数。A、B、C 分别对应地图上的三面旗，蓝色归我方，红色归敌方，黄色表示双方正在争夺。右下角技能数字是剩余次数。</p>
+      <p>上方蓝色是我方，红色是敌方。短条表示载具，旁边的数字表示步兵人数。A、B、C 分别对应地图上的三面旗，蓝色归我方，红色归敌方，黄色表示双方正在争夺。远看时部队头顶是兵种牌，上沿的细条是血量。旗杆顶的圆牌标出据点字母，外圈是占领进度。右上角播报击毁、损失和据点变化，点一下可把镜头移过去。右下角技能数字是剩余次数。</p>
       <ul id="legend"></ul>
+      <h3>移动镜头</h3>
+      <p>电脑：左键拖动空地转视角，滚轮缩放，中键拖动或 W A S D、方向键平移，Q、E 旋转，空格切换全图和选中部队。手机：单指拖动转视角，双指平移、缩放和扭转。空战中镜头会跟随机群，手动转动后停止跟随，点「全图」恢复。X 切换两倍速，P 暂停。</p>
       <h3>指挥部队</h3>
-      <p>点选或框选部队，也可以点左下角的兵种卡片。点地面移动，点敌人集火。「推进」会在途中停下交战，「坚守」原地防守，隐蔽 4 秒可准备伏击。「撤退」向后方转移，「自主」交还给部队自行判断。键盘：M 移动，G 推进，F 集火，H 坚守，T 撤退，R 自主；Ctrl+数字编队，数字键选中，双击数字查看。</p>
+      <p>点选部队，也可以点左下角的兵种卡片。点「框选」或按 B 后拖动可圈选一片，按住 Shift 拖动也行。点地面移动，点敌人集火。「推进」会在途中停下交战，「坚守」原地防守，隐蔽 4 秒可准备伏击。「撤退」向后方转移，「自主」交还给部队自行判断。键盘：M 移动，G 推进，F 集火，H 坚守，T 撤退，R 自主；Ctrl+数字编队，数字键选中，双击数字查看。</p>
       <h3>老兵与英雄</h3>
       <p>存活单位累计击毁 1、2、4、6、8 个敌人时依次晋升，生命值和伤害每级提高 1%。累计击毁 10 个敌人后成为英雄，增幅提高到 10%。老兵与同类新兵花费相同。</p>
     </div>
   </dialog>
 
   <div id="boot" role="progressbar" aria-label="正在加载军团对战">
-    <div class="dw-sight" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 15V5h10m12 0h10v10m0 10v10H26m-12 0H4V25"/><path d="m10 19 10-6 10 6m-20 6 10-6 10 6"/></svg></div>
     <h1>桌面战争</h1>
     <div class="dw-meter"><span>军团对战</span><span class="n"></span></div>
     <div id="bar"><i></i></div>

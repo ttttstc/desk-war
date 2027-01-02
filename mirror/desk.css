@@ -29,8 +29,8 @@
 .dw-lobby { min-height:100svh; background:#0b110f url("scenes/lobby.webp") 72% 50% / cover; isolation:isolate }
 .dw-lobby::before { content:""; position:fixed; inset:0; z-index:-1; background:linear-gradient(90deg,#080d0bf2,#080d0bc4 30%,#080d0b00 62%),linear-gradient(0deg,#080d0bd0,#080d0b00 40%) }
 .dw-lobby main { min-height:100svh; box-sizing:border-box; display:flex; flex-direction:column; padding:var(--t) max(4vw,var(--r)) max(4vh,var(--b)) max(4vw,var(--l)) }
-.dw-lobby h1 { margin-top:auto; font:400 clamp(64px,min(11.5vw,24vh),190px)/.95 var(--title); letter-spacing:-.01em; margin-left:-.04em }
-.dw-lobby h1 + p { margin:clamp(8px,2vh,20px) 0 clamp(14px,4.5vh,48px); font-size:clamp(14px,1.35vw,20px); color:#d5dccd }
+.dw-lobby h1 { margin-top:auto; font:400 clamp(54px,min(10.5vw,20vh),170px)/.95 var(--title); letter-spacing:-.01em; margin-left:-.04em }
+.dw-lobby h1 + p { margin:clamp(6px,1.6vh,18px) 0 clamp(10px,3vh,36px); font-size:clamp(14px,1.35vw,20px); color:#d5dccd }
 .dw-lobby section { width:min(620px,100%); border-bottom:1px solid var(--line-2) }
 .dw-lobby section a {
   display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:2px clamp(16px,2vw,30px);
@@ -49,6 +49,19 @@
   .dw-lobby section a:hover span { color:#2a3412 }
   .dw-lobby section a:hover svg { transform:translateX(8px) }
 }
+/* the special operations: four small plates under the two large modes */
+.dw-lobby #ops { display:grid; grid-template-columns:auto 1fr; align-items:baseline; gap:8px 14px; width:min(760px,100%); margin-top:clamp(12px,2.8vh,26px); border:0 }
+.dw-lobby #ops h2 { font:400 clamp(18px,1.7vw,24px)/1.1 var(--title) }
+.dw-lobby #ops small { color:var(--mark); font-size:13px }
+.dw-lobby #ops small.say { animation:say .5s var(--out) } @keyframes say { from { opacity:0; transform:translateX(-10px) } }
+.dw-lobby #ops div { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr); gap:6px }
+.dw-lobby #ops a { grid-template-columns:auto 1fr; gap:3px 9px; padding:clamp(8px,1.5vh,14px) 11px; border:1px solid var(--line-2); background-color:#0b110fd0 }
+.dw-lobby #ops a svg { width:26px; grid-row:span 1; stroke-width:1.8; stroke-linejoin:round; transform:none }
+.dw-lobby #ops b { font-size:clamp(17px,1.45vw,21px); white-space:nowrap }
+.dw-lobby #ops span { grid-column:1/-1; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.dw-lobby #ops.closed a { opacity:.62 }
+@media (max-width:760px) and (orientation:portrait) { .dw-lobby #ops div { grid-template-columns:1fr 1fr } }
+@media (max-height:480px) { .dw-lobby #ops { margin-top:8px; gap:4px 12px } .dw-lobby #ops a { padding:5px 9px } .dw-lobby #ops span { display:none } .dw-lobby #ops b { font-size:16px } .dw-lobby #ops a svg { width:20px } .dw-lobby main { position:relative } .dw-lobby nav { position:absolute; top:var(--t); right:max(4vw,var(--r)) } .dw-lobby nav a { margin:0; padding:8px 0 } .dw-lobby h1 { font-size:min(10vw,18vh) } .dw-lobby section:not(#ops) a { padding-block:6px } }
 
 .profileRow { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:5px 0 }
 .profileRow small { color:#d5dccd }

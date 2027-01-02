@@ -4,7 +4,7 @@ import * as SM from './same.js';
 
 // The pace of a battle: how much more a unit takes and how much longer it loads
 // than its profile says. A player needs time to see a hit coming and to answer.
-export const PACE={land:{hp:3.1,reload:1.7,speed:.88},sea:{hp:1.15,reload:1.12},air:{hp:1.75,reload:1.5}};
+export const PACE={land:{hp:3.1,reload:1.7,speed:.88},sea:{hp:1,reload:1},air:{hp:1.75,reload:1.5}};
 // A battle may take three to ten minutes. The limit only ends one that nobody
 // can decide; QUIET is how long a side may search before it counts as a stall.
 export const LIMITS={land:600,sea:600,air:600};
@@ -18,7 +18,10 @@ const domainOf=B=>B.f.surface.domain||'land';
 // The places decide a free battle. CAPTURE is how long one unit alone needs to
 // lower a flag, and again to raise its own; Control is earned by holding a majority. A flag stays up when its troops leave.
 export const CAPTURE={land:6,sea:8};
-export const CONTROL=120;
+export const CONTROL={land:120,sea:90};
+// A battle that is still open after this share of its time is pushed to an end:
+// from then on control is earned faster, for whoever holds the majority.
+export const FINALE={from:.55,rate:1.5};
 // A free land battle opens with time to look and to give orders: until then
 // vehicles without an order stay where they are, on both sides.
 export const DEPLOY=12;
@@ -160,7 +163,7 @@ export function startOperation(B,mission=null,difficulty=null) {
       B.ops.deploy=B.ops.press=DEPLOY;
       for(const u of B.veh)if(u.air){u.cool=Math.max(u.cool,DEPLOY+4);u.cool2=Math.max(u.cool2,DEPLOY+4);}
     }
-    if(zones.length)B.ops.win={team:-1,t:0,need:CONTROL,rate:0,paused:false};
+    if(zones.length)B.ops.win={team:-1,t:0,need:CONTROL[domainOf(B)],rate:0,paused:false};
   }
   if(mission){
     B.ops.stage=mission.resume||0;
@@ -233,7 +236,10 @@ function sample(B,dt){
     if(o.mission)z.control=n[0]===n[1]?-1:n[0]>n[1]?0:1;
     else flag(B,z,n,dt);
   }
-  if(o.win)dominate(o,dt);
+  if(o.win){
+    if(!o.finale && B.t>=o.limit*FINALE.from){o.finale=true;B.emit('finale',{});}
+    dominate(o,o.finale?dt*FINALE.rate:dt);
+  }
 }
 /** One place of a free battle. Progress is the height of the flag: 1 is side 0's
  * at the top, -1 side 1's, 0 an empty pole. */

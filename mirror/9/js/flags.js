@@ -6,6 +6,8 @@ import {POSTS} from './operations.js';
 
 const TINT=[['#0f6fc0','#083e78'],['#cc2f1c','#741208']], RING=['#5cc4ff','#ff7a5c'], IDLE='#f3ead0';
 const HIGH=2.5, WIDE=1.25, TALL=.78;
+const tone=c=>new T.Color(c).convertLinearToSRGB();
+const TONES={0:tone(RING[0]),1:tone(RING[1]),idle:tone(IDLE),both:tone('#ffd84d')};
 
 /** Same letter as the overview and capture bar. */
 function cloth(kind,side){
@@ -19,6 +21,23 @@ function cloth(kind,side){
   g.fillText(POSTS[kind],0,7);
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
 }
+// The ground of a post: a rim whose bright part is the capture, a tint of the
+// owner that fades towards the middle, and a rim that runs while it is fought for.
+const PAD={
+  vertexShader:'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`varying vec2 p;uniform vec3 base,by;uniform float fill,busy,time,strong;
+    void main(){
+      float r=length(p),w=fwidth(r)*1.2,a=atan(p.x,-p.y)/6.2831853+.5;
+      float rim=smoothstep(.93-w,.94,r)*(1.-smoothstep(1.,1.+w,r));
+      float inner=smoothstep(.905-w,.905,r)*(1.-smoothstep(.915,.915+w,r));
+      float done=step(a,fill),dash=smoothstep(.2,.3,abs(fract(a*24.-time*.9)-.5)*2.);
+      float glow=pow(clamp(r,0.,1.),5.)*(1.-smoothstep(.93,.96,r));
+      vec3 c=mix(base,by,done*step(.001,fill));
+      float k=rim*(.34+.56*max(done*step(.001,fill),strong))*mix(1.,.35+.65*dash,busy)+inner*.3+glow*(.1+.2*strong)*(1.+busy*.5*sin(time*7.));
+      if(k<.004)discard;
+      gl_FragColor=vec4(c,k);
+    }`
+};
 export class Flags {
   constructor(scene){
     this.scene=scene;this.list=[];this.time=0;this.maps=new Map();
@@ -27,7 +46,7 @@ export class Flags {
     this.foot=new T.CylinderGeometry(.17,.23,.1,18).translate(0,.05,0);
     this.buoy=new T.CylinderGeometry(.3,.38,.26,20).translate(0,.02,0);
     this.sheet=new T.PlaneGeometry(WIDE,TALL,18,5).translate(WIDE/2+.02,0,0);
-    this.disc=new T.RingGeometry(.955,1,96,1).rotateX(-Math.PI/2);
+    this.disc=new T.PlaneGeometry(2.1,2.1).rotateX(-Math.PI/2);
     this.metal=new T.MeshStandardMaterial({color:'#c9ccc8',roughness:.34,metalness:.85});
     this.base=new T.MeshStandardMaterial({color:'#30363a',roughness:.6,metalness:.35});
     this.float=new T.MeshStandardMaterial({color:'#e8792b',roughness:.55});
@@ -75,19 +94,21 @@ export class Flags {
         const e=new T.Mesh(g,m);e.castShadow=true;root.add(e);
       }
       root.add(flag);root.scale.setScalar(k);root.position.set(x,y,q);root.rotation.y=.35;
-      const ring=new T.Mesh(this.disc,new T.MeshBasicMaterial({color:IDLE,transparent:true,opacity:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}));
+      const ring=new T.Mesh(this.disc,new T.ShaderMaterial({...PAD,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,
+        uniforms:{base:{value:tone(IDLE)},by:{value:tone(IDLE)},fill:{value:0},busy:{value:0},time:{value:0},strong:{value:0}}}));
       ring.position.set(z.x,(sea?0:Math.max(0,B.f.ground(z.x,z.z)))+.04,z.z);ring.scale.setScalar(z.r);ring.renderOrder=2;
       this.scene.add(root,ring);
       this.list.push({z,i,root,flag,skin,ring,time,y,k,shown:0,pop:0});
     });
   }
+  /** the top of a pole, where the overview hangs its letter */
+  top(z){const f=this.list.find(f=>f.z===z);return f && {x:f.root.position.x,y:f.y+(HIGH+.55)*f.k,z:f.root.position.z,air:true};}
   /** a flag has reached the top */
   raised(z){const f=this.list.find(f=>f.z===z);if(f)f.pop=1;}
   step(dt,B,me,eye){
     if(!B?.ops || B.ops.mission || !B.ops.zones.length){if(this.list.length)this.clear();return;}
     if(this.ops!==B.ops)this.build(B);
     this.time+=dt;
-    const win=B.ops.win;
     for(const f of this.list){
       const z=f.z;
       // The rules move four times a second, the picture glides.
@@ -103,9 +124,12 @@ export class Flags {
       // The wind is kind: the cloth always turns its face to the viewer.
       const to=Math.atan2(eye.x-f.root.position.x,eye.z-f.root.position.z)+.3,d=to-f.root.rotation.y;
       f.root.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*2.5);
-      const m=f.ring.material,busy=z.contested || win?.team>=0;
-      m.color.set(z.contested?'#ffd84d':z.owner<0?IDLE:RING[z.owner^me]);
-      m.opacity=busy?.55+.35*Math.sin(this.time*7):z.owner<0?.45:.75;
+      const m=f.ring.material.uniforms,held=z.owner>=0;
+      m.base.value.copy(z.contested?TONES.both:held?TONES[z.owner^me]:TONES.idle);
+      m.by.value.copy(z.contested?TONES.both:TONES[look]);
+      m.fill.value=h;m.time.value=this.time;
+      m.busy.value=z.contested || h>.01 && h<.99 ? 1 : 0;
+      m.strong.value+=((held || z.contested?1:0)-m.strong.value)*Math.min(1,dt*4);
       f.ring.scale.setScalar(z.r*(1+.12*Math.sin(f.pop*Math.PI)));
     }
   }

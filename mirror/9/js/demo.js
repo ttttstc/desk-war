@@ -150,11 +150,22 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
     cam.fov=Math.min(84,Math.atan(Math.tan((asp<1?58:44)*Math.PI/360)*clamp(o.d/Math.max(.01,got),1,WIDE))*360/Math.PI);
     cam.lookAt(o.x,HIGH,o.z);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   }
-  const aim = (o) => { if(inside)return within(o); const asp = W / HH, fit = asp < .8 ? 1.5 : asp < 1.2 ? 1.12 : .95, d = o.d * fit; cam.aspect = asp; cam.fov = asp < 1 ? 58 : 44; cam.position.set(o.x + Math.cos(o.az) * Math.cos(o.el) * d, Math.sin(o.el) * d, o.z + Math.sin(o.az) * Math.cos(o.el) * d); cam.lookAt(o.x, .01, o.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+  // A basin has a rim. Ships are drawn over the kept picture of the room, so the
+  // eye must see over the near rim: seen from low outside it rises as far as needed.
+  const unit=surface.roomUnit||0, rim=surface.domain==='sea' ? ({tub:2.17,sink:1.95,pool:.9})[table]*unit||0 : 0;
+  function over(o) {
+    if(!rim)return o;
+    const c=Math.cos(o.az),s=Math.sin(o.az),w=surface.width/2,h=surface.depth/2;
+    const R=Math.min((w-o.x*Math.sign(c))/Math.max(1e-4,Math.abs(c)),(h-o.z*Math.sign(s))/Math.max(1e-4,Math.abs(s)))+1.4*unit;
+    let el=o.el;
+    while(el<1.38){const D=o.d*Math.cos(el),Y=o.d*Math.sin(el);if(D<=R || Y>rim && rim*(D-R)/(Y-rim)<1.9*unit)break;el+=.01;}
+    return el===o.el ? o : {...o,el};
+  }
+  const aim = (o) => { if(inside)return within(o); o = over(o); const asp = W / HH, fit = asp < .8 ? 1.5 : asp < 1.2 ? 1.12 : .95, d = o.d * fit; cam.aspect = asp; cam.fov = asp < 1 ? 58 : 44; cam.position.set(o.x + Math.cos(o.az) * Math.cos(o.el) * d, Math.sin(o.el) * d, o.z + Math.sin(o.az) * Math.cos(o.el) * d); cam.lookAt(o.x, .01, o.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
   // the place on the table that a spot of the screen shows, in the view the camera is on its way to. grab() keeps away from the horizon, where a finger's width would be metres
   const eye = new THREE.Vector3(), under = (u, v) => { aim({ az: orb.taz, el: orb.tel, d: orb.td, x: orb.tx, z: orb.tz }); eye.set(u * 2 - 1, 1 - v * 2, .5).unproject(cam).sub(cam.position); const t = cam.position.y / Math.max(1e-3, -eye.y); return [cam.position.x + eye.x * t, cam.position.z + eye.z * t]; };
   /** the camera is in the player's hand: it follows at once. Where the game moves it, it glides (speed 9) */
-  const hand = (speed = 45) => { orb.idle = 0; orb.speed = speed; };
+  const hand = (speed = 45) => { orb.idle = 0; orb.held = true; orb.speed = speed; };
   // a wall and tall things stand behind some places: the camera does not go round there
   const keep = J.limits ? (a) => { a = ((a + Math.PI / 2) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI / 2; return clamp(a, ...J.limits); } : (a) => a;
   // the closest view that keeps every point inside the free part of the screen (margins as shares of it: left, top, right, bottom)
@@ -164,13 +175,25 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
       let az=azs[0];
       while(az-orb.taz>Math.PI)az-=2*Math.PI;
       while(az-orb.taz<-Math.PI)az+=2*Math.PI;
-      Object.assign(orb,{speed:9,taz:az,tel:.5,td:reach(az,.5)*WIDE,tx:0,tz:0});
-      if(now)Object.assign(orb,{az,el:.5,d:orb.td,x:0,z:0});
-      return {az,el:.5,d:orb.td,x:0,z:0};
+      const all=reach(az,.5)*WIDE, o={az,el:.5,d:all,x:0,z:0};
+      if(pts.near) {
+        // The fight, not the empty street: from as close as keeps every aircraft in the picture.
+        const v=new THREE.Vector3(),n=pts.length;
+        for(const q of pts){o.x+=q.x/n;o.z+=q.z/n;}
+        o.x=clamp(o.x,-inside.x*.7,inside.x*.7);o.z=clamp(o.z,-inside.z*.6,inside.z*.6);
+        for(o.d=pts.near;o.d<all;o.d+=.05){
+          aim(o);
+          if(pts.every(q=>{v.copy(q).project(cam);return v.z<1 && v.x>m[0]*2-1 && v.x<1-m[2]*2 && v.y<1-m[1]*2 && v.y>m[3]*2-1;}))break;
+        }
+        if(o.d>=all)Object.assign(o,{d:all,x:0,z:0});
+      }
+      Object.assign(orb,{speed:9,taz:az,tel:o.el,td:o.d,tx:o.x,tz:o.z});
+      if(now)Object.assign(orb,{az,el:o.el,d:o.d,x:o.x,z:o.z});
+      return o;
     }
     let best = null; const v = new THREE.Vector3(), L = m[0] * 2 - 1, R = 1 - m[2] * 2, T = 1 - m[1] * 2, B = m[3] * 2 - 1; let cx = 0, cz = 0; for (const q of pts) { cx += q.x / pts.length; cz += q.z / pts.length; }
     if (J.limits) { const ok = azs.filter(a => Math.cos(a - keep(a)) > .95); azs = (ok.length ? ok : azs).map(keep); }
-    for (const az of azs) for (const el of !blur ? [1.24,1.12] : W < HH ? [1.02, .8] : HH / W < .62 ? [.6, .8] : [.72, .9]) for (let d = .6; d < (surface.domain ? 4.2 : 2.4) && (!best || d < best.d - .05); d += .04) {
+    for (const az of azs) for (const el of !blur ? [1.24,1.12] : W < HH ? [1.02, .8] : HH / W < .62 ? [.8, .95] : [.72, .9]) for (let d = .6; d < (surface.domain ? 4.2 : 2.4) && (!best || d < best.d - .05); d += .04) {
       const o = { az, el, d, x: cx, z: cz }; let ok = false; for (let k = 0; k < 7; k++) {
         aim(o); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const q of pts) { v.copy(q).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
         ok = x0 >= L && x1 <= R && y0 >= B && y1 <= T; if (ok || x1 - x0 > R - L + .02 || y1 - y0 > T - B + .02) break; const h = Math.tan(cam.fov * Math.PI / 360) * cam.position.distanceTo(v.set(o.x, .01, o.z)), ex = ((x0 + x1) - (L + R)) / 2 * h * cam.aspect, ey = ((y0 + y1) - (T + B)) / 2 * h / Math.sin(el), c = Math.cos(az), n = Math.sin(az); o.x += n * ex - c * ey; o.z += -c * ex - n * ey;
@@ -229,6 +252,14 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
       hand();
       orb.taz = keep(orb.taz + dx * 3.4);
       orb.tel = clamp(orb.tel + dy * 2.4, blur ? .2 : inside ? .14 : surface.domain ? .33 : .72, 1.38);
+    },
+    /** moves over the board as the commander looks at it: x to the right, y ahead, in seconds of travel */
+    pan(x, y) {
+      hand(14);
+      const v = orb.td * .85, c = Math.cos(orb.taz), s = Math.sin(orb.taz);
+      const edge = surface.domain ? surface.width/2 : .6, depth = surface.domain ? surface.depth/2 : .4;
+      orb.tx = clamp(orb.tx + (s * x - c * y) * v, -edge, edge);
+      orb.tz = clamp(orb.tz + (-c * x - s * y) * v, -depth, depth);
     },
     /** the table follows the hand: what lay under (u0, v0) of the screen lies under (u1, v1) afterwards, seen from k times as far */
     grab(u0, v0, u1, v1, k = 1, speed, twist = 0) {

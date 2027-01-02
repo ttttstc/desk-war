@@ -52,6 +52,15 @@ async function cameraCheck(browser, root) {
     await page.mouse.up({button:'right'});
   }
   const orbited=await view();
+  // A plain left-button drag over open ground turns the view too, and selects nothing.
+  await page.mouse.move(130,190);
+  await page.mouse.down();
+  await page.mouse.move(430,190,{steps:6});
+  await page.mouse.up();
+  const dragged=await view();
+  assert(Math.abs(dragged.az-orbited.az)>.5, 'left drag turns the view');
+  assert.deepEqual(dragged.selected,start.selected);
+  assert.equal(dragged.orders,0);
   assert.deepEqual(errors,[]);
   assert(Math.abs(turned.az-start.az+.9)<.025 && Math.abs(turned.d-start.d)<.01, 'twist at constant span');
   assert(Math.abs(scaled.az-turned.az)<.025 && scaled.d<turned.d*.7, 'pinch without twisting');
@@ -61,7 +70,7 @@ async function cameraCheck(browser, root) {
   assert(orbited.az-scaled.az>Math.PI*2, 'full rotation by mouse');
   assert.deepEqual(orbited.selected,start.selected);
   assert.equal(orbited.orders,0);
-  console.log('横屏双指旋转、缩放平移、鼠标整圈环绕及保留选区通过');
+  console.log('横屏双指旋转、缩放平移、鼠标左右键环绕及保留选区通过');
   await page.close();
 }
 

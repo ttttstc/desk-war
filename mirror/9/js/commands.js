@@ -24,7 +24,7 @@ export function ground(F, x, z) {
 export function tacticalControls({ getGame, active, cancelPower, message, look, base }) {
   const panel = $('command'), bar = $('selection'), count = $('selectedCount'), box = $('lasso'), land = $('land');
   const multi = $('multi'), orbit = $('orbit'), all = $('all'), chips = $('squads'), slots = [...document.querySelectorAll('#groups button')];
-  let action = '', additive = false, camera = false, last = null, size = -1, shown = '', turn = 0;
+  let action = '', additive = false, boxing = false, last = null, size = -1, shown = '', turn = 0;
   const groups = new Map(), cards = new Map();
 
   function arm(k) {
@@ -33,12 +33,13 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
     document.body.dataset.order = k;
   }
   function toggleAdd(on) { additive = on; multi.setAttribute('aria-pressed', on); }
-  // Air patrols are small enough that a normal swipe should move the
-  // view. Invert only the drag tool, keeping tap orders and Shift selection.
-  let airMap=false;
-  function toggleCamera(on) {
-    camera=on;
+  // A swipe moves the view on every map. The box tool lends the drag to the
+  // selection until the next order; Shift does the same for one drag.
+  let onBoard=false;
+  function toggleBox(on) {
+    boxing=on;
     orbit.setAttribute('aria-pressed',on);
+    document.body.toggleAttribute('data-boxing',on);
   }
   const chosen = () => { const G = getGame(); return alive(G).filter(u => G.sel.has(u.id)); };
   const pick = (units, add) => {
@@ -116,11 +117,11 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
   }
   function reset(virtual) {
     cancelRoute();groups.clear(); shown = ''; size = -1; turn = 0;
-    airMap=virtual && getGame().field.surface.domain==='air';
-    orbit.textContent=airMap?'框选':'旋转';glyph(orbit,airMap?'marquee':'turn');
+    onBoard=virtual;
+    orbit.textContent='框选';glyph(orbit,'marquee');
     glyph(all,'all');glyph(multi,'add');glyph($('takeControl'),'drive');
-    orbit.title=airMap?'切换拖动框选和旋转。按住 Shift 拖动可加选':'拖动旋转视角。双指平移、缩放或旋转';
-    clear(); toggleCamera(false); orbit.hidden = !virtual;
+    orbit.title='拖动拉框选择部队（B）。按住 Shift 拖动也可框选';
+    clear(); toggleBox(false); orbit.hidden = !virtual;
     box.classList.remove('on');
   }
 
@@ -155,12 +156,12 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
     if (G.sel.size === list.length) return clear();
     toggleAdd(false); pick(list, false);
   };
-  multi.onclick = () => { cancelPower(); arm(''); toggleAdd(!additive); toggleCamera(false); };
-  orbit.onclick = () => { cancelPower(); arm(''); toggleCamera(!camera); toggleAdd(false); };
+  multi.onclick = () => { cancelPower(); arm(''); toggleAdd(!additive); toggleBox(false); };
+  orbit.onclick = () => { cancelPower(); arm(''); toggleBox(!boxing); toggleAdd(false); };
   // After a fast canvas swipe mobile Chromium can deliver touchend
   // without a click. Consume a tap released over the same camera button.
   $('viewTools').addEventListener('touchend', e => {
-    if (!airMap || !e.cancelable || e.touches.length || e.changedTouches.length!==1) return;
+    if (!onBoard || !e.cancelable || e.touches.length || e.changedTouches.length!==1) return;
     const b=e.target.closest('button'), p=e.changedTouches[0];
     if (!b || !b.contains(document.elementFromPoint(p.clientX,p.clientY))) return;
     e.preventDefault();
@@ -169,7 +170,7 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
   const ids = units => together(units.map(u => u.id));
   /** orders that need no place on the table are given at once, the others wait for a tap */
   function order(k) {
-    cancelPower(); toggleAdd(false); toggleCamera(false);
+    cancelPower(); toggleAdd(false); toggleBox(false);
     if (!getGame().sel.size) return;
     if (k !== 'hold' && k !== 'free' && k!=='retreat') return arm(k === action ? '' : k);
     if (!getGame().command([k==='retreat'?'retreat':k === 'hold' ? 'h' : 'f', ids(chosen())])) return;
@@ -180,7 +181,8 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
   addEventListener('keydown', e => {
     if (!active() || typing(e)) return;
     const k = e.key.toLowerCase(), digit = /^Digit([1-9])$/.exec(e.code)?.[1];
-    if (e.key === 'Escape') { cancelPower(); action ? arm('') : clear(); toggleCamera(false); }
+    if (e.key === 'Escape') { cancelPower(); action ? arm('') : clear(); toggleBox(false); }
+    else if (k === 'b' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) { if (!orbit.hidden) orbit.click(); }
     else if (digit) { e.preventDefault(); e.ctrlKey || e.metaKey ? store(+digit) : recall(+digit); }
     else if (k === 'a' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); all.click(); }
     else if (KEYS[k] && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) order(KEYS[k]);
@@ -266,6 +268,15 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
       G.ping(...dest,advance ? 1 : 0); arm(''); toggleAdd(false);
     }
   }
+  /** does this drag begin on own troops: then it draws their route. Others than the chosen ones are chosen first */
+  function grabs(p,W,H){
+    const G=getGame();
+    if(action || boxing || additive)return false;
+    const u=G.pickUnit(p.x0,p.y0,W,H,p.touch?16:9,G.me);
+    if(!u)return false;
+    if(!G.sel.has(u.id)){G.sel.clear();setGroup(G,u,true);last=null;sync();}
+    return true;
+  }
   // Keep the corners of a stroke, with at most five destinations on the wire.
   function trace(p,W,H){
     const G=getGame(),stroke=G.stroke??=[];
@@ -299,5 +310,6 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
     }
     G.ping(...path.at(-1),0);
   }
-  return {trace,finishRoute,cancelRoute,get canRoute(){return !!getGame().sel.size && !action && !camera && !additive;}, tap, drag, hover, restore, sync, reset, disarm:() => arm(''), get camera(){return airMap ? !camera && !additive : camera;}, get armed(){return !!action;} };
+  return {trace,finishRoute,cancelRoute,grabs, tap, drag, hover, restore, sync, reset, disarm:() => arm(''), /** a drag selects instead of moving the view: always with a real camera, whose view is in the hand */
+    get boxing(){return !onBoard || boxing || additive;}, get armed(){return !!action;} };
 }
