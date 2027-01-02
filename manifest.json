@@ -5776,26 +5776,26 @@
   },
   {
    "path": "fonts/desk-number.woff2",
-   "bytes": 7944,
-   "sha256": "8ff67a9d25d73f9705a3232a5acadbf7f82508c62a1cd53bb1ca47651e223404",
+   "bytes": 7912,
+   "sha256": "fe27e9483d8a22d3ac916bbfa8472a7ae0a6ec137f2c7ab935eebc63e7107462",
    "local": true
   },
   {
    "path": "fonts/desk-sans-500.woff2",
-   "bytes": 165780,
-   "sha256": "a4e3deb850b3b9fbe84002605480ab6bc27410a4ce42622c8e347085d908703a",
+   "bytes": 165756,
+   "sha256": "5f0ee7ac4965df67cda9300f91a0bb6600bb9b75d26e631fbdd9c89c2e6abeae",
    "local": true
   },
   {
    "path": "fonts/desk-sans-800.woff2",
-   "bytes": 167820,
-   "sha256": "ec22e0ccaa72b25f9c910a67643bc15229ccab2aa338bc85faf7a455ed0251d2",
+   "bytes": 168004,
+   "sha256": "f1cfd9cb8a049a4a1aa19740d9587fd1113653fd4f90ae7a62c59f2a4ef55ec3",
    "local": true
   },
   {
    "path": "fonts/desk-title.woff2",
-   "bytes": 155940,
-   "sha256": "f347ed8bd26581b67e7e636d1dcfe7337899acd9b07935faf8f847d2c99bf656",
+   "bytes": 155820,
+   "sha256": "d19a6cd144c834247f911cdfab37f15cb34c222b02f9306bdd0f30ac3984a718",
    "local": true
   },
   {
@@ -7937,14 +7937,14 @@
   },
   {
    "path": "war/polar/js/fx.js",
-   "bytes": 12141,
-   "sha256": "dc54b3823eef71f18df22042d828999d13d3204eba7973157b3c9d7462cf3131",
+   "bytes": 12243,
+   "sha256": "3d2bccb6e606febc88bba352f981c5ddc99e62b5aafcf3ff1ee9247c4e6b83cb",
    "local": true
   },
   {
    "path": "war/polar/js/game.js",
-   "bytes": 57210,
-   "sha256": "155c7b93bc772ef8dd5678c44d735290e35d034967c0cf85d8c84a2207f275cb",
+   "bytes": 57344,
+   "sha256": "d258d1db579e9b183e90081ecaa6caa1c01b9df3322d6217bae1e92dab05524b",
    "local": true
   },
   {
@@ -7961,8 +7961,8 @@
   },
   {
    "path": "war/polar/js/main.js",
-   "bytes": 21089,
-   "sha256": "06149053fa6c33120ab0cabb4e2950ce13ef9bcd8f3389d28cb15b9914bf1879",
+   "bytes": 21179,
+   "sha256": "8dc895621bb280524cf9a0eea36ce04eb6036beed32b742fb405e35decb124b4",
    "local": true
   },
   {
@@ -8003,8 +8003,8 @@
   },
   {
    "path": "war/polar/polar.css",
-   "bytes": 14581,
-   "sha256": "d3fcba2c7474a732467ba8f63c8e034686be6ad7e010b192411e974960eeaae9",
+   "bytes": 14618,
+   "sha256": "7a5424e0c54d7dbbdc7e6e4f9515b0b22b3711b251c43aac2becc79bd10fe0c2",
    "local": true
   },
   {
@@ -11731,6 +11731,6 @@
  "absent": [],
  "totals": {
   "files": 1934,
-  "bytes": 330735545
+  "bytes": 330735916
  }
 }
