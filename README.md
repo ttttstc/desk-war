@@ -1,8 +1,9 @@
-# 桌面战争 · 军团对战与六国小队
+# 桌面战争 · 桌面对战与海陆空任务
 
 - 军团对战来源：<https://greenlightdash.pro/table-wars/>（WordPress 页，iframe 指向 `https://dl.greenlightdash.pro/forge/live/table-wars/index.html?v=9`）
 - 抓取时间：2026-12-28（UTC）｜线上版本：**v9**（`9/` 目录）
 - 六国小队来自本地 table-war2 的 desk-battle 修改版。两种玩法共用大厅、照片和视频识别编辑器以及本机战场库，各自独立加载和运行。
+- 大厅还可直达 AC-130 街机、AC-130 战役、雪境狙击和潜航突击。四个入口共用 [中文无声资源包](tools/war/README.md)，选择模式后才按需下载。战役进度保存在当前浏览器，与桌面对战的本机档案分开。
 - 验证方式：静态校验（sha256/引用审计）+ REA 静态分析 + REA 无头浏览器运行时捕获（见 §4）
 
 [在线试玩](https://ttttstc.github.io/desk-war/) · 手机请横屏打开。

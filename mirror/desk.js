@@ -36,7 +36,7 @@ window.Desk = (() => {
     } catch { /* Browser controls, including manual rotation, remain available. */ }
   }
   addEventListener('DOMContentLoaded', () => {
-    if (!mobile) return;
+    if (!mobile || document.body.classList.contains('dw-lobby')) return;
     const cover = document.createElement('div');
     cover.id = 'dwRotate';
     cover.innerHTML = '<div><span aria-hidden="true">↻</span><strong>请横屏游玩</strong><p>将手机横过来，双手操控战场</p><button>尝试全屏</button></div>';
