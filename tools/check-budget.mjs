@@ -19,18 +19,19 @@ function fight(a,b,seed,seat) {
   assert(g.over);
   return g.over.winner===seat?'胜':g.over.winner<0?'平':'负';
 }
-for(const [base,max,extra] of [[50,53,'mortar'],[100,108,'zbl08'],[200,216,'ztz100'],[300,324,'ztz100']]){
+for(const [base,max,...extra] of [[50,53,'mortar'],[100,108,'zbl08'],[200,216,'ztz100'],[300,324,'ztz100','zbl08']]){
   const results=[[],[]];
   for(const seed of [131,241]){
     let x=seed;
     const rand=()=> (x=Math.imul(1664525,x)+1013904223>>>0)/4294967296;
     const A=autoTake(rand,base,{},false,'land','cn');
     const B=autoTake(rand,base,{},false,'land','us');
-    const more={...A,[extra]:(A[extra]||0)+1};
+    const more={...A};
+    for(const k of extra)more[k]=(more[k]||0)+1;
     assert(worth(more)<=max && worth(more)-worth(A)===max-base);
     for(const seat of [0,1])for(const [i,army] of [A,more].entries()){
       results[i].push(fight(forces(army,[],'cn'),forces(B,[],'us'),seed,seat));
     }
   }
-  console.log(base,extra,results[0].join(''),'→',results[1].join(''));
+  console.log(base,extra.join('+'),results[0].join(''),'→',results[1].join(''));
 }
