@@ -22,11 +22,16 @@ const near=(a,b)=>assert(Math.abs(a-b)<.0002,a+' != '+b);
   const idle=make('hard');
   assert(!idle.command(0,['f',[]]));run(idle,46);
   assert(!idle.over,'no artificial command deadline');
-  const B=make('easy'),[a,b,e]=B.veh;
-  B.damage(a,10,e,0,1,'shell');const full=(a.max-a.hp)/.95;
-  B.command(0,['h',together([b.id])]);
-  B.damage(b,10,e,0,1,'shell');near(b.max-b.hp,full*.8);
-  run(B,19);const before=b.hp;B.damage(b,10,e,0,1,'shell');near(before-b.hp,full*.95);
+  // The difficulty changes how clever the computer is and nothing else: no side
+  // gets a bonus, and the player's own troops behave alike on both.
+  const hits=[null,'easy','hard'].map(d=>{
+    const B=make(d),[a,b,e]=B.veh;
+    B.command(0,['h',together([b.id])]);
+    for(const [u,by] of [[a,e],[b,e],[e,a]])B.damage(u,10,by,0,1,'shell');
+    return [a,b,e].map(u=>u.max-u.hp);
+  });
+  assert.deepEqual(hits[1],hits[0]);assert.deepEqual(hits[2],hits[0]);
+  assert.deepEqual([make(),make('easy'),make('hard')].map(B=>B.ops.wit),[[1,1],[1,0],[1,2]]);
 }
 {
   const B=make(),[a,b]=B.veh;

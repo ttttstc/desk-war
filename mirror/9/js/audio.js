@@ -8,7 +8,7 @@ export class Audio3 {
   unlock() {
     if (!this.ctx) {
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { }
-      const c = this.ctx = new C({ latencyHint: 'interactive' }); this.master = c.createGain(); this.master.gain.value = this.on ? .9 : 0; const k = c.createDynamicsCompressor(); k.threshold.value = -16; k.ratio.value = 5; k.attack.value = .004; k.release.value = .22; this.master.connect(k).connect(c.destination);
+      const c = this.ctx = new C({ latencyHint: 'interactive' }); this.master = c.createGain(); this.master.gain.value = this.on ? this.level ?? .9 : 0; const k = c.createDynamicsCompressor(); k.threshold.value = -16; k.ratio.value = 5; k.attack.value = .004; k.release.value = .22; this.master.connect(k).connect(c.destination);
       this.ready = Promise.all(FILES.map(async n => { try { const r = await fetch(`${this.base}${n}.mp3`); if (!r.ok) return; this.buf[n] = await c.decodeAudioData(await r.arrayBuffer()); } catch (e) { console.warn('sound', n, e?.message); } })).then(() => this.beds());
     }
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => { });
@@ -48,7 +48,8 @@ export class Audio3 {
     });
   }
   quiet() { if (this.ctx) { const t = this.ctx.currentTime; this.engineG?.gain.setTargetAtTime(0, t, .3); this.droneG?.gain.setTargetAtTime(0, t, .3); } }
-  mute(m) { this.on = !m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : .9, this.ctx.currentTime, .03); }
+  /** 0 is silence, .9 is as loud as it was mixed */
+  volume(v) { this.level = v; this.on = v > 0; if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, .03); }
   /** the railgun loads: two notes that climb, a little rough, until the shot cuts them off */
   whine(pos, cam, T) {
     const c = this.ctx; if (!c || !this.on || this.hush || c.state !== 'running') return; const t = c.currentTime, g = c.createGain(), f = c.createBiquadFilter(), e = cam.matrixWorldInverse.elements, z = Math.hypot(e[0] * pos.x + e[4] * pos.y + e[8] * pos.z + e[12], e[1] * pos.x + e[5] * pos.y + e[9] * pos.z + e[13], e[2] * pos.x + e[6] * pos.y + e[10] * pos.z + e[14]), v = .11 * Math.min(1.15, 1 / (.45 + z / 16));

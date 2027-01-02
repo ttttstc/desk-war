@@ -2,6 +2,7 @@
 // logistic fit over the results gives every type a value in points.
 // node tools/rate.mjs air|sea|land seconds results.jsonl   (several at once may share a file)
 // node tools/rate.mjs air|sea|land fit results.jsonl
+// node tools/rate.mjs air|sea|land table results.jsonl   prints the entries of mirror/9/js/might.js
 import fs from 'node:fs';
 import {battlefields} from './battlefields.mjs';
 import {SCALES} from '../mirror/9/js/operations.js';
@@ -12,7 +13,7 @@ import {PERKS} from '../mirror/9/js/battle.js';
 import {EQUIPMENT} from '../mirror/9/js/arsenal.js';
 
 const [domain,mode,file]=process.argv.slice(2);
-if(mode==='fit')fit();else sample(+mode*1000);
+if(mode==='fit'||mode==='table')fit();else sample(+mode*1000);
 
 function sample(ms) {
   const fields=[...battlefields([])].filter(q=>(q.s.domain||'land')===domain)
@@ -42,7 +43,7 @@ function sample(ms) {
 }
 
 function fit() {
-  const D=fs.readFileSync(file,'utf8').trim().split('\n').map(l=>JSON.parse(l));
+  const D=fs.readFileSync(file,'utf8').trim().split('\n').map(l=>JSON.parse(l)).map(plain).filter(d=>d.w>=0);
   const K=[...new Set(D.flatMap(d=>[...d.a,...d.b]))],at=new Map(K.map((k,i)=>[k,i])),n=K.length;
   const X=D.map(d=>{const x=Array(n).fill(0);for(const k of d.a)x[at.get(k)]++;for(const k of d.b)x[at.get(k)]--;return x;});
   const c=K.map(k=>SHOP[k].cost), loose=10;   // how firmly today's price holds a value back
@@ -57,8 +58,20 @@ function fit() {
     const d=solve(H,g);w=w.map((v,i)=>v+d[i]);
     s=w.reduce((t,v,i)=>t+v*c[i],0)/c.reduce((t,v)=>t+v*v,0);
   }
+  if(mode==='table') {
+    // A rarely seen type stays near its price, and nothing strays beyond a third.
+    console.log('  // '+domain+'，'+D.length+' 场');
+    return console.log(K.map((k,i)=>[k,Math.min(1.35,Math.max(.7,w[i]/s/c[i]))*c[i]]).sort(([a],[b])=>a<b?-1:1)
+      .map(([k,v])=>k+':'+v.toFixed(1)).join(',').replace(/(.{100,}?,)/g,'$1\n').replace(/^/gm,'  ')+',');
+  }
   console.log(D.length+' 场');
   K.map((k,i)=>[k,c[i],w[i]/s]).sort((a,b)=>b[2]-a[2]).forEach(([k,p,v])=>console.log(k.padEnd(14),'现价',String(p).padStart(3),'  战力',v.toFixed(1)));
+}
+// National matches name the sides and list the armies as counts.
+// Foot soldiers of every nation share one value.
+function plain(d) {
+  const list=A=>Object.entries(A).flatMap(([k,n])=>Array(n).fill(/^(squad|mortar|sam|sniper|operator)_/.test(k)?k.split('_')[0]:k));
+  return d.TA ? {a:list(d.flip?d.TE:d.TA),b:list(d.flip?d.TA:d.TE),w:d.w} : d;
 }
 function solve(H,g) {
   const A=H.map((r,i)=>[...r,g[i]]),n=g.length;

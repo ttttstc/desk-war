@@ -122,7 +122,7 @@ export function maneuverStep(B,dt){
   B.nextReview=B.t+.5;
   for(const u of B.veh)if(u.alive && !u.air)conceal(B,u);
   for(const team of [0,1]){
-    if(B.ops.mission && B.hands[team])continue;
+    if(B.ops.mission && B.hands[team] || !B.wit(team))continue;
     const group=B.veh.filter(u=>u.team===team && u.alive && !u.air && !u.T.ram && !u.protected);
     if(group.length<2 || group.filter(u=>u.order?.withdraw||u.order?.resumeAt).length>=Math.max(1,Math.floor(group.length/4)))continue;
     const hurt=group.find(u=>!u.hand && (!B.hands[team] || !u.order || u.order.delegated) && u.hp<u.max*.3 && B.t>=(u.nextRetreat||0) && !u.order?.withdraw &&

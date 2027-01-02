@@ -8,9 +8,10 @@
   const session = read().session;
   const active = () => !!session && read().session === session;
   const level = xp => Math.min(30, 1 + Math.floor(xp / 300));
+  const tiers = [50,100,200,300];
   const budget = base => {
-    const row = [[0,0,0,0],[0,1,2,3],[1,2,4,6],[1,3,6,9],[2,5,8,12],[2,6,10,14],[3,8,12,16]];
-    return base + (active() ? row[Math.floor(level(read().xp)/5)][[50,100,150,200].indexOf(base)] || 0 : 0);
+    const row = [[0,0,0,0],[0,1,3,4],[1,2,6,9],[1,3,9,13],[2,5,12,18],[2,6,14,21],[3,8,16,24]];
+    return base + (active() ? row[Math.floor(level(read().xp)/5)][tiers.indexOf(base)] || 0 : 0);
   };
   function save(p) {
     try { localStorage.setItem(key, JSON.stringify(p)); return true; }
@@ -81,7 +82,7 @@
       const d=document.querySelector('#profileDialog');
       d.querySelector('h2').textContent=logged?'指挥官 Lv.'+lv:'本机档案';
       d.querySelector('p').textContent=logged?
-        '战功 '+p.points+' · 编队额度 '+[50,100,150,200].map(budget).join(' / ')+'\n每日登录 +30，首胜额外 +30。胜利 +20，失利 +5，战役首次通关额外 +50。\n退出后进度保留在此浏览器。':
+        '战功 '+p.points+' · 编队额度 '+tiers.map(budget).join(' / ')+'\n每日登录 +30，首胜额外 +30。胜利 +20，失利 +5，战役首次通关额外 +50。\n退出后进度保留在此浏览器。':
         '登录后开始累计经验和战功，每日登录获得 30 战功。\n本机共用一个档案，仅保存在此浏览器。清除网站数据会丢失进度。';
       const confirm=d.querySelector('#switchProfile');
       confirm.textContent=logged?'退出登录':'登录本机档案';

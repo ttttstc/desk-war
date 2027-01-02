@@ -3,8 +3,9 @@ import { infantry, roleOf, savedKey } from './infantry.js';
 // The army screen: units and strikes for points, veterans of earlier fights, the army the computer picks, and who places the units. The rules (prices, ranks) are in army.js.
 import { EQUIPMENT, NATIONS } from './arsenal.js';
 import { MGS, PERKS, TYPES } from './battle.js';
+import { wingArm } from './shipwar.js';
 import { MAN } from './squads.js';
-import { MOST, BUDGETS, SHOP, KINDS, ALL, HERO, worth, many, units, fits, forces, autoTake, autoArmy, rank, homecoming, famed, sign, tally, branch, eligible, origin, rivals } from './army.js';
+import { MOST, BUDGETS, STANDARD, points, SHOP, KINDS, ALL, HERO, worth, many, units, fits, forces, autoTake, autoArmy, rank, homecoming, famed, sign, tally, branch, eligible, origin, rivals } from './army.js';
 
 const $ = s => document.querySelector(s), any = () => Math.random(), el = (n, c, t) => { const e = document.createElement(n); if (c) e.className = c; if (t != null) e.textContent = t; return e; };
 /** army: new units and strikes; vets: all veterans at home; along: the ids of those who come along; builds: armies with a streak or a name; sent: the army of the last fight */
@@ -38,7 +39,7 @@ export const muster = {
     for (const b of $('#armySide').children) b.setAttribute('aria-pressed', +b.dataset.side === +enemy);
     $('#roleFilter').value = ''; filterCards(''); paint();
   },
-  changed: null, budget: 50, army: {}, vets: [], along: [], builds: [], sent: null, hand: false,
+  changed: null, budget: STANDARD, army: {}, vets: [], along: [], builds: [], sent: null, hand: false,
   get team() { return this.along.map(id => this.vets.find(v => v.id === id)).filter(v => v && (v.nation || '') === this.nation && eligible(v.k,this.domain,this.nation)); }, get worth() { return worth(this.army, this.team); }, get key() { const V = this.team; return this.nation + '/' + KINDS.map(k => many(this.army, k, V)).join(); }, get build() { return { nation:this.nation, b: this.budget, a: { ...this.army }, v: this.team.map(v => [v.k, rank(v), v.id]) }; }, forces() { return forces(this.army, this.team, this.nation); },
   /** other points: an army that used all of them, or is now too dear, is picked anew */
   limit(b) {
@@ -89,23 +90,22 @@ function validBag(a, nation, budget) {
 }
 function restore(domain) {
   muster.domain = domain;
-  if (domain === 'sea') muster.budget = 100;   // open water has room for a whole task group
   try {
     const q = JSON.parse(localStorage.getItem(keyFor()));
-    if (BUDGETS.includes(q?.b)) {
+    if (points(q?.b)) {
       muster.nation = validNation(q.nation);
-      muster.budget = q.b; muster.hand = !!q.h;
+      muster.budget = points(q.b); muster.hand = !!q.h;
       muster.vets = (q.v || []).map(v=>v && ({...v,k:savedKey(v.k,validNation(v.nation))})).filter(v => v?.n >= 1 && v.id > 0 && KINDS.includes(v.k) &&
         eligible(v.k,domain,validNation(v.nation))).map(v => ({ id:v.id|0, k:v.k, n:v.n|0, f:v.f|0,
         nation:validNation(v.nation), rescued:!!v.rescued, ...(v.name ? {name:clean(v.name)} : {}) }));
       for (const s of q.s || []) {
-        if (!s?.key || !s.a || !Array.isArray(s.v) || !BUDGETS.includes(s.b)) continue;
-        const nation = validNation(s.nation), a = validBag(s.a,nation,cap(s.b));
+        if (!s?.key || !s.a || !Array.isArray(s.v) || !points(s.b)) continue;
+        const nation = validNation(s.nation), a = validBag(s.a,nation,cap(points(s.b)));
         const v = s.v.map(e=>Array.isArray(e)?[savedKey(e[0],nation),...e.slice(1)]:e).filter(e => Array.isArray(e) && KINDS.includes(e[0]) &&
           eligible(e[0],domain,nation) && e[1] > 0 && e[1] <= HERO).slice(0,100);
         if (!v.length && !units(a)) continue;
         const key = sign({nation,a,v});
-        if (!muster.builds.some(o => o.key === key)) muster.builds.push({key,nation,b:s.b,a,v,
+        if (!muster.builds.some(o => o.key === key)) muster.builds.push({key,nation,b:points(s.b),a,v,
           now:s.now|0,best:s.best|0,won:s.won|0,...(s.name ? {name:clean(s.name)} : {})});
       }
       muster.army = validBag(q.a,muster.nation,muster.cap);
@@ -191,7 +191,8 @@ function capability(k) {
   }
   const ground = g.dps ? g.dps * g.time : g.dmg * (g.n || 1);
   if (t.fighter) return {ground:0, air:t.alt.dmg*t.alt.n, arms:t.arms};
-  if (t.ship) return {ground, air:MGS[t.roof].jetDmg*MGS[t.roof].n};
+  // A ship is its first salvo and the interceptors it carries.
+  if (t.ship) return {ground:t.arms?t.arms[0].dmg*t.arms[0].n:ground, air:(t.sams||[]).reduce((n,l)=>n+l.count,0)};
   const mainAA = ['round','beam','missile'].includes(g.kind);
   const mg = !t.noAA && (!t.air || t.copter) && MGS[t.roof || 'light'];
   const air = mainAA ? ground * (g.air || 1) : !mg ? 0 : mg.sky
@@ -208,15 +209,20 @@ function defence(k,full=false) {
   const values=['耐久 '+health+(count>1?'×'+count:'')];
   if(t?.torpedo)values.push('鱼雷 ×'+t.torpedo.count);
   if(t?.carrier)values.push('舰载机上限 '+t.deck+' · 空射弹 ×'+t.wingAmmo);
-  if(t?.ship)values.push(t.sam?'防空 '+t.sam.name+' ×'+t.sam.count:'近防炮 ×'+t.aps);
+  if(t?.ship)values.push(full||!t.sams?.length?'末端 '+t.ciws:(t.arms?t.arms[0].name+' · ':'')+t.sams[0].name);
   else if(t?.air)values.push(t.flares?'诱饵 ×'+t.flares:'无诱饵');
   else if(t?.arm && t.arm[0]<1)values.push('正防 '+Math.round((1-t.arm[0])*100)+'%');
   else values.push(t?'轻装甲':'可卧倒');
   if(full && t) {
     if(t.arm)values.push('正面／侧面／背面承伤 '+t.arm.map(v=>Math.round(v*100)+'%').join(' / '));
-    if(t.aps)values.push(t.ship?'近防炮 ×'+t.aps:'主动防护 ×'+t.aps);
+    if(t.aps){if(!t.ship)values.push('主动防护 ×'+t.aps);}
+    if(t.ship){
+      values.push('探测 '+t.mast);
+      for(const l of t.sams||[])values.push('防空 '+l.name+' ×'+l.count+' · '+l.reach+' 内');
+    }
+    if(t.carrier)values.push('空射 '+[...new Set((t.wingOptions||[t.carrier]).map(w=>wingArm({type:k,T:t},w)))].join(' / '));
     if(t.gun.reload && !t.arms)values.push('装填 '+Number((t.gun.reload*pace.reload).toFixed(2))+' 秒');
-    if(t.arms)for(const a of t.arms)values.push(a.name+' '+a.tag+' ×'+a.count);
+    if(t.arms)for(const a of t.arms)values.push((t.ship?'反舰 ':'')+a.name+' '+a.tag+' ×'+a.count+(t.ship?' · 射程 '+Math.round(t.lock*a.reach):''));
     else if(t.racks)values.push('导弹 ×'+t.racks);
   }
   const row=el('div','protection');
@@ -234,7 +240,7 @@ function ratings(k) {
     return row;
   }
   const values = TYPES[k]?.fighter ? p.arms.map(a=>[a.name,a.dmg*a.n]) :
-    [[TYPES[k]?.ship ? '对舰' : '对地',p.ground],['对空',p.air]];
+    [[TYPES[k]?.ship ? '对舰' : '对地',p.ground],[TYPES[k]?.ship ? '拦截弹' : '对空',p.air]];
   for (const [label,v] of values) {
     const item = el('div','',label+' ');
     item.append(el('strong','',rating(v)));
@@ -262,7 +268,7 @@ const ratingHelp = '正防为正面直击减伤。溅射、燃烧等伤害另算
 function buildGuide() {
   const dialog = $('#guide'), list = $('#guideList');
   const note = muster.domain === 'air' ? '每型导弹标出一轮基础伤害。战机只带导弹和诱饵弹，各型导弹分别装填，打空后自动补满。预警机共享航迹，锁定距离增加 20%。'
-    : muster.domain === 'sea' ? '开雷达看得远，也会暴露方位。反舰导弹要齐射才能突破区域防空、近防炮和干扰弹。掠海弹发现得晚，超音速弹难拦截，高超音速弹数量少。舰射导弹、舰载机空射弹和鱼雷不会自动补充。航母只放飞舰载机，防空依靠近防炮和护航舰。鱼雷可转向躲避。'
+    : muster.domain === 'sea' ? '开雷达看得远，也会暴露方位。反舰导弹要齐射才能突破区域防空、近防炮和干扰弹。掠海弹发现得晚，超音速弹难拦截，高超音速弹数量少。「对舰」是一轮齐射的总伤害，「拦截弹」是各层防空导弹的总数。导弹和鱼雷打完为止，只有决战阶段会给打空的军舰补一轮。航母靠舰载机进攻，自卫火力弱，需要护航舰掩护。鱼雷可转向躲避。'
     : ratingHelp;
   list.append(el('p','ratingHelp',note+' 各国没有额外加成，强弱只看装备本身。'));
   for (const [title, keys] of [['战场技能', PERKS], ...Object.entries(NATIONS).map(([id,name])=>[name,KINDS.filter(k=>origin(k)===id)])]) {

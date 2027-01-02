@@ -1,11 +1,11 @@
 import {CHAPTERS,missionFor} from './campaign.js';
-import {POSTS,TACTIC_COOLDOWN} from './operations.js';
+import {FINALE,POSTS,TACTIC_COOLDOWN} from './operations.js';
 import {glyph,sign,GLYPHS} from './glyphs.js';
 
 const $=s=>document.querySelector(s);
 // The pause guide also covers the icon-only controls.
 $('#legend').replaceChildren(...Object.entries({
-  drive:'第一人称',focus:'拉近所选部队',map:'看全图',turn:'拖动时旋转视角',marquee:'拖动时框选',idea:'计谋',
+  drive:'第一人称',focus:'拉近所选部队',map:'看全图',marquee:'拖动时框选',idea:'计谋',
   health:'显示或隐藏双方血条',scan:'侦察',smoke:'烟幕',feint:'佯攻',all:'全选',add:'多选'
 }).map(([k,text])=>{
   const e=document.createElement('li'),i=document.createElement('u');
@@ -49,7 +49,7 @@ export function briefing(map,allowed) {
     $('#campaign p').textContent=m.brief;
     $('#campaign ol').replaceChildren(...m.phases.map(p=>{
       const el=document.createElement('li');
-      el.textContent=p.text+sector(p)+(level.value==='hard'&&m.id==='parcel'&&p.kind==='escort'?' · 护卫车先入圈接应':'')+(p.seconds?' · '+p.seconds+' 秒':p.kind==='repel'?' · '+p.count+' 支敌军':'');
+      el.textContent=p.text+sector(p)+(p.seconds?' · '+p.seconds+' 秒':p.kind==='repel'?' · '+p.count+' 支敌军':'');
       return el;
     }));
     const s=progress(m).stage;
@@ -83,7 +83,7 @@ export function briefing(map,allowed) {
 
 /** how a free battle is won, in one line */
 export function victoryRule(o){
-  return o.win?'控制优势达到 '+o.win.need+' 点，或全歼敌军':'全歼敌机';
+  return o.win?'控制优势达到 '+o.win.need+' 点，或全歼敌军':o.sea?'全歼敌舰':'全歼敌机';
 }
 // Label the countdown so deployment and a victory in progress are distinct.
 let counted;
@@ -93,7 +93,7 @@ function situation(G,o){
     const left=Math.ceil(w.need-w.t);
     if(left<=10 && left>0 && counted!==left && w.rate)G.audio?.signal(w.team===G.me?'count':'danger');
     counted=left;
-    const rate=G.me?-w.rate:w.rate;
+    const rate=(G.me?-w.rate:w.rate)*(o.finale?FINALE.rate:1);
     return (w.team<0?'持平 ':w.team===G.me?'我方 ':'敌方 ')+Math.floor(w.t)+'/'+w.need+
       (rate?' '+(rate>0?'+':'−')+Math.abs(rate)+'/秒':'');
   }
@@ -153,14 +153,13 @@ export function operationHud(G,toast,aim) {
   const m=o.mission,p=m?.phases[o.stage];
   if(m && stage!==o.stage && o.stage>0)save(m,o.stage);
   stage=o.stage;
-  const command=o.difficulty==='easy' && o.commandUntil>B.t?'协防 '+Math.ceil(o.commandUntil-B.t)+'秒':'';
-  const values=[clock(Math.max(0,Math.ceil(o.limit-B.t)))+(command?' · '+command:''),
+  const values=[clock(Math.max(0,Math.ceil(o.limit-B.t))),
     // The task is spelled out when it begins; after that its number will do.
-    p?(stage+1)+'/'+m.phases.length+(B.t-o.phaseStart<7?'  '+p.text+(o.difficulty==='hard'&&m.id==='parcel'&&p.kind==='escort'?' · 护卫车先入圈':''):''):null,
+    p?(stage+1)+'/'+m.phases.length+(B.t-o.phaseStart<7?'  '+p.text:''):null,
     p?(p.seconds||p.count?Math.floor(o.objectiveTime)+' / '+(p.seconds||p.count):''):situation(G,o)];
   if(!p)posts(bar.children[1],G,o);
   bar.classList.toggle('news',!!m && B.t-o.arrived<3 || !m && !!o.taken && B.t-o.taken.t<4);
-  bar.classList.toggle('ahead',o.win?.team===G.me);bar.classList.toggle('danger',o.win?.team===1-G.me);bar.classList.toggle('paused',!!o.win?.paused);
+  bar.classList.toggle('ahead',o.win?.team===G.me);bar.classList.toggle('danger',o.win?.team===1-G.me);bar.classList.toggle('paused',!!o.win?.paused && o.win.team>=0);
   values.forEach((v,i)=>{const e=bar.children[i];if(v!==null && e.textContent!==v)e.textContent=v;});
 }
 export function finishChapter(B,win) {

@@ -6,13 +6,15 @@ import { infantry, roleOf } from './infantry.js';
 import { EQUIPMENT, NATIONS } from './arsenal.js';
 import { TYPES, PERKS } from './battle.js';
 
-export const BUDGETS = [50, 100, 150, 200];
+export const BUDGETS = [50, 100, 200, 300], STANDARD = 100;
+/** points of a saved army; the former 150 goes on as 200, so that nothing saved is lost */
+export const points = b => b === 150 ? 200 : BUDGETS.includes(b) ? b : 0;
 // price; `max`: as many of one kind for every 50 points as the COMPUTER takes, so that its armies stay mixed (the player is limited by the points alone); what it is for: a = holds the ground, s = strikes, f = fast or cheap, u = in the air, g = shoots at aircraft
 export const SHOP = {
   squad: { cost: 5, max: 6, as: 'a' }, operator: { cost: 2, max: 2, as: 'f' }, mortar: { cost: 3, max: 3, as: 'f' }, sam: { cost: 3, max: 2, as: 'g' }, sniper: { cost: 2, max: 2, as: 'f' }, biker: { cost: 3, max: 3, as: 'f' }, pickup: { cost: 6, max: 3, as: 'g' },
-  centauro: { cost: 10, max: 3, as: 'a' }, flak: { cost: 9, max: 2, as: 'g' }, segol: { cost: 12, max: 3, as: 'a' }, laser: { cost: 15, max: 2, as: 'a' },
-  plasma: { cost: 7, max: 2, as: 's' }, heavy: { cost: 16, max: 2, as: 'a' }, mech: { cost: 24, max: 2, as: 'a' }, rocket: { cost: 7, max: 2, as: 's' },
-  mlrs: { cost: 11, max: 1, as: 's' }, sau: { cost: 13, max: 2, as: 's' }, tos: { cost: 11, max: 1, as: 's' }, rail: { cost: 15, max: 1, as: 's' }, jammer: { cost: 4, max: 1, as: 'j' }, hornet: { cost: 8, max: 2, as: 'u' }, manta: { cost: 10, max: 2, as: 'u' }, heli: { cost: 16, max: 2, as: 'u' }, warthog: { cost: 18, max: 1, as: 'u' },
+  centauro: { cost: 10, max: 3, as: 'a' }, flak: { cost: 9, max: 2, as: 'g' }, segol: { cost: 12, max: 3, as: 'a' }, laser: { cost: 17, max: 2, as: 'a' },
+  plasma: { cost: 7, max: 2, as: 's' }, heavy: { cost: 14, max: 2, as: 'a' }, mech: { cost: 20, max: 2, as: 'a' }, rocket: { cost: 7, max: 2, as: 's' },
+  mlrs: { cost: 11, max: 1, as: 's' }, sau: { cost: 13, max: 2, as: 's' }, tos: { cost: 12, max: 1, as: 's' }, rail: { cost: 15, max: 1, as: 's' }, jammer: { cost: 4, max: 1, as: 'j' }, hornet: { cost: 8, max: 2, as: 'u' }, manta: { cost: 8, max: 2, as: 'u' }, heli: { cost: 13, max: 2, as: 'u' }, warthog: { cost: 18, max: 1, as: 'u' },
   strike: { cost: 4, max: 2, as: 'p' }, orbital: { cost: 4, max: 2, as: 'p' }, barrage: { cost: 4, max: 2, as: 'p' }, shield: { cost: 4, max: 2, as: 'p' },
 };
 for (const [id, { base, cost }] of Object.entries(EQUIPMENT)) SHOP[id] = { ...SHOP[base], cost, as: TYPES[id].aa ? 'g' : SHOP[base].as };
@@ -68,6 +70,30 @@ export function checked(q, budget) {
 export function autoTake(rand, budget, base = {}, strikes = true, domain = 'land', nation = '') {
   const keys = KINDS.filter(k => eligible(k,domain,nation));
   const start = Object.fromEntries(keys.filter(k => base[k] > 0).map(k => [k,base[k]]));
+  // A large air force is the standard one several times over: its mix, and so
+  // its strength, stays that of 100 points. Each brings its own early warning
+  // aircraft, so that no nation turns the price of a second one into an extra fighter.
+  // The budget is often what the player really spent, such as 99 or 197: it goes to the nearest size.
+  if (domain === 'air' && budget >= STANDARD*1.5 && !Object.keys(start).length) {
+    const sum = {}, count = Math.round(budget/STANDARD);
+    for (let n = 0; n < count; n++)
+      for (const [k,v] of Object.entries(autoTake(rand,Math.floor(budget/count),{},false,domain,nation))) sum[k] = (sum[k] || 0) + v;
+    return sum;
+  }
+  // Half a force is one early warning aircraft, one interceptor and one escort,
+  // and a second escort if the points allow. Only rosters that nearly use up the
+  // points are drawn from.
+  if (domain === 'air' && budget < STANDARD*.55 && !Object.keys(start).length) {
+    const by = role => keys.filter(k => EQUIPMENT[k].role === role), sets = [];
+    for (const w of by('awacs')) for (const a of by('intercept')) for (const b of by('escort')) for (const c of ['', ...by('escort')]) {
+      const A = {[w]:1, [a]:1, [b]:1};
+      if (c) A[c] = (A[c] || 0) + 1;
+      // Russia and Britain cannot get past 44 points, so nobody else uses every one.
+      if (worth(A) <= budget - 3) sets.push(A);
+    }
+    const top = Math.max(...sets.map(A => worth(A))), near = sets.filter(A => worth(A) >= top - 2);
+    if (near.length) return near[Math.floor(rand()*near.length)];
+  }
   if (domain !== 'land') {
     // Prices follow fighting value, so sums are uneven. One of each needed role
     // comes first, then whatever fills the points: at every spend keep the most
@@ -82,6 +108,8 @@ export function autoTake(rand, budget, base = {}, strikes = true, domain = 'land
       for(const [used,{bag,score}] of from)for(const k of choices) {
         const cost=used+SHOP[k].cost;
         if(cost>available)continue;
+        // A small task group cannot afford a big deck: it would sail without escorts.
+        if(EQUIPMENT[k].role==='carrier' && SHOP[k].cost>budget*.3)continue;
         if(EQUIPMENT[k].role==='carrier' && by('carrier').reduce((t,c)=>t+(bag[c]||0),0)>=Math.max(1,Math.floor(budget/100)))continue;
         // Small ships escort the big ones: a fleet is not a swarm of corvettes.
         const count=role=>by(role).reduce((t,c)=>t+(bag[c]||0),0);
@@ -135,12 +163,13 @@ export function autoTake(rand, budget, base = {}, strikes = true, domain = 'land
       A[k] = (A[k] || 0) + 1; points -= SHOP[k].cost;
       return true;
     };
-    const groups = Math.max(1, Math.floor(budget/50));
+    const groups = Math.max(1, Math.round(budget/50));
     for (let i = 0; i < groups; i++) {
       if (!job('squad').some(k=>base[k]) || i) add(job('squad'));
       add(armour);
-      if (points >= 25 && airDefence.length) add(airDefence);
-      else add(job('sam'));
+      // One long-range battery covers a hundred points; the next group brings a shoulder launcher.
+      const near=airDefence.filter(k=>TYPES[k].up<=12 || !(A[k]>=Math.max(1,Math.round(budget/100))));
+      if (!(points >= 25 && add(near))) add(job('sam'));
       if (!add(arty)) add(job('mortar'));
       if (points - 50*(groups-i-1) >= 8) add(support);
     }

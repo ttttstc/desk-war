@@ -3,7 +3,6 @@ import { Vector3, Matrix4, PerspectiveCamera, Color } from 'three';
 import { controllable, take, release } from './control.js';
 import { visible, radarRange, seekTime, lockRange, lastSeen } from './airspace.js';
 import { MAN } from './squads.js';
-import { airScale } from './arena.js';
 import { flightHud, lengthText } from './flight-hud.js';
 import { armOf, left } from './arms.js';
 import { seaHud } from './sea-hud.js';
@@ -63,8 +62,12 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   let watched=false, kills=0, hitAt=-9, hint='', hintUntil=0, lastPad=0, levelUntil=0;
   const aimers=new Map();
   // A pilot normally sees his aircraft from behind. The nose view is one tap away.
-  let nose=false, trail=null;
-  try{nose=localStorage.getItem('tw-nose')==='1';}catch{}
+  // The third view stands off and keeps the enemy in the picture.
+  // `wish` outlives a turn in a vehicle that has only two views.
+  let seat=0, wish=0, nose=false, trail=null;
+  const SEATS=['追尾视角','机头视角','缠斗视角 · 镜头盯住敌机'];
+  const place=n=>{const most=unit?.T.fighter||!unit?3:2;seat=n%most||0;nose=seat===1;trail=null;};
+  try{place(wish=+localStorage.getItem('tw-nose')||0);}catch{}
   const portrait=$('#targetCam'), lens=new PerspectiveCamera(26,1.4,.1,60), clearOld=new Color(), filmed=new WeakSet();
   let filmTarget=null;
   let sx=0,sy=0, moveX=0,moveY=0, dragX=0, dragY=0, lastHP=1;
@@ -175,7 +178,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     rails.classList.toggle('single',(u.T.arms||u.T.wingOptions||[]).length<2);
     if(ship)drawSea ||= seaHud(hud);
     tiltKey.hidden=!supported();
-    G.chase=!!u.T.fighter;
+    place(wish);G.chase=!!u.T.fighter&&!nose;
     lift.hidden=!u.air || !!u.T.plane;
     scope.hidden=!!u.T.plane || u.man && !u.snipe;
     for (const b of [primary,secondary,flare]) {
@@ -207,7 +210,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
         root.position.copy(pose.position);root.rotation.copy(pose.rotation);
         root.scale.setScalar(1);root.updateMatrix();
       }
-      if(!nose)return follow(cam,aspect,G);
+      if(!nose)return seat===2?duel(cam,aspect,G):follow(cam,aspect,G);
       if(root){
         const S=T.size;
         eye.set(.16*S,.10*S,0).applyMatrix4(root.matrix);
@@ -247,15 +250,17 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     const ease=k=>1-Math.exp(-dt*k), turn=Math.atan2(Math.sin(u.a-trail.a),Math.cos(u.a-trail.a));
     trail.a+=turn*ease(4.6);trail.g+=((u.g||0)-trail.g)*ease(4.2);
     trail.r+=(roll-trail.r)*ease(4);trail.v+=(u.v-trail.v)*ease(2.4);
-    const fast=trail.v/u.T.speed-1, back=S*(1.24+cap(fast*.17,-.1,.19)), c=Math.cos(trail.g);
+    // Thrust leaves the camera behind for a moment; the brake brings it up close.
+    const push=(u.v-trail.v)/u.T.speed;trail.push=(trail.push||0)+(push-(trail.push||0))*ease(5);
+    const fast=trail.v/u.T.speed-1, back=S*(1.12+cap(fast*.16,-.1,.16)+cap(trail.push*.5,-.16,.15)), c=Math.cos(trail.g);
     const x=u.x-Math.cos(trail.a)*c*back, z=u.z-Math.sin(trail.a)*c*back;
-    let y=u.y+.1-Math.sin(trail.g)*back+S*.315;
+    let y=u.y+.1-Math.sin(trail.g)*back+S*.3;
     y=Math.max(y,B.f.solid(x,z)+.22);
     eye.set(x,y,z);
-    aim.set(u.x+Math.cos(trail.a)*c*7,u.y+.1+S*.62+Math.sin(trail.g)*7,u.z+Math.sin(trail.a)*c*7);
+    aim.set(u.x+Math.cos(trail.a)*c*7,u.y+.1-S*.02+Math.sin(trail.g)*7,u.z+Math.sin(trail.a)*c*7);
     cam.position.copy(eye).multiplyScalar(G.tank).applyMatrix4(world);
     cam.lookAt(aim.multiplyScalar(G.tank).applyMatrix4(world));
-    cam.rotateZ(-trail.r*.27);
+    cam.rotateZ(-trail.r*.46);
     if(!reduced.matches) {
       // Full thrust and near blasts reach the camera.
       trail.burn=(trail.burn||0)+((u.boosting?1:0)-(trail.burn||0))*ease(6);
@@ -264,7 +269,30 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       cam.rotateX(sway*Math.sin(s*1.9)+jolt*Math.sin(s*3));cam.rotateY(sway*Math.sin(s*1.3+1)+jolt*.8*Math.sin(s*4+1));
     }
     cam.near=Math.max(.00036,G.tank*.05);cam.aspect=aspect;
-    cam.fov=zoom?34:reduced.matches?56:56+cap(fast*9,-3,10);
+    cam.fov=zoom?34:reduced.matches?58:58+cap(fast*13,-4,13);
+    cam.updateProjectionMatrix();cam.updateMatrixWorld();
+    return true;
+  }
+  /** outside the turn, aircraft and enemy in one picture, as from a second aircraft */
+  function duel(cam,aspect,G) {
+    const u=unit,S=u.T.size,now=B.t;
+    let foe=u.hand.lock||u.hand.designated;
+    if(!foe?.alive){foe=null;let most=46;for(const t of B.veh){if(!t.alive||!t.air||t.team===u.team||!visible(t,u.team))continue;const d=Math.hypot(t.x-u.x,t.z-u.z);if(d<most){most=d;foe=t;}}}
+    const d=foe?Math.hypot(foe.x-u.x,foe.y-u.y,foe.z-u.z)||1:1;
+    v.set(...(foe?[(foe.x-u.x)/d,(foe.y-u.y)/d,(foe.z-u.z)/d]:[Math.cos(u.a)*Math.cos(u.g||0),Math.sin(u.g||0),Math.sin(u.a)*Math.cos(u.g||0)]));
+    if(!trail?.way)trail={way:v.clone(),t:now,far:S*2.3};
+    const dt=Math.max(0,Math.min(.1,now-trail.t)),k=1-Math.exp(-dt*3);trail.t=now;
+    // Round the side when the enemy crosses behind, never straight through the aircraft.
+    if(trail.way.dot(v)<-.9)trail.way.x+=.2;
+    trail.way.lerp(v,k).normalize();trail.far+=(S*(foe?2.05:2.5)-trail.far)*k;
+    const w=trail.way,flat=Math.hypot(w.x,w.z)||1,back=trail.far;
+    eye.set(u.x-w.x*back-w.z/flat*S*.5,u.y+.1-w.y*back+S*.62,u.z-w.z*back+w.x/flat*S*.5);
+    eye.y=Math.max(eye.y,B.f.solid(eye.x,eye.z)+.22);
+    const reach=foe?Math.min(d,9):6;
+    aim.set(u.x+w.x*reach,u.y+.1+w.y*reach+S*.12,u.z+w.z*reach);
+    cam.position.copy(eye).multiplyScalar(G.tank).applyMatrix4(world);
+    cam.lookAt(aim.multiplyScalar(G.tank).applyMatrix4(world));
+    cam.near=Math.max(.00036,G.tank*.05);cam.aspect=aspect;cam.fov=zoom?34:60;
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
     return true;
   }
@@ -444,7 +472,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       e.classList.toggle('out',out);
       e.style.opacity=!out && Math.abs(x)*W<90 && Math.abs(y)*H<60 ? .45 : 1;
       e.firstElementChild.style.transform=out?'rotate('+Math.atan2(x*W,y*H).toFixed(2)+'rad)':'';
-      put(e.lastElementChild,w.r && d<w.r?'':u.T.fighter||u.T.mast?lengthText(d*airScale(game().surface.table,game().tank).unit):d.toFixed(0));
+      put(e.lastElementChild,w.r && d<w.r?'':u.T.fighter||u.T.mast?lengthText(d,u.T.mast?'sea':'air'):d.toFixed(0));
     });
   }
   function radar(u,yaw) {
@@ -591,7 +619,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       if(T.arms) {
         const arm=armOf(u);
         put(rails.children[1].firstElementChild,arm.name);
-        put(rails.children[1].lastElementChild,lengthText(seaRange(u)*airScale(game().surface.table,game().tank).unit));
+        put(rails.children[1].lastElementChild,lengthText(seaRange(u),'sea'));
         const far=contact?Math.hypot(contact.x-u.x,contact.z-u.z):1e9;
         shell.classList.toggle('locked',!!contact && !contact.faint && far<=seaRange(u) && u.cool2<=0 && u.racks>0);
       } else {
@@ -736,9 +764,9 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   window.addEventListener('keyup',e=>keys.delete(e.code),true);
   entry.onclick=()=>begin();
   viewMode.onclick=()=>{
-    nose=!nose;trail=null;
-    try{localStorage.setItem('tw-nose',nose?'1':'0');}catch{}
-    if(unit?.T.fighter)game().chase=true;
+    place(seat+1);wish=seat;
+    try{localStorage.setItem('tw-nose',seat);}catch{}
+    if(unit?.T.fighter){game().chase=!nose;hint=SEATS[seat];hintUntil=B.t+1.8;}
   };
   tiltKey.onclick=()=>tilting(!tilt.on);
   $('#giveBack').onclick=()=>leave();

@@ -53,7 +53,7 @@
 #campaign li::marker {color:var(--mark)}
 #campaign .actions {display:flex;gap:8px}
 #campaign .btn {font-size:16px;flex:1;min-height:44px;padding:6px}
-#operation {position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 50px);left:50%;transform:translateX(-50%);
+#operation {position:absolute;z-index:1;top:calc(max(10px,env(safe-area-inset-top)) + 50px);left:50%;transform:translateX(-50%);
  display:flex;align-items:center;gap:12px;padding:5px 12px;background:#0c1817dd;
  font-size:13px;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px #0003}
 #operation time {font:500 18px/1 var(--num);color:var(--mark)}
@@ -75,18 +75,20 @@
  #campaign .btn {min-height:36px;font-size:14px}
  #links button {padding:0 9px;min-height:34px}
  #viewTools button {min-height:34px;padding:0 9px;font-size:12px}
- #operation {font-size:12px;top:48px;gap:7px;padding:4px 8px}
+ #operation {font-size:12px;top:calc(max(10px,env(safe-area-inset-top)) + 47px);gap:7px;padding:4px 8px}
  [data-operation] #score,[data-mission] #operation {left:56%;min-width:0}
  [data-operation] #score {width:39vw}
+ [data-operation]:not([data-mission],[data-driving]) #operation {left:56%}
  [data-mission] #operation {height:34px}
  [data-driving][data-operation] #hud > #operation:not([hidden]) {left:50%;font-size:11px}
 }
 @media(max-width:690px){
  #viewTools button {padding:0 6px}
- [data-operation] #score,[data-mission] #operation {left:60%}
+ [data-operation] #score,[data-operation]:not([data-driving]) #operation {left:60%}
  #operation {gap:4px;font-size:11px}
 }
 
+@media(max-height:520px){#operation {top:calc(max(10px,env(safe-area-inset-top)) + 40px)}}
 #stratagem {position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 48px);left:var(--l);pointer-events:auto;z-index:2}
 #stratagem button {display:block;background:var(--veil);padding:9px 13px;font-weight:700;font-size:13px;min-height:36px;text-align:left}
 #stratagem div button {width:100%;margin-top:2px}
@@ -174,16 +176,15 @@
 @media(max-width:620px){
  #hud #viewTools button.glyph {width:36px;min-width:0;padding:1px}
 }
-#hud .side:before {content:none}
 #hud #selection svg {display:block!important;width:21px}
 #selectedCount {font:500 19px/1 var(--num)!important}
 #throttle b {font-size:0!important}
 #emcon.call {animation:push .8s infinite alternate}
-#operation span {font:600 14px/1.25 sans-serif}
+#operation span {font:600 14px/1.25 var(--sans)}
 #operation.paused span {animation:push .5s infinite alternate}
 #operation b {display:flex;gap:5px}
 #operation b:empty {display:none}
-#operation i {font:700 15px/1 sans-serif;display:grid;place-items:center;width:32px;height:26px;color:#e9eee9;background:linear-gradient(90deg,var(--by) var(--fill,0%),#ffffff1f 0)}
+#operation i {font:500 19px/1 var(--num);display:grid;place-items:center;width:32px;height:26px;color:#e9eee9;background:linear-gradient(90deg,var(--by) var(--fill,0%),#ffffff1f 0)}
 #operation i[data-by=own] {--by:#1f7fc4}
 #operation i[data-by=foe] {--by:#c4402a}
 #operation i[data-side=both] {color:#171a10;background:#ffd84d}
@@ -206,3 +207,65 @@
 
 .battleLevel{max-width:100%;font:600 13px/1.3 var(--sans);background:#172329;color:#eef8ed;border:1px solid #82948d;border-radius:5px;padding:6px 9px;min-height:32px}
 #homeUi .battleLevel{width:100%;grid-column:1/-1}
+
+/* ---- the view is in the hand: the pointer says what a drag would do ---- */
+[data-state=fight] #view,[data-state=place] #view {cursor:grab}
+[data-state] #view.turning {cursor:grabbing}
+[data-boxing] #view,[data-order] #view {cursor:crosshair}
+#orbit[aria-pressed=true] {background:var(--mark);color:var(--ink)}
+#hud #viewTools #tempo {width:44px;min-height:44px;padding:2px;font:400 20px/1 var(--num)}
+@media(max-width:620px){#hud #viewTools #tempo {width:36px}}
+
+/* ---- picture: darker towards the corners, bars while the camera works ---- */
+#hud:before {content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 78% 82% at 50% 50%,transparent 58%,#04090866 100%)}
+[data-driving] #hud:before {content:none}
+body:before,body:after {content:"";position:absolute;left:0;right:0;height:9vh;background:#030605;z-index:4;pointer-events:none;transition:transform .55s cubic-bezier(.3,0,.2,1)}
+body:before {top:0;transform:translateY(-101%)}
+body:after {bottom:0;transform:translateY(101%)}
+body.cine:before,body.cine:after {transform:none}
+body.cine #hud,body.cine #full {opacity:0;pointer-events:none;transition:opacity .25s}
+#hud {transition:opacity .45s}
+
+/* ---- what just happened ---- */
+#feed {position:absolute;right:var(--r);top:calc(max(10px,env(safe-area-inset-top)) + 54px);display:flex;flex-direction:column;align-items:flex-end;gap:3px;max-width:min(280px,42vw)}
+#feed button {display:flex;align-items:center;gap:8px;min-height:30px;padding:4px 10px 4px 9px;background:linear-gradient(90deg,#0b1412b0,#0b1412e6);border-right:3px solid var(--tone,#b9c6bd);
+ font:700 13px/1.3 var(--sans);color:#eef3ea;text-align:right;animation:news .32s cubic-bezier(.2,.9,.3,1.1);transition:opacity .28s,transform .28s}
+#feed i {font:400 15px/1 var(--num);color:var(--tone)}
+#feed i:empty {display:none}
+#feed [data-ride]::after {content:'跟踪';padding:1px 6px;color:#14180c;background:var(--mark);font-size:12px}
+#feed [data-kind=kill] {--tone:#5cc4ff}
+#feed [data-kind=post] {--tone:var(--mark)}
+#feed :is([data-kind=loss],[data-kind=warn]) {--tone:#ff6a4f}
+#feed [data-kind=warn] {animation:news .32s,alarmed .5s .3s 2 alternate}
+#feed [data-kind=final] {--tone:#ffd84d;font-size:15px}
+#feed .gone {opacity:0;transform:translateX(18px)}
+[data-driving] #feed {display:none}
+@keyframes news {from {opacity:0;transform:translateX(26px)}}
+@keyframes alarmed {to {background:#7a2214e6}}
+@media(max-height:490px),(max-width:700px){#feed {top:calc(max(10px,env(safe-area-inset-top)) + 46px);max-width:34vw} #feed button {font-size:12px;min-height:26px;padding:3px 8px} #feed button:nth-last-child(n+4) {display:none}}
+
+/* ---- the sheet under the verdict ---- */
+#result h2 {animation:verdict .7s cubic-bezier(.16,1,.3,1) backwards}
+@keyframes verdict {from {opacity:0;transform:translateX(-36px);letter-spacing:.12em;filter:blur(8px)}}
+#report {width:min(430px,100%);margin:0 0 18px;display:grid;gap:7px}
+#report div {position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:12px;padding-bottom:6px;animation:come .45s backwards}
+#report div:nth-child(2){animation-delay:.08s} #report div:nth-child(3){animation-delay:.16s} #report div:nth-child(4){animation-delay:.24s}
+#report b {font:400 24px/1 var(--num);color:#6fcbff} #report b:last-of-type {text-align:right;color:#ff8a70}
+#report span {font-size:14px;color:var(--muted)}
+#report div:before,#report div:after {content:"";position:absolute;bottom:0;height:3px}
+#report div:before {left:0;width:calc(var(--a)*.49);background:#3aa7e8}
+#report div:after {right:0;width:calc(var(--b)*.49);background:#e0573c}
+#report p {margin:2px 0 0;font-size:15px;color:var(--muted)} #report strong {color:var(--mark)}
+@media(max-height:490px){#report {gap:3px;margin-bottom:8px} #report b {font-size:18px} #report span,#report p {font-size:12px}}
+@media(prefers-reduced-motion:reduce){#feed button,#result h2,#report div {animation:none}}
+
+/* ---- three hints in the first battle ---- */
+#coach {position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 92px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;
+ padding:9px 10px 9px 14px;background:#0b1412ed;border-left:4px solid var(--mark);font:700 15px/1.35 var(--sans);white-space:nowrap;animation:lesson .4s cubic-bezier(.2,.9,.3,1)}
+#coach[hidden],[data-driving] #coach {display:none}
+#coach b {font:400 20px/1 var(--num);color:var(--mark)}
+#coach button {min-height:34px;padding:4px 10px;color:var(--muted);font-size:13px}
+#coach.ok {background:var(--mark);color:var(--ink);transition:background .15s} #coach.ok :is(b,button) {color:var(--ink)}
+@keyframes lesson {from {opacity:0;transform:translate(-50%,14px)}}
+@media(max-height:490px){#coach {bottom:calc(max(8px,env(safe-area-inset-bottom)) + 66px);font-size:13px;padding:5px 6px 5px 11px}}
+@media(prefers-reduced-motion:reduce){#coach {animation:none}}

@@ -4,7 +4,7 @@
 
 import {POSTS} from './operations.js';
 import {glyph} from './glyphs.js';
-import { seaRange } from './shipwar.js';
+import { seaRange, SIGHT } from './shipwar.js';
 import {radarRange, lockRange, visible, lastSeen} from './airspace.js';
 
 export function overviewHud({current,full,active}) {
@@ -14,7 +14,8 @@ export function overviewHud({current,full,active}) {
   let bars=true;
   health.onclick=()=>{bars=!bars;health.setAttribute('aria-pressed',String(bars));};
   let ctx, width, depth, extent=0, enabled=false;
-  const detail=()=>current().ar.orb.td < extent*.76;
+  // Zoomed in, or over an air battle the hand has turned: the button leads back to the whole picture.
+  const detail=()=>{const {game:G,ar:{orb}}=current();return G.field.surface.domain==='air' ? !!orb.held : orb.td < extent*.76;};
   function reset() {
     const {game,ar}=current();
     enabled=!!((game.field.surface.domain || game.battle.ops) && ar?.orb);
@@ -41,16 +42,69 @@ export function overviewHud({current,full,active}) {
     if(!enabled)extent=ar.orb.d;
     const o=ar.orb;
     const center=axis=>G.tank*troops.reduce((sum,u)=>sum+u[axis],0)/troops.length;
-    o.tx=center('x');o.tz=center('z');o.td=extent*.36;o.tel=.98;o.speed=8;
+    o.held=true;o.tx=center('x');o.tz=center('z');o.td=extent*.36;o.tel=.98;o.speed=8;
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)
       Object.assign(o,{x:o.tx,z:o.tz,d:o.td,el:o.tel});
   }
   button.onclick=focus;
+  // A clicked button must not keep the keyboard: the space bar belongs to the map.
+  addEventListener('click',e=>{if(e.detail && active())e.target.closest?.('button')?.blur();});
+  // A long roster is moved sideways with the wheel.
+  const squads=document.getElementById('squads');
+  squads.addEventListener('wheel',e=>{
+    if(squads.scrollWidth<=squads.clientWidth || Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+    e.preventDefault();squads.scrollLeft+=e.deltaY;
+  },{passive:false});
   addEventListener('keydown',e=>{
     if(enabled && active() && !e.repeat && e.code==='Space' && !e.target.matches('input,button,textarea,select')){
       e.preventDefault();focus();
     }
   });
+  /** a green cross beside the bar of a unit under repair */
+  function mend(c,g){
+    if(!g.repair)return;
+    c.fillStyle='#12261e';c.fillRect(g.left-12,g.row-4,11,11);c.fillStyle='#6dffab';
+    c.fillRect(g.left-11,g.row,9,3);c.fillRect(g.left-8,g.row-3,3,9);
+  }
+  function write(text,x,y,color,size=12){
+    ctx.font='bold '+(innerWidth<700?size-1:size)+'px "Desk Title","Desk Sans",sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='#07131ad0';
+    ctx.strokeText(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y);
+  }
+  /** which arm a unit belongs to, for its symbol */
+  function arm(u){
+    const T=u.T,g=T.gun?.kind;
+    if(u.man)return u.sam?'aa':u.mort?'guns':'foot';
+    if(T.ship)return T.carrier?'deck':T.role==='screen'||T.screen?'escort':'ship';
+    if(u.air)return 'wing';
+    if(T.jam||T.radar)return 'radio';
+    if(['lob','rocket','salvo','rail'].includes(g))return 'guns';
+    if(T.aa||T.up)return 'aa';
+    return g==='shell' || T.arm?.[0]<=.75 ? 'tank':'scout';      // the front plate lets through that share
+  }
+  /** the symbols of a staff map: a plate in the colour of the side with the sign of the arm */
+  function symbol(c,{x,v,kind,own,color}){
+    const w=19,h=13,l=x-w/2,t=v-h-3;
+    c.save();c.lineJoin=c.lineCap='round';
+    c.beginPath();c.rect(l,t,w,h);c.moveTo(x-3,t+h);c.lineTo(x,t+h+4);c.lineTo(x+3,t+h);
+    c.lineWidth=3;c.strokeStyle='#08121acc';c.stroke();
+    c.fillStyle=own?'#1668ab':'#b2321c';c.fill();c.lineWidth=1.2;c.strokeStyle=color;c.strokeRect(l,t,w,h);
+    c.strokeStyle=c.fillStyle='#fff';c.lineWidth=1.4;c.beginPath();
+    const m=t+h/2;
+    switch(kind){
+      case 'tank':c.ellipse(x,m,5.6,3.1,0,0,Math.PI*2);break;
+      case 'scout':c.ellipse(x,m,5.6,3.1,0,0,Math.PI*2);c.moveTo(l+3,t+h-2.5);c.lineTo(l+w-3,t+2.5);break;
+      case 'foot':c.moveTo(l+3,t+2.5);c.lineTo(l+w-3,t+h-2.5);c.moveTo(l+w-3,t+2.5);c.lineTo(l+3,t+h-2.5);break;
+      case 'guns':c.arc(x,m,2.5,0,Math.PI*2);c.fill();break;
+      case 'aa':c.arc(x,t+h-2,6,Math.PI,0);c.moveTo(x,t+h-2);c.lineTo(x,t+3);break;
+      case 'wing':c.moveTo(x-6,m-3);c.lineTo(x+6,m+3);c.lineTo(x+6,m-3);c.lineTo(x-6,m+3);c.closePath();break;
+      case 'radio':c.moveTo(x-6,m+2);c.lineTo(x-1,m-2);c.lineTo(x+1,m+2);c.lineTo(x+6,m-2);break;
+      case 'deck':c.moveTo(x-7,m);c.lineTo(x+7,m);c.moveTo(x-7,m);c.lineTo(x-5,m+3);c.lineTo(x+5,m+3);c.lineTo(x+7,m);c.moveTo(x+1,m);c.lineTo(x+1,m-3);c.lineTo(x+4,m-3);c.lineTo(x+4,m);break;
+      case 'ship':c.moveTo(x-7,m);c.lineTo(x+7,m);c.lineTo(x+4,m+3);c.lineTo(x-5,m+3);c.closePath();c.moveTo(x-3,m);c.lineTo(x-3,m-2);c.lineTo(x+2,m-2);c.lineTo(x+2,m);c.moveTo(x-1,m-2);c.lineTo(x-1,m-4);break;
+      default:c.moveTo(x-6,m);c.lineTo(x+6,m);c.lineTo(x+3.5,m+3);c.lineTo(x-4.5,m+3);c.closePath();c.moveTo(x-1,m);c.lineTo(x-1,m-3);
+    }
+    c.stroke();c.restore();
+  }
   function draw(W,H){
     if(!enabled)return;
     const {game:G,ar}=current(), c=ctx;
@@ -87,19 +141,22 @@ export function overviewHud({current,full,active}) {
         }
         c.fillStyle=col+(objective?'30':'10');c.fill();c.strokeStyle=col;
         c.lineWidth=objective?2:1;c.setLineDash(objective?[]:[6,5]);c.stroke();}
-        // Under the near edge of the ring: the middle belongs to the flag.
-        if(!op.mission)for(let j=0;j<12;j++){
-          const a=Math.PI*j/6,q=project(z.x+z.r*Math.cos(a),z.z+z.r*Math.sin(a),height);
-          if(q && q[1]>p[1])p[1]=q[1];
-        }
         if(!op.mission){
-          // Keep the letter visible if the near edge of the ring is below the viewport.
-          if(p[1]+30>H && p[1]<H+100)p[1]=H-34;
-          c.save();c.font='bold 12px "Desk Title",sans-serif';c.textAlign='center';
-          c.fillStyle='#0a141adc';c.fillRect(p[0]-10,p[1]+10,20,18);
-          c.fillStyle=z.contested?'#ffd84d':col;c.fillText(POSTS[i],p[0],p[1]+23);c.restore();
+          // A seal on top of the pole. Its rim fills as the flag is hoisted.
+          const top=G.flags.top(z),q=top && G.screen(top,W,H) || [p[0],p[1]-30];
+          // Under the score at the top of the screen it slides down its pole.
+          const r=12.5,roof=W>=1700&&H>=900?120:100;let [x,y]=q;
+          if(y<roof && Math.abs(x+(p[0]-x)*.5-W/2)<Math.min(220,W*.28)){const k=p[1]>roof?(roof-y)/(p[1]-y):1;x+=(p[0]-x)*k;y=roof;}
+          if(x<-r || y<-r || x>W+r || y>H+r)return;
+          const tint=z.contested?'#ffd84d':col,share=Math.abs(z.progress);
+          c.save();c.beginPath();c.arc(x,y,r,0,Math.PI*2);
+          c.fillStyle=z.owner<0||z.contested?'#0b1418e6':z.owner===G.me?'#12609fe8':'#a52c17e8';c.fill();
+          c.lineWidth=3;c.strokeStyle='#0b1418b0';c.stroke();
+          c.lineWidth=2;c.strokeStyle=tint+(share>0&&share<1?'50':'');c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();
+          if(share>0&&share<1){c.lineWidth=3;c.strokeStyle=(z.progress>0)===(G.me===0)?'#75d6ff':'#ff8f72';c.beginPath();c.arc(x,y,r,-Math.PI/2,-Math.PI/2+2*Math.PI*share);c.stroke();}
+          c.font='bold 15px "Desk Title",sans-serif';c.textAlign='center';c.textBaseline='middle';
+          c.fillStyle=z.contested?'#ffd84d':'#fff';c.fillText(POSTS[i],x-.5,y+1);c.restore();
         }
-        if(z.progress && Math.abs(z.progress)<1){c.fillStyle='#0a1c1dd9';c.fillRect(p[0]-26,p[1]+4,52,5);c.fillStyle=(z.progress>0)===(G.me===0)?'#75d6ff':'#ff8f72';c.fillRect(p[0]-25,p[1]+5,50*Math.abs(z.progress),3);}
       });
       if(op.mark?.alive){
         const m=op.mark, live=m.team===G.me || visible(m,G.me);
@@ -119,28 +176,50 @@ export function overviewHud({current,full,active}) {
     // selected sensor / weapon footprint in the actual, rotatable camera.
     const picked=units.find(u=>u.alive && G.sel.has(u.id) && (u.T.radar || u.T.ship));
     if (picked) {
-      const u=picked,r=u.T.awacs?radarRange(u,G.battle.t):u.T.fighter?lockRange(u,u.tgt):u.T.arms&&u.T.ship?seaRange(u):u.T.lock||u.T.range[1];
-      c.save();c.beginPath();
-      let first=true;
-      for(let k=0;k<=80;k++){
-        const a=k*Math.PI/40;
-        const p=G.screen({x:u.x+r*Math.cos(a),z:u.z+r*Math.sin(a),air:true,y:u.y},W,H);
-        if(!p){first=true;continue;}
-        if(first)c.moveTo(...p);else c.lineTo(...p);
-        first=false;
-      }
-      c.lineWidth=1.4;c.strokeStyle='#91e4ffff';c.setLineDash([6,5]);c.stroke();c.restore();
+      const u=picked,T=u.T;
+      const ring=(r,color,dash,text)=>{
+        c.save();c.beginPath();
+        let first=true,tip=null;
+        for(let k=0;k<=80;k++){
+          const a=k*Math.PI/40;
+          const p=G.screen({x:u.x+r*Math.cos(a),z:u.z+r*Math.sin(a),air:true,y:u.y},W,H);
+          if(!p){first=true;continue;}
+          if(first)c.moveTo(...p);else c.lineTo(...p);
+          first=false;
+          if(p[0]>70 && p[0]<W-70 && p[1]>96 && p[1]<H-96 && (!tip || p[1]<tip[1]))tip=p;
+        }
+        c.lineWidth=1.4;c.strokeStyle=color;c.setLineDash(dash);c.stroke();c.restore();
+        if(text && tip)write(text,tip[0],tip[1]-5,color);
+      };
+      if(T.ship){
+        // Over the horizon: what the ship can reach, what it can stop, what an eye can see.
+        if(T.arms)ring(seaRange(u),'#91e4ff',[7,5],T.arms[u.pick].name+' 射程');
+        else if(T.carrier)ring(T.range[1],'#91e4ff',[7,5],'舰载机作战半径');
+        if(T.sams?.length)ring(T.sams[0].reach,'#a7f3c4',[3,5],T.sams[0].name+' 防空圈');
+        ring(SIGHT,'#f6f0d3a0',[1,5],'目视距离');
+      }else ring(T.awacs?radarRange(u,G.battle.t):T.fighter?lockRange(u,u.tgt):T.lock||T.range[1],'#91e4ffff',[6,5],'');
     }
+    const packs=new Map();
     for(const shot of G.battle.shots){
       if(shot.kind!=='missile' && shot.kind!=='torpedo') continue;
       const p=G.screen({...shot,air:true},W,H);
-      if(!p || !wide) continue;
+      if(!p) continue;
       const [x,y]=p;
-      const prev=G.screen({x:shot.x-shot.vx*.36,y:shot.y-shot.vy*.36,z:shot.z-shot.vz*.36,air:true},W,H);
+      // One name for a whole salvo. An interceptor is named as it leaves its cell.
+      if(shot.name && (!shot.sam || shot.age<1.7) && !shot.fooled){
+        const key=shot.team+shot.name+(shot.sam?'<'+shot.by.id:'>'+(shot.tgt?.id??''));
+        const g=packs.get(key)||{x:0,y:0,n:0,sam:shot.sam,name:shot.name,own:shot.team===G.me};
+        g.x+=x;g.y+=y;g.n++;packs.set(key,g);
+      }
+      if(!wide) continue;
+      const trace=shot.asm?.5:.36;
+      const prev=G.screen({x:shot.x-shot.vx*trace,y:shot.y-shot.vy*trace,z:shot.z-shot.vz*trace,air:true},W,H);
       const water=shot.kind==='torpedo';
       c.strokeStyle=water?'#c4ffff':shot.team===G.me?'#89dfff':'#ff8d67';
-      c.lineWidth=water?2.5:1.45;
-      if(prev){c.beginPath();c.moveTo(...prev);c.lineTo(x,y);c.stroke();}
+      const tint=c.strokeStyle;
+      if(prev)for(const [girth,color] of shot.asm?[[4,'#07131a90'],[2,tint]]:[[water?2.5:1.45,tint]]){
+        c.lineWidth=girth;c.strokeStyle=color;c.beginPath();c.moveTo(...prev);c.lineTo(x,y);c.stroke();
+      }
       c.fillStyle=water?'#b6fcff':'#fff4b3';c.beginPath();c.arc(x,y,2.1,0,Math.PI*2);c.fill();
     }
     // The stroke is screen-local. Confirmed paths use projected world positions.
@@ -166,7 +245,7 @@ export function overviewHud({current,full,active}) {
       c.beginPath();c.ellipse(...at,9,7,0,0,2*Math.PI);c.stroke();c.restore();
     }
     let tag;
-    const gauges=[];
+    const gauges=[],plates=[];
     for(const u of units){
       if(!u.alive || u.man && squads.has(u.q) || u.team!==G.me && u.hid)continue;
       const at=G.screen(u,W,H);if(!at)continue;
@@ -185,7 +264,7 @@ export function overviewHud({current,full,active}) {
           hp=max=0;
           for(const m of u.q.crew){max+=m.max;if(m.alive)hp+=Math.max(0,m.hp);}
         }
-        gauges.push({x,y,top,repair:u.repairing,fraction:Math.max(0,Math.min(1,hp/max)),own:u.team===G.me});
+        gauges.push({u,x,y,top,repair:u.repairing,fraction:Math.max(0,Math.min(1,hp/max)),own:u.team===G.me});
       }
       if(explicit && !u.faint){
         tag={x,y,top};
@@ -238,15 +317,34 @@ export function overviewHud({current,full,active}) {
         continue;
       }
       if(wide && !small && !u.T.radar){
-        const v=y-Math.max(8,size*.5)-1;
-        c.beginPath();c.moveTo(x,v+3);c.lineTo(x-4,v-3);c.lineTo(x+4,v-3);c.closePath();
-        c.lineWidth=1.5;c.strokeStyle='#12222a';c.stroke();c.fillStyle=color;c.fill();
+        // Far out the model is a speck: a map symbol says what it is.
+        plates.push({u,x,y,v:y-Math.max(8,size*.5)-2,kind:arm(u),own:u.team===G.me,color});
       }
     }
+    for(const p of plates.sort((a,b)=>a.y-b.y))symbol(c,p);
+    // Names stay clear of each other and of the symbols.
+    const taken=plates.map(p=>({x:p.x,y:p.v-4,w:13}));
+    for(const g of [...packs.values()].sort((a,b)=>(a.sam||0)-(b.sam||0)||b.n-a.n).slice(0,W<700?5:9)){
+      const x=g.x/g.n,text=g.name+(g.n>1?' ×'+g.n:''),w=text.length*(W<700?4:4.6)+5;
+      const y=[-9,20,-24,34].map(d=>g.y/g.n+d).find(y=>!taken.some(t=>Math.abs(t.x-x)<t.w+w && Math.abs(t.y-y)<15));
+      if(y===undefined)continue;
+      taken.push({x,y,w});write(text,x,y,g.sam?(g.own?'#a7f3c4':'#ffd0a0'):g.own?'#8fe0ff':'#ff9a80',g.sam?12:13);
+    }
+    const plated=new Map(plates.map(p=>[p.u,p]));
     // In a tight column, bars above the hull would cover the next vehicle.
     const barWidth=small?16:22;
     gauges.sort((a,b)=>a.y-b.y);
     for(const g of gauges){
+      const plate=plated.get(g.u);
+      if(plate){
+        // The strength is the upper edge of the symbol.
+        const l=Math.round(plate.x-10),t=Math.round(plate.v-20);
+        g.left=l;g.row=t;
+        c.fillStyle='#081219eb';c.fillRect(l-1,t-1,22,5);
+        c.fillStyle=g.fraction<.35?'#ffd84d':g.own?'#7fdcff':'#ff8a76';c.fillRect(l,t,Math.round(20*g.fraction),3);
+        mend(c,g);
+        continue;
+      }
       const side=gauges.some(p=>p!==g && Math.abs(p.x-g.x)<20 && Math.abs(p.y-g.y)<28);
       const x=side ? g.x+(g.x<W/2?1:-1)*(15+barWidth/2) : g.x;
       const left=Math.round(Math.max(2,Math.min(W-barWidth-2,x-barWidth/2)));
@@ -259,10 +357,7 @@ export function overviewHud({current,full,active}) {
       c.fillStyle='#081219eb';c.fillRect(left-1,top-1,barWidth+2,5);
       c.fillStyle=g.own?'#51ccff':'#ff6454';
       c.fillRect(left,top,Math.round(barWidth*g.fraction),3);
-      if(g.repair){
-        c.save();c.fillStyle='#12261e';c.fillRect(left-12,top-4,11,11);c.fillStyle='#6dffab';
-        c.fillRect(left-11,top,9,3);c.fillRect(left-8,top-3,3,9);c.restore();
-      }
+      mend(c,g);
       if(tag && Math.abs(g.x-tag.x)<60 && Math.abs(g.y-tag.y)<42)tag.top=Math.min(tag.top,g.top);
     }
     if(tag){

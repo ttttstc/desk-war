@@ -1,30 +1,41 @@
 import {cast} from './diversion.js';
+import {choose} from './arms.js';
+import {MIGHT} from './might.js';
 // Battle-clock rules only. This module also runs during a replay without a renderer.
 import * as SM from './same.js';
 
 // The pace of a battle: how much more a unit takes and how much longer it loads
 // than its profile says. A player needs time to see a hit coming and to answer.
-export const PACE={land:{hp:3.1,reload:1.7,speed:.88},sea:{hp:1.15,reload:1.12},air:{hp:1.75,reload:1.5}};
+export const PACE={land:{hp:3.1,reload:1.7,speed:.88},sea:{hp:.55,reload:1},air:{hp:1.75,reload:1.5}};
 // A battle may take three to ten minutes. The limit only ends one that nobody
 // can decide; QUIET is how long a side may search before it counts as a stall.
 export const LIMITS={land:600,sea:600,air:600};
-const QUIET={land:90,sea:110,air:150};
+// At sea nobody breaks off: the last phase shows every ship to everybody.
+const QUIET={land:90,sea:Infinity,air:150};
 export const SCALES={land:[.37,.44,.55],sea:[.31,.36,.44],air:[.68,.81,.97]};
 const dist=(a,b)=>SM.hypot(a.x-b.x,a.z-b.z);
 const fighting=u=>u.alive && !u.T.awacs && !u.T.jam && u.type!=='fpv';
 // A large battle is given more time, ten minutes at most.
-const limitFor=points=>Math.min(600,Math.round(420+2.4*points));
+const limitFor=points=>Math.min(900,10*Math.round(42+points*.16));
 const domainOf=B=>B.f.surface.domain||'land';
-// The places decide a free battle. CAPTURE is how long one unit alone needs to
+// The places decide a free land battle. CAPTURE is how long one unit alone needs to
 // lower a flag, and again to raise its own; Control is earned by holding a majority. A flag stays up when its troops leave.
-export const CAPTURE={land:6,sea:8};
-export const CONTROL=120;
+export const CAPTURE=6;
+/* A larger army makes a longer battle, clearly so at every step of the budget:
+   it takes more control to win with, every unit holds out longer, and there is
+   more time on the clock. */
+export const controlFor=points=>10*Math.round(5+points*.09);
+const stamina=points=>Math.min(1.5,Math.max(.85,Math.sqrt(Math.sqrt(points/100))*(1+Math.max(0,points-100)*.0004)));
+// Nobody plants a flag on water or in the air: fleets and squadrons fight until one side is gone.
+// A battle that is still open after this share of its time is pushed to an end:
+// control is earned faster on land, and at sea nobody can hide any longer.
+export const FINALE={from:.55,rate:1.5};
 // A free land battle opens with time to look and to give orders: until then
 // vehicles without an order stay where they are, on both sides.
 export const DEPLOY=12;
-function tune(u,domain) {
+function tune(u,domain,more=1) {
   const P=PACE[domain];
-  u.max=u.hp*=P.hp;
+  u.max=u.hp*=P.hp*more;
   if(u.man)return;
   const slower=g=>g?.reload ? {...g,reload:g.reload*P.reload,...(g.rearm&&{rearm:g.rearm*P.reload})}:g;
   const T=u.T, arms=T.arms?.map(slower);
@@ -42,8 +53,9 @@ function slots(B){
       type:u.type,nation:u.nation,x:u.x,z:u.z,a:u.a,air:u.air,awacs:!!u.T.awacs,
       role:u.pilot?'pilot':u.sam?'sam':u.mort?'mort':u.snipe?'snipe':'',
       value:u.man ? crew.length===5?5:u.mort||u.sam?3:2:u.T.cost||1};
-  });
+  }).map(s=>({...s,might:MIGHT[s.type==='soldier' ? JOB[s.role]||'squad' : s.type] ?? s.value}));
 }
+const JOB={pilot:'operator',sam:'sam',mort:'mortar',snipe:'sniper'};
 
 function reinforce(B,s,authorize=()=>true) {
   const {team,a,role}=s, land=B.ops.land;
@@ -76,7 +88,7 @@ function reinforce(B,s,authorize=()=>true) {
       if(s.solo && role!=='pilot')u.gren=0;
     }
     u.nation=s.nation; u.pow=1;
-    tune(u,domainOf(B));
+    tune(u,domainOf(B),B.ops.more);
     if(domainOf(B)==='air')u.lane=u.z;
     crew.push(u);
     B.emit('reinforcement',{u});
@@ -87,7 +99,7 @@ function reinforce(B,s,authorize=()=>true) {
 
 // Replace a lost slot, never append another score-bearing slot.
 export function reserves(B,base) {
-  const o=B.ops, cap=({50:3,100:8,150:12,200:16})[base];
+  const o=B.ops, cap=({50:3,100:8,200:16,300:22})[base];
   if(!o || o.mission || B.over || B.support || B.t<45 || o.limit-B.t<30 ||
     o.lost[0]<o.total[0]*.4 || (o.win?.team>=0 && o.win.need-o.win.t<=10*Math.abs(o.win.rate)) ||
     !B.alive(0).length || !B.alive(1).length)return [];
@@ -120,47 +132,112 @@ function objective(B,offset,forward=0,size=.125){
 }
 // Spread the outer flags along the diagonal across the two deployment areas.
 // Keep a full capture radius inside the board when snapping to navigable ground.
-function controlPoints(B,land){
+function controlPoints(B){
   const {minx,maxx,minz,maxz}=B.f.bounds,w=maxx-minx,d=maxz-minz;
   const h=B.half,wide=w>=d,r=Math.max(1.5,Math.min(w,d)*.095);
   // Use clear lanes by the calculator and the laptop, even if the camera swaps sides.
   const office=B.f.surface.table==='office';
-  const along=office ? .16 : land ? .29 : .135, across=office ? .395 : land ? .36 : .38;
+  const along=office ? .16 : .29, across=office ? .395 : .36;
   const dx=(wide?along:across)*w*(h.dz>0?-1:1);
   const dz=(wide?across:along)*d*(h.dx<0?-1:1);
   const inside=(x,z)=>x>=minx+r && x<=maxx-r && z>=minz+r && z<=maxz-r;
-  return [-1,0,1].map(k=>{
+  const planned=[-1,0,1].map(k=>{
     // The parcel pile pushes both deployment areas towards the same edge.
     // Use the two open lanes beside the stack instead of mirroring its blocked corner.
     const parcel=B.f.surface.table==='parcels';
     const x=(minx+maxx)/2+k*(parcel ? (k<0 ? .36 : .24)*w : dx);
     const z=(minz+maxz)/2+k*(parcel ? (k<0 ? .22 : .39)*d : dz);
-    const p=B.f.nearBerth(x,z,.56,inside) || B.f.nearBerth(x,z,.56);
-    if(!p)return objective(B,k*.43,0,.095);
-    return {x:p[0],z:p[1],r,owner:-1,progress:0,control:-1,contested:false};
+    return B.f.nearBerth(x,z,.56,inside) || B.f.nearBerth(x,z,.56);
   });
+  return even(B,planned,r,inside).map((p,i)=>p ? {x:p[0],z:p[1],r,owner:-1,progress:0,control:-1,contested:false} : objective(B,(i-1)*.43,0,.095));
+}
+/** how far a vehicle has to drive from (x,z) to every cell of the table */
+function drive(f,x,z){
+  const open=f.roam(.56),{nx,cell}=f,D=new Float64Array(open.length).fill(Infinity),s=f.idx(x,z);
+  D[s]=0;
+  for(let q=[s];q.length;){
+    const next=[];
+    for(const p of q)for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){
+      const t=p+a+b*nx,i=p%nx+a;
+      if(i<0||i>=nx||t<0||t>=open.length||!open[t])continue;
+      const d=D[p]+(a&&b ? 1.4142 : 1)*cell;
+      if(d<D[t]-1e-6){D[t]=d;next.push(t);}
+    }
+    q=next;
+  }
+  return D;
+}
+// how much farther the centre is from the left side than from the right, by battlefield
+const LEAN={repair:-5,cook:-2};
+/* Obstacles make mirrored places unequal: on the dorm desk one side needed half
+   as long again to its own flag, and lost thirteen battles of fourteen. Each
+   place moves to a spot nearby from which both sides have the same way to drive. */
+function even(B,planned,r,inside){
+  const f=B.f,h=B.half;
+  if(planned.some(p=>!p))return planned;
+  const camps=f.spawns(10).map(L=>L.reduce((m,q)=>[m[0]+q[0]/L.length,m[1]+q[1]/L.length],[0,0]));
+  if(camps.length<2)return planned;
+  const lies=([x,z])=>(x-h.x)*h.dx+(z-h.z)*h.dz;
+  if(lies(camps[0])>lies(camps[1]))camps.reverse();
+  const D=camps.map(c=>{const p=f.nearBerth(c[0],c[1],.56);return drive(f,p[0],p[1]);});
+  const ways=planned.map(p=>{const i=f.idx(p[0],p[1]);return [D[0][i],D[1][i]];});
+  if(ways.flat().some(v=>!Number.isFinite(v)))return planned;
+  const gap=(p,q)=>SM.hypot(p[0]-q[0],p[1]-q[1]), open=f.roam(.56), {nx}=f, sq=v=>v*v;
+  const step=Math.max(1,Math.round(.9/f.cell));
+  // Spots around a planned place, each with both ways to it.
+  const spots=(p,reach)=>{
+    const i=f.idx(p[0],p[1]),L=[{q:p,t:i,a:D[0][i],b:D[1][i],away:0}];
+    for(let t=0;t<open.length;t++)if(open[t] && t%nx%step===0 && (t/nx|0)%step===0){
+      const q=[f.cx(t),f.cz(t)],away=gap(p,q);
+      if(away<reach && inside(q[0],q[1]) && camps.every(c=>gap(c,q)>4.4*r+3))L.push({q,t,a:D[0][t],b:D[1][t],away});
+    }
+    return L;
+  };
+  // Cover near the centre favours whoever comes from one side; there the centre lies that much
+  // farther from it. Measured in battles of equal armies.
+  const lean=(LEAN[f.surface.table]||0)*(h.dx>0 ? 1 : -1);
+  const centre=spots(planned[1],9).reduce((m,c)=>{const v=sq(c.a-c.b-lean)+c.away*c.away*.06;return v<m.v ? {v,q:c.q} : m;},{v:Infinity,q:planned[1]}).q;
+  // The outer two are chosen together: to the own flag the same way for both, and to the other one too.
+  // And from both it is equally far to the centre: on the dorm desk one side could cover the centre from its flag.
+  const E=(c=>drive(f,c[0],c[1]))(centre);
+  const side=lies(planned[0])<lies(planned[2]), rooms=[0,2].map(k=>gap(planned[k],planned[1]));
+  let low=Infinity,pick=null;
+  // Look close by first, and farther out only where the table leaves no choice.
+  for(const [reach,room] of [[13,.97],[20,.92],[44,.8]]) {
+    if(low<25)break;
+    const [P,Q]=[0,1].map(k=>spots(planned[2*k],reach).filter(c=>gap(c.q,centre)>=rooms[k]*room && Number.isFinite(c.e=E[c.t])));
+    for(const u of P)for(const v of Q){
+      // u lies on the ground of one side, v on that of the other.
+      const near=side ? [u.a,v.b] : [u.b,v.a], far=side ? [u.b,v.a] : [u.a,v.b];
+      const value=sq(near[0]-near[1])+.35*sq(u.e-v.e)+.5*sq(far[0]-far[1])+.05*(u.away*u.away+v.away*v.away)+.25*sq(Math.max(0,near[0]+near[1]-far[0]-far[1]+8));
+      if(value<low){low=value;pick=[u.q,centre,v.q];}
+    }
+  }
+  return pick||planned;
 }
 export function startOperation(B,mission=null,difficulty=null) {
   const land=!B.f.surface.domain;
-  B.units.forEach(u=>tune(u,domainOf(B)));
-  const roster=slots(B);
+  // Anti-ship missiles by side: launched, home, and stopped by the defence.
+  if(domainOf(B)==='sea')B.naval={fired:[0,0],hit:[0,0],stopped:[0,0]};
+  const roster=slots(B), total=[0,1].map(t=>roster.filter(s=>s.team===t).reduce((sum,s)=>sum+s.value,0)), points=Math.max(...total);
+  const more=mission ? 1 : stamina(points);
+  B.units.forEach(u=>tune(u,domainOf(B),more));
   // A mission may put its places towards the enemy or back at the own side.
   const zones=mission ? (mission.zones||[[-.29],[0],[.29]]).map(z=>objective(B,...z))
-    : domainOf(B)==='air' ? [] : controlPoints(B,land);
+    : land ? controlPoints(B) : [];
   // Difficulty is local to single player. Replays and network matches stay neutral.
   const player=[0,1].includes(B.human)?B.human:null;
-  B.ops={land,player,difficulty:player==null?null:difficulty,commandUntil:0,ready:[0,0],effects:[{},{}],roster,arrived:-10,mission,zones,limit:mission?.limit||LIMITS[domainOf(B)],
+  B.ops={land,sea:domainOf(B)==='sea',player,difficulty:player==null?null:difficulty,wit:[1,1].map((w,t)=>player==null || t===player || !difficulty ? w : difficulty==='hard' ? 2 : 0),ready:[0,0],effects:[{},{}],roster,arrived:-10,mission,zones,limit:mission?.limit||LIMITS[domainOf(B)],
     downs:[0,0],lost:[0,0],press:6,sample:0,
-    total:[0,1].map(t=>roster.filter(s=>s.team===t).reduce((sum,s)=>sum+s.value,0)),
+    total,more,
     stage:0,phaseStart:0,objectiveTime:0,reason:''};
   if(!mission){
-    const points=Math.max(...B.ops.total);
     B.ops.limit=limitFor(points);
     if(land){
       B.ops.deploy=B.ops.press=DEPLOY;
       for(const u of B.veh)if(u.air){u.cool=Math.max(u.cool,DEPLOY+4);u.cool2=Math.max(u.cool2,DEPLOY+4);}
     }
-    if(zones.length)B.ops.win={team:-1,t:0,need:CONTROL,rate:0,paused:false};
+    if(zones.length)B.ops.win={team:-1,t:0,need:controlFor(points),rate:0,paused:false};
   }
   if(mission){
     B.ops.stage=mission.resume||0;
@@ -182,22 +259,23 @@ export function startOperation(B,mission=null,difficulty=null) {
       const u=B.veh.find(u=>!u.team && u.type===type);
       if(u){u.protected=true;u.max=u.hp*=land?2.3:1.75;}
     }
-    // Ground escorts start in a defensive line. The driver follows the column
-    // only after the player has secured a receiving area.
-    if(difficulty==='hard' && land && B.ops.convoy)
-      B.orderHold(B.veh.filter(u=>u.team===player && !u.air).map(u=>u.id));
     startPhase(B);
   }
 }
 
-function strength(B,team) {
+/** fighting value still standing, in points: a damaged unit counts for what is left of it */
+export function power(B,team,by='value') {
   const o=B.ops;
   let n=0;
   for(const s of o.roster)if(s.team===team){
-    for(const u of s.crew)if(u.alive)n+=s.value*u.hp/u.max/s.crew.length;
+    for(const u of s.crew)if(u.alive)n+=s[by]*u.hp/u.max/s.crew.length;
   }
-  return n/Math.max(1,o.total[team]);
+  return n;
 }
+/** how much of its opening strength a side still has, each unit weighed by measured
+    strength. Both begin at 1. For the display alone: no rule may read it. */
+export const might=(B,team)=>power(B,team,'might')/Math.max(1,B.ops.roster.reduce((n,s)=>n+(s.team===team?s.might:0),0));
+const strength=(B,team)=>power(B,team)/Math.max(1,B.ops.total[team]);
 function decide(B,reason) {
   const o=B.ops, flags=[0,1].map(t=>o.zones.filter(z=>z.owner===t).length);
   if(o.win?.team>=0){
@@ -212,6 +290,15 @@ function decide(B,reason) {
   return o.points[0]===o.points[1]?-1:o.points[0]>o.points[1]?0:1;
 }
 const SPOT=9;
+// In the last phase empty ships are given one more salvo at a time, so that a
+// battle is decided by missiles and not by chasing an unarmed carrier with guns.
+const SUPPLY=40;
+function resupply(B){
+  for(const u of B.veh)if(u.alive && u.T.ship){
+    if(u.T.carrier){if(u.wingAmmo<2)u.wingAmmo+=u.T.deck;}
+    else if(u.stores && u.stores.every((s,i)=>!(i===u.pick?u.racks:s.racks))){choose(u,0);u.racks=u.stores[0].racks=u.T.arms[0].n;u.cool2=Math.min(u.cool2,3+B.rand()*3);}
+  }
+}
 function sample(B,dt){
   const o=B.ops;
   // Crews, not single soldiers: a squad is down when its last man is.
@@ -233,7 +320,12 @@ function sample(B,dt){
     if(o.mission)z.control=n[0]===n[1]?-1:n[0]>n[1]?0:1;
     else flag(B,z,n,dt);
   }
-  if(o.win)dominate(o,dt);
+  if(!o.finale && (o.win || o.sea && !o.mission) && B.t>=o.limit*FINALE.from){o.finale=true;B.emit('finale',{});}
+  if(o.win)dominate(o,o.finale?dt*FINALE.rate:dt);
+  else if(o.finale){
+    for(const u of B.veh)if(u.alive)u.spotted=B.t+1;
+    if(B.t>=(o.supply||0)){o.supply=B.t+SUPPLY;resupply(B);}
+  }
 }
 /** One place of a free battle. Progress is the height of the flag: 1 is side 0's
  * at the top, -1 side 1's, 0 an empty pole. */
@@ -242,7 +334,7 @@ function flag(B,z,n,dt){
   z.contested=n[0]>0 && n[1]>0;
   z.control=z.contested||!n[0]&&!n[1] ? -1 : n[0]?0:1;
   if(z.contested)return;
-  const rate=dt/CAPTURE[domainOf(B)];
+  const rate=dt/CAPTURE;
   if(z.control===-1){
     // Nobody there: a half-done change is undone, a raised flag stays.
     const rest=z.owner<0?0:z.owner?-1:1, d=rest-z.progress;
@@ -277,10 +369,6 @@ export function dominate(o,dt){
 // Undefined keeps the battle running.
 export function resolveOperation(B,alive) {
   const o=B.ops;
-  if(o.difficulty==='easy' && B.driver?.team===o.player){
-    const h=B.driver.hand;
-    if(h && (h.fire || h.alt || h.gas || h.turn || h.climb))o.commandUntil=B.t+18;
-  }
   const elapsed=B.t-o.sample, due=elapsed>=.25;
   if(due){o.sample=B.t;sample(B,elapsed);pressure(B);}
   if(o.mission)return missionStep(B,alive,due?elapsed:0);
@@ -305,12 +393,14 @@ const BACK=new Set(['lob','rocket','salvo','rail']);
 function pressure(B){
   const o=B.ops;
   if(B.t<o.press || domainOf(B)==='air')return;
-  const hard=o.difficulty==='hard';
-  o.press=B.t+(hard?5:8);
+  o.press=B.t+(Math.max(...o.wit)>1?4:8);
+  o.round=(o.round||0)+1;
   const p=o.mission?.phases[o.stage];
   for(const team of [0,1]){
-    if((o.mission || hard) && B.hands[team])continue;
-    if(!B.hands[team] && o.land && B.t>=o.ready[team]){
+    // A good commander looks twice as often as the others, a poor one half as often.
+    const wit=o.wit[team], hard=wit>1;
+    if(o.mission && B.hands[team] || !wit && o.round%3!==1 || wit===1 && Math.max(...o.wit)>1 && o.round%2===0)continue;
+    if(!B.hands[team] && wit && o.land && B.t>=o.ready[team]){
       const weak=B.veh.find(u=>u.alive && !u.air && u.team===team && u.hp<u.max*.4 && B.t-u.hurt<4);
       const enemyFake=B.feints?.some(p=>p.team!==team && p.alive);
       if(enemyFake)tactic(B,team,'scan');
@@ -324,10 +414,10 @@ function pressure(B){
       ...B.squads.filter(q=>!q.gone&&q.team===team&&!q.solo).map(q=>q.men.filter(u=>u.alive))].filter(g=>g.length);
     groups.forEach((g,i)=>{
       // Behind on flags nobody stays out of it.
-      const behind=!p && o.zones.filter(z=>z.owner===1-team).length>1;
+      const behind=!p && wit && o.zones.filter(z=>z.owner===1-team).length>1;
       const leader=g[0].q||g[0];
       if(!o.land && !p && B.t<35)return;
-      if(!hard && (i%3===2 || !o.land && !p && i>0) && !behind || leader.order || g[0].hand)return;
+      if(!hard && (i%3===2 || !wit && i%3===1 || !o.land && !p && i>0) && !behind || leader.order || g[0].hand)return;
       let to=null;
       if(p){
         const at=o.goal||(p.kind==='protect'?o.mark:null);
@@ -336,7 +426,10 @@ function pressure(B){
         // Spread over what is not ours yet, the nearest first when it is urgent.
         // When outscored at sea, sail into an enemy circle even under fire.
         const open=o.zones.filter(z=>behind && !o.land ? z.owner===1-team : z.owner!==team);
-        if(open.length)to=behind?open.reduce((a,b)=>dist(g[0],b)<dist(g[0],a)?b:a):open[(i+team)%open.length];
+        // Seen from home, so that both sides share out their troops alike: the armour to the centre.
+        const h=B.half, off=z=>((z.x-h.x)*h.dx+(z.z-h.z)*h.dz)*(team ? -1 : 1);
+        open.sort((a,b)=>off(a)-off(b));
+        if(open.length)to=behind?open.reduce((a,b)=>dist(g[0],b)<dist(g[0],a)?b:a):open[(i+1)%open.length];
       }
       if(!to || dist(g[0],to)<2.4)return;
       B.orderMove(g.map(u=>u.id),to.x+(B.rand()-.5)*2.6,to.z+(B.rand()-.5)*2.6,(!behind && !hard) || o.land);
@@ -399,15 +492,7 @@ function missionStep(B,alive,dt){
       done=o.objectiveTime>=p.seconds || empty;
       break;
     case 'escort':
-      const escortRequired=o.difficulty==='hard' && !mark.air;
-      const escort=u=>u.team===0 && u!==mark && u.alive && !u.air && !u.T.ram;
-      if(escortRequired && !B.veh.some(escort))return lose('护卫车辆损失');
-      const covered=!escortRequired || B.veh.some(u=>escort(u) && dist(u,goal)<=goal.r);
-      if(escortRequired && !covered && !mark.hand && dist(mark,goal)>goal.r){
-        if(mark.order?.kind!=='hold')B.orderHold([mark.id]);
-        o.waiting=true;break;
-      }
-      done=dist(mark,goal)<=goal.r && covered;
+      done=dist(mark,goal)<=goal.r;
       if(!done && !mark.hand && dist(mark,goal)>goal.r){
         // The charge does not drive on alone into the enemy. It waits until
         // somebody of its own is close by, or until the way is clear.

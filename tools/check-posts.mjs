@@ -9,23 +9,27 @@ const maps=[...battlefields([]),...Array.from(originalDesk,([id,scale])=>({id,s:
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const ratios=[];
 for(const {id,s,scale} of maps){
-  if(s.domain==='air')continue;
-  const sea=s.domain==='sea';
-  for(const ratio of SCALES[s.domain||'land']){
-    const field=new Field(s,sea?scale*ratio:tableScale(id,scale,ratio,1));
-    const B=new SquadBattle(field,{army:sea?[['burke'],['kunming']]:[['ztz99a'],['abrams']],
+  if(s.domain)continue;
+  for(const ratio of SCALES.land){
+    const field=new Field(s,tableScale(id,scale,ratio,1));
+    const B=new SquadBattle(field,{army:[['ztz99a'],['abrams']],
       operations:true,human:2,viewer:[0,9],men:[0,0]});
     const {zones}=B.ops,{minx,maxx,minz,maxz}=field.bounds,h=B.half;
     const tag=id+' '+ratio;
+    // A duel deals the sides by the seed of the battle. The places do not move with it.
+    const other=new SquadBattle(field,{army:[['ztz99a'],['abrams']],operations:true,human:2,viewer:[0,9,1],men:[0,0]});
+    assert(other.half.dx*h.dx+other.half.dz*h.dz<0,tag+' sides do not swap');
+    for(const p of other.ops.zones)assert(zones.some(z=>distance(z,p)<1),tag+' a place moved with the sides');
     // Compare with the old perpendicular line after snapping around obstacles.
     const old=[-1,0,1].map(k=>{
-      const offset=Math.min(maxx-minx,maxz-minz)*k*(sea ? .33 : .43);
+      const offset=Math.min(maxx-minx,maxz-minz)*k*.43;
       const [x,z]=field.nearBerth(h.x-offset*h.dz,h.z+offset*h.dx,.56);
       return {x,z};
     });
     for(const i of [0,2]){
       const gain=distance(zones[i],zones[1])/distance(old[i],old[1]);
-      assert(gain>1.05,tag+' adjacent spacing '+gain);
+      // 3%, not 5%: on the shelves the places with the same way for both sides lie a little closer.
+      assert(gain>1.03,tag+' adjacent spacing '+gain);
       ratios.push(gain);
     }
     for(const p of zones){

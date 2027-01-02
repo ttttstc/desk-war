@@ -2,15 +2,13 @@
 // small plates for speed and height, a diamond for each contact, a red box
 // for the one that is locked. It reads the simulation and never feeds back.
 import { Vector3 } from 'three';
-import { airScale } from './arena.js';
+import { SPAN } from './arena.js';
 import { seekTime, visible } from './airspace.js';
 import { EQUIPMENT } from './arsenal.js';
 
 const tau=Math.PI*2;
-// The aircraft are miniatures inside a real room, and the numbers say so:
-// lengths and speeds are those of the room, height counts from its floor.
-export const lengthText=m=>m<1?Math.round(m*100)+' 厘米':m.toFixed(m<10?2:1)+' 米';
-export const speedText=v=>v<1?[(v*100).toFixed(1),'厘米/秒']:[v.toFixed(2),'米/秒'];
+/** a distance as a pilot or a captain reads it; u: simulation units */
+export const lengthText=(u,domain='air')=>{const m=u*SPAN[domain];return m<1000?Math.round(m/10)*10+' 米':(m/1000).toFixed(m<1e4?1:0)+' 公里';};
 const ink='#eafcff', cyan='#7fe9ff', amber='#ffd23c', red='#ff4636', friend='#8fd8ff';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -29,7 +27,7 @@ export function flightHud(canvas) {
   function plate(x,y,side,title,value,accent) {
     const w=104*k,h=19*k,left=side<0?x-w:x;
     c.shadowBlur=0;
-    c.fillStyle='#0a1114a8';c.fillRect(left,y-h/2,w,h);
+    c.fillStyle='#0a1114d9';c.fillRect(left,y-h/2,w,h);
     c.fillStyle='#ffffff30';c.fillRect(left,y-h/2,w,1);c.fillRect(left,y+h/2-1,w,1);
     c.fillStyle=accent;
     c.beginPath();c.moveTo(x-side*5*k,y-5*k);c.lineTo(x-side*13*k,y);c.lineTo(x-side*5*k,y+5*k);c.fill();
@@ -60,18 +58,41 @@ export function flightHud(canvas) {
     }
     const W=innerWidth,H=innerHeight,cam=lens;
     let a=u.a,x=u.x,z=u.z,y=u.y;
-    c.lineWidth=1.8*k;
-    for(let i=0;i<34;i++) {
+    for(let i=0;i<40;i++) {
       a+=evadeSide*u.T.turn*.075;x+=Math.cos(a)*.42;z+=Math.sin(a)*.42;y+=Math.sin(u.g||0)*.42;
-      if(i<6||i%6)continue;
-      p.set(x,y,z);
-      const far=p.distanceTo(eye);p.project(cam);
-      if(p.z>1||far<1)continue;
-      const X=W/2*(1+p.x),Y=H/2*(1-p.y),r=clamp(H*.62/far,7,46*k);
-      c.strokeStyle=u.boosting?cyan:amber;c.globalAlpha=clamp(1.15-i*.026,.2,.95);
-      c.beginPath();c.moveTo(X-r,Y+r*.62);c.lineTo(X,Y-r*.8);c.lineTo(X+r,Y+r*.62);c.closePath();c.stroke();
+      if(i>6 && i%4===0)gate(x,y+.1,z,a,0,u.T.size*.62,u.boosting?cyan:amber,clamp(1.2-i*.027,.15,.95),evadeSide*.9);
     }
-    c.globalAlpha=1;
+  }
+  /** one frame of the tunnel, a three-sided figure that stands across the path */
+  function gate(x,y,z,a,g,r,color,alpha,bank=0) {
+    const W=innerWidth,H=innerHeight,L=[];
+    p.set(x,y,z);const far=p.distanceTo(eye);if(far<1.2)return;
+    for(let i=0;i<3;i++)for(const s of [-.16,.16]) {
+      const q=Math.PI/2+i*Math.PI*2/3, n=q+Math.PI*2/3*Math.sign(s), m=Math.abs(s);
+      const u0=(Math.cos(q)*(1-m)+Math.cos(n)*m)*r*1.25,v0=(Math.sin(q)*(1-m)+Math.sin(n)*m)*r;
+      const X=u0*Math.cos(bank)-v0*Math.sin(bank),Y=u0*Math.sin(bank)+v0*Math.cos(bank);
+      p.set(x-Math.sin(a)*X,y+Y,z+Math.cos(a)*X).project(lens);if(p.z>1)return;
+      L.push([W/2*(1+p.x),H/2*(1-p.y)]);
+    }
+    c.globalAlpha=alpha;c.strokeStyle=color;c.lineWidth=clamp(9/far,1.1,2.4)*k;
+    c.beginPath();L.forEach(([X,Y],i)=>i?c.lineTo(X,Y):c.moveTo(X,Y));c.closePath();c.stroke();
+    c.globalAlpha=alpha*.13;c.fillStyle=color;c.fill();c.globalAlpha=1;
+  }
+  /** the way to a shot: gates along the turn that brings the nose onto the target's lead */
+  function approach(u,t) {
+    let a=u.a,g=u.g||0,x=u.x,y=u.y,z=u.z;
+    const d=Math.hypot(t.x-x,t.y-y,t.z-z),lead=Math.min(2.4,d/16);
+    const tx=t.x+Math.cos(t.a)*t.v*lead,tz=t.z+Math.sin(t.a)*t.v*lead,ty=t.y;
+    const off=q=>Math.atan2(Math.sin(q-a),Math.cos(q-a));
+    if(d<7 || Math.abs(off(Math.atan2(tz-z,tx-x)))<.13)return;
+    const step=.46;
+    for(let i=1;i<44;i++) {
+      const w=off(Math.atan2(tz-z,tx-x)),h=Math.atan2(ty-y,Math.hypot(tx-x,tz-z)),most=u.T.turn*step/Math.max(1,u.v);
+      a+=clamp(w,-most,most);g+=clamp(h-g,-most*.6,most*.6);
+      x+=Math.cos(a)*Math.cos(g)*step;z+=Math.sin(a)*Math.cos(g)*step;y+=Math.sin(g)*step;
+      if(Math.hypot(tx-x,tz-z)<4)break;
+      if(i>5 && i%5===0)gate(x,y+.1,z,a,g,u.T.size*.5,cyan,clamp(1.05-i*.021,.14,.85),clamp(w*3,-1,1)*.8);
+    }
   }
   let lens=null;const eye=new Vector3();
   function draw(G,u,threat,nose) {
@@ -80,29 +101,10 @@ export function flightHud(canvas) {
     if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h;}
     k=clamp(H/430,.88,1.35);
     const B=G.battle, cam=G.cam;lens=cam;eye.copy(cam.position);
-    const room=airScale(G.surface.table,G.tank), rangeText=d=>lengthText(d*room.unit);
-    const [pace,per]=speedText(u.v*room.unit);
+    const rangeText=d=>lengthText(d), pace=Math.round(u.v*SPAN.air*3.6), climb=Math.round(u.y*SPAN.air/10)*10;
     c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
     c.textBaseline='middle';c.lineJoin='miter';
 
-    if(nose){
-      // Canopy bows and instrument hood frame the live aircraft nose.
-      c.save();c.translate(W/2,H);
-      const rim=c.createLinearGradient(0,-H*.16,0,0);
-      rim.addColorStop(0,'#50616a');rim.addColorStop(.22,'#253039');rim.addColorStop(1,'#080e12');
-      for(const sign of [-1,1]){
-        c.save();c.scale(sign,1);
-        c.beginPath();c.moveTo(W*.33,0);c.quadraticCurveTo(W*.5,-H*.77,W*.22,-H*1.04);
-        for(const [width,color] of [[20,'#101820'],[13,'#384650'],[7,'#1c2932']]){
-          c.lineWidth=width*k;c.strokeStyle=color;c.stroke();
-        }
-        c.restore();
-      }
-      c.fillStyle=rim;c.beginPath();c.moveTo(-W*.32,0);c.lineTo(-W*.16,-H*.115);
-      c.lineTo(W*.16,-H*.115);c.lineTo(W*.32,0);c.fill();
-      c.fillStyle='#95f6d2';text(EQUIPMENT[u.type]?.short||u.type,0,-H*.054,12,'center',700);
-      c.restore();
-    }
     // Two thin rails close the picture, as on a head-up combiner.
     c.lineWidth=1;c.strokeStyle='#e6fbff4d';
     for(const [y,d] of [[4.5,1],[H-4.5,-1]]){
@@ -114,8 +116,6 @@ export function flightHud(canvas) {
     p.set(u.x+Math.cos(u.a)*cg*reach,u.y+Math.sin(u.g||0)*reach,u.z+Math.sin(u.a)*cg*reach).project(cam);
     const nx=clamp((1+p.x)*W/2,W*.2,W*.8),ny=clamp((1-p.y)*H/2,H*.16,H*.74);
     const spread=Math.min(W*.2,H*.5);
-    plate(W/2-spread,H*.47,-1,per,pace,u.boosting?amber:cyan);
-    plate(W/2+spread,H*.47,1,'高度 米',(room.base+u.y*room.unit).toFixed(2),cyan);
     c.shadowColor='#1b7f9acc';c.shadowBlur=5;
     p.set(0,0,0);
     if(u.hand.lock){p.set(u.hand.lock.x,u.hand.lock.y,u.hand.lock.z).project(cam);if(Math.hypot((1+p.x)*W/2-nx,(1-p.y)*H/2-ny)<34*k)c.globalAlpha=.35;}
@@ -164,11 +164,13 @@ export function flightHud(canvas) {
         text(rangeText(d),tx,y+8*k,12,side>0?'left':'right');
     }
     if(off && (!focus || off.t===target)) {
-      const ax=W/2+Math.sin(off.a)*W*.27,ay=H*.47-Math.cos(off.a)*H*.29;
+      const ax=W/2+Math.sin(off.a)*spread*.86,ay=H*.47-Math.cos(off.a)*H*.29;
       c.save();c.translate(ax,ay);c.fillStyle=off.t===target&&locked?red:amber;
       c.save();c.rotate(off.a);c.beginPath();c.moveTo(0,-9*k);c.lineTo(8*k,6*k);c.lineTo(0,2*k);c.lineTo(-8*k,6*k);c.fill();c.restore();
       text(rangeText(off.d),0,Math.cos(off.a)>.3?19*k:-17*k,12,'center');c.restore();
     }
+    const aimed=target||chosen||off?.t||focus;
+    if(!threat && !locked && aimed?.alive)approach(u,aimed);
     if(threat) {
       escape(B,u,threat);
       c.save();c.translate(W/2,H*.47);
@@ -180,6 +182,9 @@ export function flightHud(canvas) {
       c.lineWidth=2*k;c.beginPath();c.moveTo(-7*k,-H*.3-14*k);c.lineTo(0,-H*.3-6*k);c.lineTo(7*k,-H*.3-14*k);c.stroke();
       c.restore();
     }
+    // The numbers come last: no gate and no contact may cross them.
+    plate(W/2-spread,H*.47,-1,'公里/时',pace,u.boosting?amber:cyan);
+    plate(W/2+spread,H*.47,1,'高度 米',climb,cyan);
     return target||focus;
   }
   return draw;

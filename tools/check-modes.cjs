@@ -52,6 +52,15 @@ async function cameraCheck(browser, root) {
     await page.mouse.up({button:'right'});
   }
   const orbited=await view();
+  // A plain left-button drag over open ground turns the view too, and selects nothing.
+  await page.mouse.move(130,190);
+  await page.mouse.down();
+  await page.mouse.move(430,190,{steps:6});
+  await page.mouse.up();
+  const dragged=await view();
+  assert(Math.abs(dragged.az-orbited.az)>.5, 'left drag turns the view');
+  assert.deepEqual(dragged.selected,start.selected);
+  assert.equal(dragged.orders,0);
   assert.deepEqual(errors,[]);
   assert(Math.abs(turned.az-start.az+.9)<.025 && Math.abs(turned.d-start.d)<.01, 'twist at constant span');
   assert(Math.abs(scaled.az-turned.az)<.025 && scaled.d<turned.d*.7, 'pinch without twisting');
@@ -61,7 +70,7 @@ async function cameraCheck(browser, root) {
   assert(orbited.az-scaled.az>Math.PI*2, 'full rotation by mouse');
   assert.deepEqual(orbited.selected,start.selected);
   assert.equal(orbited.orders,0);
-  console.log('横屏双指旋转、缩放平移、鼠标整圈环绕及保留选区通过');
+  console.log('横屏双指旋转、缩放平移、鼠标左右键环绕及保留选区通过');
   await page.close();
 }
 
@@ -107,8 +116,14 @@ async function domains(browser) {
     if(domain==='air'){
       const yaw=()=>p.evaluate(()=>tw.ar.orb.taz);
       const drag=async()=>{
-        await finger('touchStart',{id:1,x:216,y:176});
-        for(let i=1;i<=6;i++)await finger('touchMove',{id:1,x:216+i*52,y:176});
+        // From open sky: a touch on an aircraft of one's own draws its route.
+        const y=await p.evaluate(()=>{
+          const G=tw.game,at=G.battle.units.filter(u=>u.alive).map(u=>G.screen(u,innerWidth,innerHeight)).filter(Boolean);
+          const room=y=>Math.min(999,...at.map(([a,b])=>Math.hypot(a-216,b-y)));
+          return [176,150,200,225,125,250].sort((a,b)=>Math.min(70,room(b))-Math.min(70,room(a)))[0];
+        });
+        await finger('touchStart',{id:1,x:216,y});
+        for(let i=1;i<=6;i++)await finger('touchMove',{id:1,x:216+i*52,y});
         await finger('touchEnd');
       };
       await p.waitForSelector('#takeControl');
@@ -189,16 +204,19 @@ async function domains(browser) {
         const x=-Math.sin(r),y=Math.cos(r)*Math.cos(b),z=Math.cos(r)*Math.sin(b);
         const X=Math.cos(t)*x+Math.sin(t)*y,Y=-Math.sin(t)*x+Math.cos(t)*y;
         const beta=Math.asin(Y),gamma=Math.atan2(-X,z);
-        for(let i=0;i<16;i++)window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:beta*180/Math.PI,gamma:gamma*180/Math.PI}));
+        // A phone reports without pause. A single burst would go stale on a slow renderer.
+        const report=()=>{for(let i=0;i<16;i++)window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:beta*180/Math.PI,gamma:gamma*180/Math.PI}));};
+        clearInterval(window.leaning);report();window.leaning=setInterval(report,60);
       },[back,side]);
       await lean(50,0);
-      await lean(50,18);
+      await lean(50,25);
       await p.waitForFunction(()=>tw.game.battle.driver.hand.turn>.4);
-      await lean(50,-18);
+      await lean(50,-25);
       await p.waitForFunction(()=>tw.game.battle.driver.hand.turn<-.4);
-      await lean(36,0);
+      await lean(31,0);
       await p.waitForFunction(()=>{const h=tw.game.battle.driver.hand;return h.climb>.3 && Math.abs(h.turn)<.1;});
       await p.tap('#gyro');
+      await p.evaluate(()=>clearInterval(window.leaning));
       await p.waitForFunction(()=>tw.game.battle.driver.hand.climb===0);
       await p.keyboard.down('Shift');
       await p.waitForFunction(()=>tw.game.battle.driver.boosting);

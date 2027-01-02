@@ -35,7 +35,7 @@ assert(c.spend(30));
 assert(!c.spend(-1));
 data.points=500;
 assert(c.spend(200,true));assert(!c.spend(200,true));
-for(const [i,row] of [[50,100,150,200],[50,101,152,203],[51,102,154,206],[51,103,156,209],[52,105,158,212],[52,106,160,214],[53,108,162,216]].entries()){
+for(const [i,row] of [[50,100,200,300],[50,101,203,304],[51,102,206,309],[51,103,209,313],[52,105,212,318],[52,106,214,321],[53,108,216,324]].entries()){
   data.xp=Math.max(0,i*5-1)*300;
   assert.deepEqual(BUDGETS.map(c.budget),row);
 }
@@ -82,7 +82,7 @@ console.log('四种预算支援、免费烟幕、佯攻车队、侦察识破与�
   const slot=o.roster.find(s=>s.team===0 && s.type==='ztz99a');
   slot.crew[0].alive=false;slot.down=true;o.lost[0]=14;
   assert.equal(reserves(B,200).length,0);
-  B.t=46;assert(!reserves(B,150).length);
+  B.t=46;assert(!reserves(B,100).length);
   assert(reserves(B,200).includes(slot));
   B.support='trained';assert(!reserves(B,200).length);B.support=null;
   let paid=0;

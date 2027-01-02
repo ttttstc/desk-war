@@ -29,38 +29,42 @@
 .dw-lobby { min-height:100svh; background:#0b110f url("scenes/lobby.webp") 72% 50% / cover; isolation:isolate }
 .dw-lobby::before { content:""; position:fixed; inset:0; z-index:-1; background:linear-gradient(90deg,#080d0bf2,#080d0bc4 30%,#080d0b00 62%),linear-gradient(0deg,#080d0bd0,#080d0b00 40%) }
 .dw-lobby main { min-height:100svh; box-sizing:border-box; display:flex; flex-direction:column; padding:var(--t) max(4vw,var(--r)) max(4vh,var(--b)) max(4vw,var(--l)) }
-.dw-lobby h1 { margin-top:auto; font:400 clamp(44px,min(9vw,14vh),108px)/1 var(--title); letter-spacing:-.01em; margin-left:-.04em }
-.dw-lobby h1 + p { margin:clamp(8px,2vh,20px) 0 clamp(14px,4.5vh,48px); font-size:clamp(14px,1.35vw,20px); color:#d5dccd }
-.dw-lobby section { width:min(720px,100%); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:clamp(16px,2vw,30px) }
+.dw-lobby h1 { margin-top:auto; font:400 clamp(54px,min(10.5vw,20vh),170px)/.95 var(--title); letter-spacing:-.01em; margin-left:-.04em }
+.dw-lobby h1 + p { margin:clamp(6px,1.6vh,18px) 0 clamp(10px,3vh,36px); font-size:clamp(14px,1.35vw,20px); color:#d5dccd }
+.dw-lobby section { width:min(620px,100%); border-bottom:1px solid var(--line-2) }
 .dw-lobby section a {
-  display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 8px;
-  padding:clamp(10px,1.9vh,20px) 16px; border-top:1px solid var(--line-2);
-  background:linear-gradient(var(--mark),var(--mark)) no-repeat 0 / 0% 100%,#080d0bb5; transition:background-size .32s var(--out),color .12s;
+  display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:2px clamp(16px,2vw,30px);
+  padding:clamp(10px,2.4vh,24px) 14px; border-top:1px solid var(--line-2);
+  background:linear-gradient(var(--mark),var(--mark)) no-repeat 0 / 0% 100%; transition:background-size .32s var(--out),color .12s;
 }
-.dw-lobby section b { font:400 clamp(20px,min(2.5vw,4.2vh),32px)/1.15 var(--title) }
-.dw-lobby section span { color:#c4ccbf; font-size:clamp(13px,1.05vw,16px); transition:color .12s }
-.dw-lobby section svg { grid-column:2; grid-row:1/3; width:22px; stroke:currentColor; stroke-width:2.4; fill:none; transition:transform .32s var(--out) }
+.dw-lobby section b { font:400 clamp(28px,min(3.2vw,7vh),46px)/1.1 var(--title) }
+.dw-lobby section span { color:var(--muted); font-size:clamp(13px,1.05vw,16px); transition:color .12s }
+.dw-lobby section svg { width:30px; stroke:currentColor; stroke-width:2.4; fill:none; transition:transform .32s var(--out) }
+.dw-lobby section .fronts { display:flex; gap:clamp(18px,2.4vw,34px); padding:0 14px clamp(10px,2.2vh,20px) }
+.dw-lobby section .fronts a { display:block; padding:6px 0; border:0; border-bottom:2px solid #e2f0d659; background:none; color:#d5dccd; font-weight:800; font-size:clamp(15px,1.25vw,19px); transition:color .12s,border-color .12s }
+.dw-lobby section .fronts a:is(:hover,:focus-visible,:active) { color:var(--mark); border-color:var(--mark) }
+.dw-lobby .front { position:fixed; inset:0; z-index:-2; opacity:0; transition:opacity .45s ease-out; pointer-events:none }
+.dw-lobby .front.on { opacity:1 }
 .dw-lobby nav { display:flex; align-items:center; gap:28px }
 .dw-lobby nav a { margin-top:clamp(12px,3vh,28px); padding:10px 0; font-weight:800; border-bottom:2px solid var(--mark) }
 .dw-lobby section a:is(:focus-visible,:active) { background-size:100% 100%; color:var(--ink) }
 .dw-lobby section a:is(:focus-visible,:active) span { color:#2a3412 }
-@media (max-width:560px) {
-  .dw-lobby section { grid-template-columns:1fr }
-  .dw-lobby section a { padding:9px 12px; gap:2px 8px }
-}
-@media (max-height:500px) and (orientation:landscape) {
-  .dw-lobby main { padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom)) }
-  .dw-lobby h1 { font-size:36px }
-  .dw-lobby h1 + p { margin:4px 0 10px }
-  .dw-lobby section { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .dw-lobby section a { padding:6px 12px; gap:1px 6px }
-  .dw-lobby nav a { margin-top:2px; padding:6px 0 }
-}
 @media (hover:hover) {
   .dw-lobby section a:hover { background-size:100% 100%; color:var(--ink) }
   .dw-lobby section a:hover span { color:#2a3412 }
   .dw-lobby section a:hover svg { transform:translateX(8px) }
 }
+/* the special operations: four small plates under the two large modes */
+.dw-lobby #ops { display:grid; grid-template-columns:auto 1fr; align-items:baseline; gap:8px 14px; width:min(760px,100%); margin-top:clamp(12px,2.8vh,26px); border:0 }
+.dw-lobby #ops h2 { font:400 clamp(18px,1.7vw,24px)/1.1 var(--title) }
+.dw-lobby #ops small { color:var(--muted); font-size:13px }
+.dw-lobby #ops div { grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr); gap:6px }
+.dw-lobby #ops a { grid-template-columns:auto 1fr; gap:3px 9px; padding:clamp(8px,1.5vh,14px) 11px; border:1px solid var(--line-2); background-color:#0b110fd0 }
+.dw-lobby #ops a svg { width:26px; grid-row:span 1; stroke-width:1.8; stroke-linejoin:round; transform:none }
+.dw-lobby #ops b { font-size:clamp(17px,1.45vw,21px); white-space:nowrap }
+.dw-lobby #ops span { grid-column:1/-1; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+@media (max-width:760px) and (orientation:portrait) { .dw-lobby #ops div { grid-template-columns:1fr 1fr } }
+@media (max-height:480px) { .dw-lobby #ops { margin-top:8px; gap:4px 12px } .dw-lobby #ops a { padding:5px 9px } .dw-lobby #ops span { display:none } .dw-lobby #ops b { font-size:16px } .dw-lobby #ops a svg { width:20px } .dw-lobby main { position:relative } .dw-lobby nav { position:absolute; top:var(--t); right:max(4vw,var(--r)) } .dw-lobby nav a { margin:0; padding:8px 0 } .dw-lobby h1 { font-size:min(10vw,18vh) } .dw-lobby section:not(#ops) a { padding-block:6px } }
 
 .profileRow { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:5px 0 }
 .profileRow small { color:#d5dccd }
@@ -299,3 +303,23 @@
  .dw-squad #menu #sheet[data-view=brief] #kitButtons button {padding:.55em .35em .55em 2.55em}
  .dw-squad #sheet[data-view=brief] #kitButtons button i {left:.44em}
 }
+
+/* ==== the large pictures: 1920 wide for phones, 2560 and more for desks ==== */
+.dw-lobby .front-land { background:url("scenes/army.webp") 72% 50% / cover }
+.dw-lobby .front-sea { background:url("scenes/sea.webp") 72% 50% / cover }
+.dw-lobby .front-air { background:url("scenes/air.webp") 72% 50% / cover }
+.dw-army[data-domain=sea] #boot { background-image:linear-gradient(0deg,#080d0bf5,#080d0b38 52%,#080d0b66),url("scenes/sea.webp") }
+.dw-army[data-domain=air] #boot { background-image:linear-gradient(0deg,#080d0bf5,#080d0b38 52%,#080d0b66),url("scenes/air.webp") }
+@media (min-width:1100px) {
+  .dw-lobby { background-image:url("scenes/lobby-xl.webp") }
+  .dw-lobby .front-land { background-image:url("scenes/army-xl.webp") }
+  .dw-lobby .front-sea { background-image:url("scenes/sea-xl.webp") }
+  .dw-lobby .front-air { background-image:url("scenes/air-xl.webp") }
+  .dw-army #boot { background-image:linear-gradient(0deg,#080d0bf5,#080d0b5c 60%,#080d0b8a),url("scenes/army-xl.webp") }
+  .dw-army[data-domain=sea] #boot { background-image:linear-gradient(0deg,#080d0bf5,#080d0b38 52%,#080d0b66),url("scenes/sea-xl.webp") }
+  .dw-army[data-domain=air] #boot { background-image:linear-gradient(0deg,#080d0bf5,#080d0b38 52%,#080d0b66),url("scenes/air-xl.webp") }
+  .dw-squad #menu:has(#home:not([hidden])) { background-image:linear-gradient(90deg,#080d0bf2,#080d0bb8 32%,#080d0b00 66%),url("scenes/squad-xl.webp") }
+  .dw-maps main { background-image:linear-gradient(90deg,#0b110ff0,#0b110fd9 40%,#0b110fb8),url("scenes/maps-xl.webp") }
+}
+/* On a low screen the link stands in the sky of the picture. */
+@media (max-height:480px) { .dw-lobby nav a { padding:6px 10px; background:#0b110fb8 } }
