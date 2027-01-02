@@ -34,12 +34,12 @@ if (['a','r','t','m'].some(k => Desk.params.has(k))) location.replace('army.html
     <a href="desk-battle/"><b>小队对战</b><span>6 对 6，亲自上阵或下令</span><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M0 10h27M18 2l9 8-9 8"/></svg></a>
   </section>
   <section id="ops" aria-labelledby="opsTitle">
-    <h2 id="opsTitle">特战行动</h2><small id="opsNote" role="status"></small>
+    <h2 id="opsTitle">特战行动</h2><small>独立战役，首次进入需下载资源</small>
     <div>
-      <a href="war/gunship/?ac130"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M3 14h26M11 27h10M7 11v6M12 11v6M20 11v6M25 11v6"/></svg><b>AC-130 街机</b><span>空中炮艇，无尽火力</span></a>
-      <a href="war/gunship/?campaign=convoy"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 8h24v17H4zM4 8l8-3 8 3 8-3M10 20l4-5 4 3 5-6"/></svg><b>AC-130 战役</b><span>护送车队，逐关推进</span></a>
-      <a href="war/sniper/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5a11 11 0 1 0 0 22a11 11 0 1 0 0-22M16 2v10M16 20v10M2 16h10M20 16h10"/></svg><b>狙击</b><span>潜伏观察，一击脱离</span></a>
-      <a href="war/submarine/?campaign"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 19q0-5 6-5h13q7 0 7 5t-7 5H9q-6 0-6-5zM14 14V9h6v5M17 9V5h4"/></svg><b>潜艇</b><span>潜航突击，鱼雷猎杀</span></a>
+      <a href="war/gunship/?ac130"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M3 14h26M11 27h10M7 11v6M12 11v6M20 11v6M25 11v6"/></svg><b>AC-130 街机</b><span>选择关卡，升级机载火炮</span></a>
+      <a href="war/gunship/?campaign=convoy"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 8h24v17H4zM4 8l8-3 8 3 8-3M10 20l4-5 4 3 5-6"/></svg><b>AC-130 战役</b><span>拦截车队，掩护地面小队</span></a>
+      <a href="war/sniper/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5a11 11 0 1 0 0 22a11 11 0 1 0 0-22M16 2v10M16 20v10M2 16h10M20 16h10"/></svg><b>雪境狙击</b><span>寻找掩体，清除湖区敌军</span></a>
+      <a href="war/submarine/?campaign"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 19q0-5 6-5h13q7 0 7 5t-7 5H9q-6 0-6-5zM14 14V9h6v5M17 9V5h4"/></svg><b>潜航突击</b><span>操控潜艇，鱼雷击沉旗舰</span></a>
     </div>
   </section>
   <nav><a href="maps.html" id="library">管理战场</a></nav>
@@ -51,15 +51,5 @@ for (const a of document.querySelectorAll('[data-front]')) {
   const hide = () => document.querySelector('.front-' + a.dataset.front)?.classList.remove('on');
   a.addEventListener('pointerenter', show); a.addEventListener('focus', show); a.addEventListener('pointerleave', hide); a.addEventListener('blur', hide);
 }
-// The four special operations are a separate build (tools/war). Until its files
-// are on the site the entries say so instead of leading to a missing page.
-(async () => {
-  const ops = document.querySelector('#ops');
-  const here = await fetch('war/index.html', { method: 'HEAD', cache: 'no-cache' }).then(r => r.ok, () => false);
-  if (here) return;
-  ops.classList.add('closed');
-  document.querySelector('#opsNote').textContent = '即将开放';
-  for (const a of ops.querySelectorAll('a')) { a.setAttribute('aria-disabled', 'true'); a.onclick = e => { e.preventDefault(); const n = document.querySelector('#opsNote'); n.textContent = '战区资源部署中，即将开放'; n.classList.remove('say'); void n.offsetWidth; n.classList.add('say'); }; }
-})();
 </script>
 </body></html>

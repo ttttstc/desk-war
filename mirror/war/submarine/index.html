@@ -1,0 +1,378 @@
+<!doctype html>
+<html data-home="../" lang="zh-CN">
+<head>
+<meta charset="utf-8"><script src="../boot.js?v=8f8d099777232c744a65"></script>
+<title>潜航突击</title>
+<meta property="og:title" content="潜航突击">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+
+<script>{const q=new URLSearchParams(location.search),l=matchMedia("(pointer: coarse)").matches&&navigator.maxTouchPoints>0||q.has("lite"),f=l?["a/c9f3b3f1edf1.json","a/25be49425f17.json","a/855cf272786b.bin","a/324ac973fd35.bin","a/d6c8b284b051.bin","a/e559f1414cfa.bin","a/36927d3faf2b.webp","a/0280269b2ace.webp","a/38b2e281bafa.webp","a/f88e4c1c5731.webp","a/7912ff59fc22.bin"]:["a/c9f3b3f1edf1.json","a/25be49425f17.json","a/3d056abc6743.bin","a/00e644952c4d.bin","a/fc58b9d7d623.bin","a/4b5f2d1ed20b.bin","a/ed623dd6aa4d.webp","a/1897f94b5cdb.webp","a/38b2e281bafa.webp","a/f88e4c1c5731.webp","a/b5ff4e862395.bin"];if(/Windows/.test(navigator.userAgent)&&!l)f.splice(2,0,"a/34028011c4b2.bin");window.EARLY={};for(const u of f)(EARLY[u]=fetch(u,{priority:"high"})).catch(()=>{})}</script><script>if(document.documentElement.dataset.home)for(const [h,m] of [["a/6f0d2928e38d.avif","(max-aspect-ratio:1/1)"],["a/451bd8c9481a.avif","not all and (max-aspect-ratio:1/1)"],["a/de2f1fe81758.woff2"]]){const l=document.createElement("link");l.rel="preload";l.href=h;if(m){l.as="image";l.type="image/avif";l.media=m;l.fetchPriority="high"}else{l.as="font";l.type="font/woff2";l.crossOrigin=""}document.head.append(l)}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b2830">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" sizes="64x64" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="ui/barlow-600.c64198b7.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="ui/barlow-700.79e3c92b.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Barlow Condensed";src:url(ui/barlow-500.6a0b4e0e.woff2) format("woff2");font-weight:500;font-display:block}
+@font-face{font-family:"Barlow Condensed";src:url(ui/barlow-600.c64198b7.woff2) format("woff2");font-weight:600;font-display:block}
+@font-face{font-family:"Barlow Condensed";src:url(ui/barlow-700.79e3c92b.woff2) format("woff2");font-weight:700;font-display:block}
+*{box-sizing:border-box;margin:0}
+html{--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--ink:#0b1318;-webkit-text-size-adjust:100%}
+html,body{height:100%;height:100dvh;background:#1b2830;overflow:hidden;overscroll-behavior:none}
+body{font:600 17px/1.3 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;color:#fff;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;height:100dvh;display:block;outline:0}
+.play,.play #game{cursor:none}
+#load,#ui{position:fixed;inset:0;pointer-events:none;--m:clamp(20px,5.4vmin,84px)}
+/* the sea before the game is there: a few hundred bytes, blurred, no ships. Written by work/hud/still.mjs */
+#load{background:#33444f var(--wide) center/100% 100%;transition:opacity .3s linear,visibility 0s .3s;/*still*/--wide:url(data:image/webp;base64,UklGRioFAABXRUJQVlA4WAoAAAAgAAAAPwAAIwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDggPAMAANAPAJ0BKkAAJAA+CQIDf1UAABCWMAnTKEeS+3fir+wH9A+Riuv3vcYCcQpPuZ6Z31s/sZ0zHRq9R3vRvlVXPDwp8m3sGSqcAo1Av60+g+tnbfCNF5quho6apn68VRknlXVcDjXjZD5qzfTkA9uenP1uIXJKJpIyLfckt/05JX2mHkGXqNoxgAD+//4GbVJOkqA/c8vz2cQhPE9uXd/2sJusfO1YOsFc1Brz/J3v3iXbCRG5n0XE3SkPf/+RW/FouOP8oWJ/VPhZUf3LLPG9agP/1dmfhkaKeQqwK286x/2UGqXpuGI7K+A2D8CIf45LgdJ5PFn1LKTXEOSRTzcBf2i47W3tvstzRR4+5aFOjGrvic9MhrEP7/Q/12N3/na1jaAkHn5KVAdevI86IbCh5EQh8ul1wdx1JeG4X+jt8lWQqIcItZX8ArNaI+FscrFXp7l/400eVT3CNxXIiM2umTlvecuLjyiZhPms3YvqpYtmKBTGUfLsW+eTddxXxZRgyK257UVDx8b/8ts/8aUu+fkkLdbDnOR3u1duE+8kS7O5hapYcUxBkjrfzaVfPXq8njTwja/dOxflEKVtFECmzDpHqZ87QATv4blpGebfvh1eosTePzaW+WsNp9Q1pIxzm/X7qwYGWFf4Wd9dJD/u8Aaitskevezv2NFvV8BadCvnoBiKxsG/dRVOSj3+s1NiY3Geyvnnma58tZMjdvKH8EFItuz5O3yelxdDLvZjVB0drw6lp8sI1VrP/tXh6xzf41IcpzeA7QGhYR97/u8FIEr+kJtITTeZIYWkpz4VJlILvkJInE2fLX1DfP9v95nY6/uS/Bp2xLCHnxQnHqzYQSgkxtkm+WNSmQhPq/pfGXCP3Ccj/ggBeP+0efMS6rilmC3tcn2D2ZnzTupDgrLzL2MZHx5XvP3l3qfz6mQDgoXDrQ/BPwFpX5eSZ7xwKZX3XWEfHtQhNngvn2gZ3wpfugPdq/Dh4CFPaEbDlj8fJtrtGDkqWAZQiixolFbPL4UDLSDL0i24gHPi8DkE+MaH6PrxpAdLdNt1YyBoMyCAxDQZQdD8cqgC5yAP9tCn3ej4VCBACvsMnKnFU4MAAA==);--tall:url(data:image/webp;base64,UklGRvoDAABXRUJQVlA4WAoAAAAgAAAAHQAAPwAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDggDAIAAHALAJ0BKh4AQAA+CQIDf4AAABCWUAnTKEcDebfir+M3yCVz+3bWiVOFT+UfQA0P9ml94452VpUN70eI5ddq3VjhXy8+UB1fFWefzLlBCbb7tpLVEMqXSdU930WvpMg6nwqgQgAA/v/nr7l4VzOVWBGaV6o0CyDm8IhP/0Z/++sSCa5st/94nuAOPhnT0DEauYQq5dyp90kbiJ6RrP3HxhoW9AZNkVn4ZZqINtIO3AH5ogWEinYW76tEQrdhBQuvjZyHPccKLIqOHDVI2NgsTobP8o3uc20rJzny35FPoePj//z6fGD/sP1VuWg9iyhJ1qhgmHtiI4qqYCcxnX8f85Eup0pcVsaIaKl9tKWP/v/p/ICuGxoEia5vzZhIjhX1Z0NbqwUPQ19UpXjVIsHqqgig05Yx2+9hPpXD2s542GSi0wtow5ThgncXEuP/zwm/9DrpFkZiKvf5v5mBoTsMNnAV705FT5A01pBGKBGx/VVVCZibF5VgSZu8/9yfj9YhtusLEoRhFpQ3/28o5D/qEvvW3Y0pEVSIzHu/79cgNSnTmLzAeEyguisgtMEaUIJv3owGXRNl3tN2Zuc+2hVY5k9giwv/QFw5wmA4rSsc/b0gNBo1+O1gY8m2LFZfKoBpSS+qSF1DuEkuzTUGvxSWWITiBG5bvqsGfonVzdfPvt1H19+OWh7UWXo6MAAA)/*end*/}
+@media (max-aspect-ratio:6/5){#load{background-image:var(--tall)}}
+#load.off{opacity:0;visibility:hidden}
+/* the same ring in all three games */
+#bar{position:fixed;z-index:3;left:50%;top:50%;--d:clamp(76px,13vmin,132px);width:var(--d);height:var(--d);translate:-50% -50%;border-radius:50%;background:rgba(8,10,13,.62);--k:0;transition:opacity .4s}
+#bar div{position:absolute;inset:clamp(11px,1.9vmin,19px);will-change:transform;animation:turn 1.1s linear infinite}
+#bar svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:rotate(-90deg)}
+#bar circle{fill:none;stroke:rgba(255,255,255,.24);stroke-width:5.5}
+#bar circle+circle{stroke:#fff;stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:calc(100 - max(12,var(--k)*100));transition:stroke-dashoffset .3s}
+@keyframes turn{to{transform:rotate(1turn)}}
+@media(max-height:480px){#bar{top:68%}} /* a phone held sideways: clear of the button */
+#bar.off{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+#bar.off div{animation:none}
+@media(prefers-reduced-motion:reduce){#bar div{animation:none}}
+#lost h2,#soft h2{max-width:11em;line-height:.94;text-wrap:balance}
+#soft .acts{margin-top:clamp(14px,3vmin,38px)}#lost p,#soft p{margin-top:1em;max-width:44em;text-wrap:balance;font-size:clamp(18px,2.7vmin,36px)}
+/* test pictures without the interface (shot.mjs sets this) */
+body.bare>:not(#game),body.bare>:not(#game) *{visibility:hidden!important;transition:none!important}
+button{appearance:none;border:0;border-radius:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:4px}
+h1,h2{font-weight:700;letter-spacing:-.012em;line-height:.84;white-space:nowrap}
+h2{font-size:clamp(56px,13vmin,160px);margin-left:-.03em}
+
+/* screens */
+.scr{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .14s,visibility 0s .14s}
+.scr.on{opacity:1;visibility:visible;transition:opacity .25s}
+#title:not(.on){transition:none} /* the game's own buttons are there at once */
+.scr.on :is(button,input){pointer-events:auto}
+.film{background:rgba(7,13,17,.7)}
+#end.film{background:rgba(7,13,17,.5)}
+.act{font-size:clamp(23px,3.5vmin,48px);font-weight:700;line-height:1;padding:.56em 1.1em .6em;border-radius:3px;color:var(--ink);background:#fff}
+.act:hover{background:#d7e0e5}
+.act+.act{color:#fff;background:rgba(255,255,255,.16)}
+.act+.act:hover{background:rgba(255,255,255,.26)}
+.acts{display:flex;flex-wrap:wrap;gap:.7em}
+.tl{position:absolute;left:calc(var(--m) + var(--sl));top:calc(var(--m) + var(--st))}
+
+/* title */
+#title::before{content:"";position:absolute;left:0;bottom:0;width:58vmin;height:40vmin;background:radial-gradient(farthest-side at 0 100%,rgba(7,13,17,.72),rgba(7,13,17,.4) 45%,transparent)}
+.mid{position:absolute;left:0;right:0;top:calc(var(--m) + var(--st));display:grid;justify-items:center;gap:clamp(18px,3.6vmin,56px)}
+h1{font-size:clamp(76px,21vmin,320px);text-shadow:0 0 .22em rgba(9,16,22,.28)}
+#play{min-width:5.1em;font-size:clamp(27px,4.3vmin,66px);padding:.5em 1em .56em}
+.lnk{position:absolute;left:calc(var(--m) + var(--sl));font-size:clamp(20px,2.9vmin,44px);line-height:1.1;text-shadow:0 0 2px rgba(6,12,16,.8),0 0 8px rgba(6,12,16,.45)}
+.lnk::before{content:"";position:absolute;inset:-14px -18px}
+.lnk:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.22em}
+.home{top:calc(var(--m) + var(--st))}
+.tell{bottom:calc(var(--m) + var(--sb))}
+.keys{position:absolute;right:calc(var(--m) + var(--sr));top:calc(var(--m) + var(--st));display:grid;grid-template-columns:auto auto;gap:.34em 1.5em;font-size:clamp(17px,2.45vmin,38px);line-height:1.12}
+#title .keys{text-shadow:0 0 2px rgba(6,12,16,.8),0 0 8px rgba(6,12,16,.45)}
+dt{font-weight:500}
+.wait #play{pointer-events:none}
+[data-home]:not(.camp) :is(#load,#title,#bar){display:none} /* the campaign brings its own first screen, src/screens.js */
+[data-home] body{background:#07090c}
+
+/* pause */
+.menu{display:grid;justify-items:start;gap:.62em;margin-top:clamp(20px,4.4vmin,60px);font-size:clamp(22px,3.3vmin,46px)}
+.menu>button:not(.act),.menu label{line-height:1.1;position:relative}
+.menu>button:not(.act)::before{content:"";position:absolute;inset:-.3em -.5em}
+.menu>button:not(.act):hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.22em}
+.menu .act{font-size:1.06em;margin-bottom:.3em}
+.menu label{display:flex;align-items:center;gap:.8em}
+input[type=range]{appearance:none;-webkit-appearance:none;width:clamp(150px,26vmin,320px);height:30px;background:none;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:rgba(255,255,255,.45)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:24px;margin-top:-10.5px;background:#fff;border-radius:1px}
+input[type=range]::-moz-range-track{height:3px;background:rgba(255,255,255,.45)}
+input[type=range]::-moz-range-thumb{width:8px;height:24px;border:0;border-radius:1px;background:#fff}
+
+/* end */
+.stats{display:grid;grid-template-columns:auto auto;gap:.2em 2.4em;width:max-content;margin:clamp(20px,4.4vmin,60px) 0;font-size:clamp(23px,3.6vmin,50px);line-height:1.2}
+dd{font-variant-numeric:tabular-nums}
+.stats dd{font-weight:700}
+
+/* feedback */
+#tell{position:fixed;margin:auto;width:min(560px,calc(100vw - 32px));padding:20px;border:0;border-radius:4px;background:#121c22;color:#fff;font:500 21px/1.35 "Barlow Condensed",system-ui,sans-serif}
+#tell::backdrop{background:rgba(7,13,17,.6)}
+#tell textarea{display:block;width:100%;max-height:40vh;padding:12px 14px;border:0;outline:0;border-radius:3px;background:rgba(255,255,255,.08);color:inherit;font:inherit;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto}
+#tell textarea::placeholder{color:rgba(255,255,255,.62);opacity:1}
+#tell div{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+#tell button{font-weight:700;line-height:1;padding:.66em 1.2em .7em;border-radius:3px;background:#2b383f}
+#tell button:last-child{min-width:6.6em;background:#fff;color:var(--ink)}
+#tell button:disabled{opacity:.4;cursor:default}
+[data-in=touch] #tell{margin-top:calc(16px + var(--st))}
+
+/* on the picture */
+#hud{position:absolute;inset:0;opacity:0;transition:opacity .08s}
+#hud.on{opacity:1;transition:opacity .3s .12s}
+.hp{position:absolute;left:0;top:0;will-change:transform}
+#zoom{position:absolute;right:calc(var(--m)*.8 + var(--sr));top:calc(var(--m)*.62 + var(--st));font-size:clamp(18px,2.4vmin,34px);line-height:1;display:flex;align-items:baseline}
+#msg,#sub,#tip{position:absolute;left:50%;transform:translateX(-50%);opacity:0;transition:opacity .18s;text-align:center}
+#msg.on,#sub.on,#tip.on{opacity:1}#tip{transition-duration:.08s}
+/* what to do now. It comes up large in the free sky and goes to its place at the top */
+#goal{position:absolute;left:50%;top:calc(var(--st) + var(--goal,20px));font-size:clamp(20px,2.7vmin,38px);line-height:1.1;white-space:nowrap;opacity:0;transform:translateX(-50%);transform-origin:50% 0;transition:opacity .25s,transform .45s cubic-bezier(.3,0,.2,1)}
+#goal.on{opacity:1}
+#goal.big{transform:translate(-50%,var(--drop,9vh)) scale(1.6);transition:opacity .25s}
+#zoom b{font-size:1.45em;font-weight:600;margin-right:.55em}
+#goal,#zoom,#msg,#sub,#tip,#touch b{text-shadow:0 0 2px rgba(3,9,13,.85),0 0 5px rgba(3,9,13,.7),0 0 12px rgba(3,9,13,.35)}
+#msg{top:calc(var(--st) + clamp(92px,17vmin,220px));font-size:clamp(23px,3.6vmin,54px);white-space:nowrap}
+/* two places that never meet: what to do next stands high under the bearings, what is said stands low above the tubes, on its own dark strip */
+#sub{bottom:calc(var(--sb) + var(--row,80px));width:max-content;max-width:min(60vw,34em);padding:.2em .6em .26em;border-radius:3px;background:rgba(5,12,16,.62);font-size:clamp(20px,2.8vmin,42px);line-height:1.2;text-wrap:balance}
+#tip{top:calc(var(--st) + clamp(92px,16vh,230px));font-size:clamp(25px,4vmin,58px);line-height:1;white-space:nowrap}
+
+/* thumbs */
+#touch{display:none;--r0:calc(var(--sr) + 26px);--b0:calc(var(--sb) + 28px);--l0:calc(var(--sl) + 22px)}
+[data-in=touch] #touch.on{display:block}
+.film #touch.on{visibility:hidden}
+/* UI.quiet and film shots: only the radio line stays, and on touch the pause button */
+#h-own{transform-origin:50% 50%}
+#sym,#zoom,#touch>*{transition:opacity .4s}
+.sunk #zoom{opacity:0}
+.quiet :is(#sym,#goal,#zoom,#tip,#msg,#touch>:not([data-t=pause])){opacity:0;pointer-events:none}
+.quiet #touch .zoom button{pointer-events:none}
+[data-in=touch] :is(.keys,#zoom){display:none}
+/* at the gun there is little free sky: what to do now and how never stand there together */
+.gun .tipped #goal{opacity:0}
+.gun #goal{--drop:max(17vh,150px)}
+/* a phone shows only the buttons that do something now */
+[data-in=touch] #goal{top:calc(var(--st) + 22px);font-size:22px;--drop:62px}
+.gun[data-in=touch] #goal{--drop:92px}
+.sunk #touch :is(.zoom,[data-t=fire]),.gun #touch .zoom,.ride #touch :is(.zoom,[data-t=fire],[data-t=night]){opacity:0;visibility:hidden}
+#touch button{position:absolute;display:grid;place-items:center;pointer-events:auto;touch-action:none;border-radius:50%;background:rgba(8,15,20,.5);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7);font-size:22px;line-height:1;padding-bottom:2px}
+#touch button.dn{background:rgba(255,255,255,.34)}
+#touch svg{width:28px;height:28px;margin-top:2px}
+#touch [data-t=fire]{width:88px;height:88px;right:var(--r0);bottom:var(--b0);font-size:27px;box-shadow:none}
+.gun #touch [data-t=fire]{box-shadow:inset 0 0 0 2px #fff}
+#touch [data-t=dive]{width:70px;height:70px;right:calc(var(--r0) + 112px);bottom:calc(var(--b0) - 6px)}
+/* a torpedo runs: steering it is the best part, so the button is as big as Fire and right above it */
+#touch [data-t=ride]{width:88px;height:88px;right:var(--r0);bottom:calc(var(--b0) + 106px);font-size:25px}
+#touch .zoom{position:absolute;left:var(--l0);bottom:var(--b0);display:grid;justify-items:center;gap:7px}
+#touch .zoom button{position:static;width:54px;height:54px}
+#touch .zoom b{font-size:21px;line-height:1}
+#touch :is([data-t=pause],[data-t=night]){width:44px;height:44px;top:calc(var(--st) + 12px);box-shadow:none;background:rgba(8,15,20,.4)}
+#touch [data-t=pause]{right:calc(var(--sr) + 14px)}
+#touch [data-t=night]{right:calc(var(--sr) + 64px)}
+#touch :is([data-t=pause],[data-t=night]) svg{width:23px;height:23px}
+#touch button:is(.lit,.cue){background:#fff;color:var(--ink)}
+#touch button:is(.lit,.cue).dn{background:#b9c7ce}
+/* called for: it beats, and a ring runs out from it */
+@keyframes beat{0%,100%{scale:1}35%{scale:1.1}}
+@keyframes ring{from{transform:scale(1);opacity:.8}70%,to{transform:scale(1.5);opacity:0}}
+@keyframes come{from{opacity:0;scale:.8}}
+#touch button{animation:come .25s ease-out}
+#touch button.now{animation:come .25s ease-out,beat .9s ease-in-out .25s infinite}
+#touch button.now::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid #fff;animation:ring .9s ease-out .25s infinite;pointer-events:none}
+#tip.now{animation:beat .9s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){#touch button,#touch button.now,#touch button.now::after,#tip.now{animation:none}}
+#touch button[hidden]{display:none}
+[data-in=touch] #sub{bottom:calc(var(--sb) + 16px);max-width:min(42vw,30em)}
+.gun[data-in=touch] #sub{bottom:calc(var(--sb) + var(--row2,62px))}
+@media (max-width:720px) and (min-aspect-ratio:1/1){[data-in=touch] #sub,.gun[data-in=touch] #sub{bottom:calc(var(--sb) + 112px);max-width:54vw}}
+/* small phones sideways: over the Dive button */
+[data-in=touch] #tip{top:calc(var(--st) + 64px)}
+[data-in=touch] .menu{gap:0}
+[data-in=touch] .menu>button:not(.act){min-height:44px}[data-in=touch] .menu>button:not(.act)::before{inset:0 -.5em}
+[data-in=touch] input[type=range]{height:44px}
+[data-in=touch] .menu label{height:44px}
+
+#end h2{white-space:normal;text-wrap:balance;max-width:min(92vw,14em)}
+/* no room beside the name: the list goes to the bottom right */
+@media (max-aspect-ratio:13/10){#title .keys{top:auto;bottom:calc(var(--m) + var(--sb))}[data-home] .mid{top:calc(var(--m) + var(--st) + 52px)}}
+@media (max-aspect-ratio:1/1){h1{font-size:27vmin}h2{font-size:17vmin}#pause .keys{top:auto;bottom:calc(var(--m) + var(--sb))}#play{font-size:clamp(28px,8vmin,54px)}[data-in=touch] #sub{bottom:calc(var(--sb) + 232px);max-width:88vw}#touch [data-t=night]{right:auto;left:calc(var(--sl) + 14px)}[data-in=touch] #tip{top:calc(var(--st) + 148px)}.gun[data-in=touch] #sub{bottom:calc(var(--sb) + 232px)}#touch{--r0:calc(var(--sr) + 22px);--l0:calc(var(--sl) + 18px)}.tl{right:calc(var(--m) + var(--sr))}}
+@media (min-aspect-ratio:1/1){.ride[data-in=touch] #goal{--drop:16px}}
+@media (max-aspect-ratio:1/1){[data-in=touch] #goal{--drop:104px}.gun[data-in=touch] #goal{--drop:216px}#zoom{top:calc(var(--m)*.62 + var(--st) + 58px)}}
+@media (max-height:520px){h1{font-size:25vh}h2{font-size:17vh}.menu{margin-top:4vh;font-size:22px;gap:.42em}[data-in=touch] .menu{gap:0 54px}.stats{margin:4vh 0;font-size:21px}.act{font-size:21px}#play{font-size:26px}}
+/* at the gun what is said stands under the bearings, and what to do below it: the gun and the engine fill the bottom */
+.gun #sub,.gun[data-in=touch] #sub{bottom:auto;top:calc(var(--st) + clamp(76px,12vh,170px));max-width:80vw;white-space:nowrap}
+.gun #tip{top:calc(var(--st) + clamp(76px,12vh,170px) + clamp(38px,6vmin,84px))}
+.gun[data-in=touch] #sub{top:calc(var(--st) + var(--high,64px));max-width:none}.gun[data-in=touch] #tip{top:calc(var(--st) + var(--high,64px) + 40px)}
+@media (max-aspect-ratio:1/1){.gun[data-in=touch] #sub{top:calc(var(--st) + 146px);white-space:normal;max-width:88vw}.gun[data-in=touch] #tip{top:calc(var(--st) + 212px)}
+#end .acts{position:fixed;left:calc(var(--m) + var(--sl));right:calc(var(--m) + var(--sr));bottom:calc(var(--m) + var(--sb) + 9vh);display:grid;gap:14px}#end .act{padding:.8em 1em .84em}}
+/* a short upright page (the browser inside X, Safari with its bars): what is said stands right under the scale of the crosshair, between the zoom buttons and Fire. Behind a torpedo it stands left of its button */
+@media (max-aspect-ratio:1/1) and (max-height:730px){[data-in=touch]:not(.gun) #sub{bottom:auto;top:calc(50% + 64px);max-width:calc(100vw - 164px);font-size:18px;line-height:1.16}.ride[data-in=touch]:not(.gun) #sub{top:calc(50% + 22px);left:calc((100vw - 104px)/2);max-width:calc(100vw - 132px)}}
+@media (max-aspect-ratio:1/1) and (max-height:540px){[data-in=touch]:not(.gun) #sub{font-size:16.5px}}
+/* a low window has two columns of settings, so nothing runs off the page */
+@media (max-height:520px) and (min-aspect-ratio:1/1){.menu{grid-template-columns:auto auto;column-gap:54px;align-items:center}.menu .act{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){.scr,.scr.on,#load{transition-duration:.01s}}
+.gone #game,.gone #hud,.gone #touch{display:none!important}
+</style>
+<style>/* The three players inject their original styles at different times. */
+:root {
+  --display-size: clamp(33px, min(8.6vmin, 10vw), 52px);
+  --heading-size: clamp(25px, 5.4vmin, 44px);
+  --action-size: clamp(16px, 2.2vmin, 21px);
+  --copy-size: clamp(14px, 1.95vmin, 19px);
+}
+#ui, #load, #ui button, #ui input, #ui textarea {
+  font-family: "Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
+}
+#ui h1, #load h1, #ui h2, #ui .strips .nm, #ui #mode .half b {
+  font-size: var(--display-size);
+  font-stretch: normal;
+  font-weight: 650;
+  line-height: 1.22;
+  letter-spacing: .045em;
+  margin-left: 0;
+  text-wrap: balance;
+}
+#ui #title h1, #ui #start h1, #ui #name h1 {
+  text-shadow: 0 2px 12px #0008;
+}
+#ui #name h1, .camp #ui #go, #ui #title:not(.cs) h1, #ui #mode .half b {
+  font-size: clamp(26px, 6.8vmin, 54px);
+}
+#ui .scr h2, #ui :is(#end,#dead,#home) h1, #ui #shop h2, #ui #shop .rack h3 {
+  font-size: var(--heading-size);
+  line-height: 1.22;
+  letter-spacing: .025em;
+}
+/* Group the chapter and action on the same edge, leaving the scene clear. */
+#ui :is(#title,#start) .foot {
+  display: grid;
+  grid-template-columns: max-content minmax(0,1fr);
+  align-items: center;
+  justify-items: start;
+  column-gap: clamp(16px, 3vmin, 28px);
+  row-gap: clamp(8px, 1.6vmin, 16px);
+  margin-bottom: clamp(4px, 2vmin, 28px);
+  text-align: left;
+}
+#ui :is(#title,#start) .foot :is(.line,.row) {display: contents}
+#ui :is(#title,#start) .foot i {
+  display: flex;
+  align-items: center;
+  gap: .85em;
+  grid-area: 1 / 1 / 2 / 3;
+  margin: 0;
+  font-size: clamp(13px,1.75vmin,16px);
+  font-weight: 500;
+  letter-spacing: .1em;
+  font-variant-numeric: tabular-nums;
+  color: #eef4f5;
+  text-shadow: 0 1px 4px #000;
+}
+#ui .foot i::before {
+  content: "";
+  width: 1.9em;
+  height: 2px;
+  background: currentColor;
+}
+#ui :is(#title,#start) .foot h1 {
+  grid-area: 2 / 1 / 3 / 3;
+  margin: 0 0 .27em;
+  font-size: var(--display-size);
+  white-space: normal;
+}
+#ui :is(#title,#start) .foot button {
+  grid-area: 3 / 1;
+  width: auto;
+  min-width: 7.8em;
+  --bh: clamp(44px,6vmin,56px);
+  height: var(--bh);
+  padding: 0 1.3em;
+  margin: 0;
+  border-radius: 6px;
+  font-size: var(--action-size);
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+#ui :is(#title,#start) .foot :is(.line,.row) > span {
+  grid-area: 3 / 2;
+  font-size: var(--copy-size);
+  line-height: 1.45;
+  font-weight: 500;
+  text-shadow: 0 1px 4px #000;
+}
+#ui :is(#title,#start,#end) .back, #ui .scr .lnk, #ui #missions header button,
+#ui .strips .ft, #ui .strips .lb, #ui #mode .half i, #ui .strips .gl,
+#ui #shop .hint, #ui #shop .spots span, #ui .scr .keys {
+  font-size: var(--copy-size);
+  font-weight: 500;
+  letter-spacing: .015em;
+}
+#ui .strips .nm {font-size: clamp(21px, min(6vmin, 8cqw), 46px)}
+#ui .scr .act, #ui #title .menu .act, #ui .scr .seg, #ui #pause .act,
+#ui #shop .act, #ui #shop .spots b, #ui #shop .rack .row, #ui :is(#end,#dead,#home) .btn,
+#ui .scr .stats, #ui .scr .set, #ui :is(#end,#dead,#home) p, #ui :is(#end,#dead,#home) dl {
+  font-size: var(--action-size);
+  letter-spacing: .015em;
+  font-weight: 550;
+}
+#ui .scr .act, #ui .scr .btn {min-height:44px; border-radius:6px}
+#ui #shop .cash {font-size: clamp(20px,3.5vmin,32px)}
+#ui .scr .acts, #ui .scr .menu {gap:clamp(8px,1.6vmin,16px)}
+#ui .scr .acts {margin-top:clamp(14px,3vmin,28px)}
+#ui .scr .stats, #ui :is(#end,#dead,#home) dl {line-height:1.45;font-variant-numeric:tabular-nums}
+#ui #sub, #ui #tip, #ui #goal, #ui #msg {
+  font-size: clamp(15px,2vmin,20px);
+  line-height: 1.4;
+  font-weight: 550;
+  letter-spacing: .015em;
+}
+#ui #sub b {font-size:.85em;line-height:1.5}
+@media (orientation:portrait) {
+  #ui #title:not(.cs) h1 {max-width:85vw;white-space:normal}
+  #ui :is(#title,#start) .foot {column-gap:12px}
+  #ui :is(#title,#start) .foot button {min-width:6.5em;padding:0 .9em}
+}
+@media (max-height:420px) {
+  #ui #pause .mid, #ui #set .mid {gap:8px}
+  #ui #pause .act {min-height:42px;padding:.5em 1em}
+  #ui :is(#end,#dead,#home) .stats, #ui :is(#end,#dead,#home) dl {margin-top:12px;row-gap:.15em}
+}
+
+#ui #title.cs h1, #ui :is(#end,#dead,#home).cs h1, .camp #ui #go {
+  font-family: inherit;
+  letter-spacing: .045em;
+  line-height: 1.22;
+}
+#ui :is(#end,#dead,#home) .bot dl {
+  width: max-content;
+  gap: .28em;
+  font-size: var(--action-size);
+  line-height: 1.35;
+}
+#ui :is(#end,#dead,#home) .bot dl div {
+  display: grid;
+  grid-template-columns: minmax(5.5em,1fr) auto;
+  gap: 1em;
+  align-items: baseline;
+}
+#ui :is(#end,#dead,#home) .bot dd {
+  order: 0;
+  text-align: right;
+  font-weight: 650;
+  letter-spacing: .015em;
+}
+#ui :is(#end,#dead,#home) .bot dt {font-size:var(--copy-size);margin-top:0}
+#ui :is(#end,#dead,#home) .bot .acts button {font-size:var(--action-size);--bh:clamp(44px,6vmin,56px)}
+#ui #touch button[data-t="fire"] {font-size:clamp(18px,2.5vmin,23px)}
+
+#ui #pause .menu {
+  font-size: var(--action-size);
+  column-gap: clamp(22px,5vmin,48px);
+}
+#ui #pause .menu button, #ui #pause .menu label {
+  font-size: inherit;
+  font-weight: 550;
+  line-height: 1.4;
+}
+#ui #pause .menu button:not(.act) {min-width:4em;text-align:left}
+#ui #pause .menu input {max-width:32vw}
+</style></head>
+<body>
+<canvas id="game" tabindex="-1" aria-label="潜航突击"></canvas>
+<div id="load"></div>
+<main id="ui"><section class="scr on" id="title"><div class="mid"><h1>潜航突击</h1><button class="act" id="play" data-a="play" onclick="this.early=1">开始游戏</button></div></section></main>
+<div id="bar" role="progressbar" aria-label="加载中"><div><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="20" pathLength="100"/></svg></div></div>
+<script type="module">await WarAssets.run("code-9df0dadd2262095c6ebc.bin");</script>
+<script type="module" src="../joint.js"></script></body>
+</html>

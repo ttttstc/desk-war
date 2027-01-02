@@ -166,7 +166,7 @@ function drive(f,x,z){
   return D;
 }
 // how much farther the centre is from the left side than from the right, by battlefield
-const LEAN={};
+const LEAN={repair:-5};
 /* Obstacles make mirrored places unequal: on the dorm desk one side needed half
    as long again to its own flag, and lost thirteen battles of fourteen. Each
    place moves to a spot nearby from which both sides have the same way to drive. */
@@ -192,7 +192,7 @@ function even(B,planned,r,inside){
     return L;
   };
   // Cover near the centre favours whoever comes from one side; there the centre lies that much
-  // farther from it. Measured in battles of equal armies: on the parcel corner 31 to 11 before, 15 to 13 after.
+  // farther from it. Measured in battles of equal armies.
   const lean=(LEAN[f.surface.table]||0)*(h.dx>0 ? 1 : -1);
   const centre=spots(planned[1],9).reduce((m,c)=>{const v=sq(c.a-c.b-lean)+c.away*c.away*.06;return v<m.v ? {v,q:c.q} : m;},{v:Infinity,q:planned[1]}).q;
   // The outer two are chosen together: to the own flag the same way for both, and to the other one too.

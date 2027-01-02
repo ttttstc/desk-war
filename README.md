@@ -1,8 +1,9 @@
-# 桌面战争 · 军团对战与六国小队
+# 桌面战争 · 桌面对战与海陆空任务
 
 - 军团对战来源：<https://greenlightdash.pro/table-wars/>（WordPress 页，iframe 指向 `https://dl.greenlightdash.pro/forge/live/table-wars/index.html?v=9`）
 - 抓取时间：2026-12-28（UTC）｜线上版本：**v9**（`9/` 目录）
 - 六国小队来自本地 table-war2 的 desk-battle 修改版。两种玩法共用大厅、照片和视频识别编辑器以及本机战场库，各自独立加载和运行。
+- 大厅还可直达 AC-130 街机、AC-130 战役、雪境狙击和潜航突击。四个入口共用 [中文无声资源包](tools/war/README.md)，选择模式后才按需下载。战役进度保存在当前浏览器，与桌面对战的本机档案分开。
 - 验证方式：静态校验（sha256/引用审计）+ REA 静态分析 + REA 无头浏览器运行时捕获（见 §4）
 
 [在线试玩](https://ttttstc.github.io/desk-war/) · 手机请横屏打开。
@@ -73,11 +74,11 @@ node tools/serve.mjs            # 默认 8787；也可 node tools/serve.mjs 9000
 
 ### 特战行动（AC-130、狙击、潜艇）
 
-大厅的四个入口指向 `mirror/war/`。这部分由 `tools/war/build.py` 从本地素材构建，约 172 MiB，素材和产物都不在仓库里。没有部署时入口显示「即将开放」，不会打开空页面。部署方法：
+大厅的四个入口指向 `mirror/war/`。构建产物约 172 MiB，随仓库发布，点进某个模式时才下载它的资源。原始素材不在仓库里，更新时用 `tools/war/build.py` 重新构建：
 
 ```powershell
 python -B tools/war/build.py 'D:\AI\workspace\逆向\war\site' mirror/war
-node tools/manifest.mjs --why "部署特战行动"
+node tools/manifest.mjs --why "更新特战行动"
 node tools/verify.mjs
 ```
 
