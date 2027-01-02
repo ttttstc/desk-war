@@ -27,9 +27,8 @@
       <a id="fieldCard" href="../maps.html?target=army"><i id="fieldShot"></i><span><small id="fieldKind"></small><b id="tableT"></b></span><em>更换战场</em></a>
       <div id="modes"><button id="own" data-t="mp"></button><button id="quick" aria-haspopup="listbox" aria-expanded="false" aria-controls="quicks"><span><em data-t="mq"></em><b></b></span><svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><path d="m2.500 9 4.500-4.500L11.500 9"/></svg></button>
         <div id="quicks" role="listbox"><button role="option" data-m="a"><div class="duo"><i data-u="squad"></i><i data-u="segol"></i></div><span data-t="ma"></span><svg class="tick" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><path d="m3.5 9.5 3.8 3.8 7.2-8"/></svg></button><button role="option" data-m="b"><div class="duo"><i data-u="squad"></i><i data-u="squad"></i></div><span data-t="mb"></span><svg class="tick" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><path d="m3.5 9.5 3.8 3.8 7.2-8"/></svg></button><button role="option" data-m="c"><div class="duo"><i data-u="mech"></i><i data-u="warthog"></i></div><span data-t="mc"></span><svg class="tick" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><path d="m3.5 9.5 3.8 3.8 7.2-8"/></svg></button><button role="option" data-m="r"><div class="duo"><svg width="30" height="30" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><path d="M3 7h3.5c5.500 0 5.500 10 11 10H21M3 17h3.500c1.700 0 2.900-1 3.800-2.300M13.200 9.300C14.200 8 15.500 7 17.500 7H21M18.300 4.300 21 7l-2.700 2.700M18.300 14.300 21 17l-2.700 2.700"/></svg></div><span data-t="mr"></span><svg class="tick" width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="fill:none"><path d="m3.5 9.5 3.8 3.8 7.2-8"/></svg></button></div></div>
-      <select id="difficulty" class="battleLevel" aria-label="战斗难度"><option value="easy">简单 · 下令后协防 18 秒</option><option value="hard">困难 · 自行指挥</option></select>
-      <button class="btn main" id="play" data-t="play"></button>
-      <button class="btn" id="virtual" data-t="virtual"></button>
+      <select id="difficulty" class="battleLevel" aria-label="战斗难度"><option value="easy">简单 · 部队自动作战</option><option value="hard">困难 · 自行指挥</option></select>
+      <button class="btn main" id="virtual" data-t="versus"></button>
       <button class="btn" id="duo" data-t="duo" hidden></button>
     </div>
   </div>
@@ -66,7 +65,7 @@
       <article>
         <div id="briefShot"></div>
         <h3></h3><p></p><ol></ol>
-        <select id="missionDifficulty" class="battleLevel" aria-label="战斗难度"><option value="easy">简单 · 下令后协防 18 秒</option><option value="hard">困难 · 自行指挥</option></select><div class="actions"><button class="btn main" id="launch">开始任务</button><button class="btn" id="checkpoint" hidden>从阶段重整</button></div>
+        <select id="missionDifficulty" class="battleLevel" aria-label="战斗难度"><option value="easy">简单 · 部队自动作战</option><option value="hard">困难 · 自行指挥</option></select><div class="actions"><button class="btn main" id="launch">开始任务</button><button class="btn" id="checkpoint" hidden>从阶段重整</button></div>
       </article>
     </div>
   </dialog>
@@ -196,7 +195,7 @@
       <h3>取胜与占点</h3>
       <p>海战和空战没有据点，全歼敌方舰队或机群获胜，超时比较剩余战力。海战时限过半后进入决战阶段，双方舰艇位置全部暴露，打空的军舰陆续得到导弹补给。陆战占两点每秒积 1 点，占三点每秒积 2 点，争夺中的据点不计。先抵消对手优势，积满画面上方标出的点数或全歼敌军获胜，编队点数越高所需越多。决战阶段积分加快一半，超时依次比较控制优势、占点数和剩余战力。</p>
       <p>部队在圈内停留约 6 秒即可占点，人多更快。敌方的点要先降旗再升旗。双方都在圈内时占领暂停。插旗后部队可以离开，旗帜一直归本方，直到对方来夺。A、B、C 三处据点只影响胜负，不提供属性加成。</p>
-      <p>简单模式下达指令或手动操控后，全队协防 18 秒，受到的敌方伤害降低 20%，重复下令只刷新时间。困难模式敌军更积极争点，我方不自动分兵。未受命的舰机只近距自卫，点「自主」可授权远程交战。自由对战默认自主作战。任务中可点「自主」让部队主动搜索，或直接指挥部队完成目标。从己方部队身上拖出一条线可规划路线，最多五个路点。残血装备连续 12 秒未开火、未受伤，每秒恢复 0.5%，最高恢复到 40%。任务保护目标无法自行抢修。</p>
+      <p>简单模式下达指令或手动操控后，全队在 18 秒内受到的敌方伤害降低 20%，重复下令只刷新时间。困难模式敌军更积极争点，我方不自动分兵。未受命的舰机只近距自卫，点「自主」可授权远程交战。自由对战默认自主作战。任务中可点「自主」让部队主动搜索，或直接指挥部队完成目标。从己方部队身上拖出一条线可规划路线，最多五个路点。残血装备连续 12 秒未开火、未受伤，每秒恢复 0.5%，最高恢复到 40%。任务保护目标无法自行抢修。</p>
       <p>陆战计谋共用 45 秒冷却。侦察可识破佯攻，烟幕遮挡双方直射 12 秒，佯攻派出三辆假车吸引火力。两辆车从相隔至少 90° 的方向在 4 秒内命中同一装甲目标，可压制其装填和转向 5 秒。</p>
       <h3>战场图标</h3>
       <p>上方百分比是双方剩余战力的占比，蓝色是我方，红色是敌方。开局双方各占 50%，之后随战损变化，越强的装备损失后掉得越多，受损装备按剩余耐久折算。「余」后是还能作战的单位数，步兵按班计。分界线推过中间白线，说明我方占优。陆战的 A、B、C 分别对应地图上的三面旗，蓝色归我方，红色归敌方，黄色表示双方正在争夺。远看时部队头顶是兵种牌，上沿的细条是血量。旗杆顶的圆牌标出据点字母，外圈是占领进度。右上角播报击毁、损失和据点变化，点一下可把镜头移过去。右下角技能数字是剩余次数。</p>

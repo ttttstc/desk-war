@@ -17,7 +17,7 @@ import { Audio3 } from './audio.js';
 
 const $ = s => document.querySelector(s), clamp = (v, a, b) => v < a ? a : v > b ? b : v, nap = ms => new Promise(r => setTimeout(r, ms));
 const T = {
-  play: '用相机在我的桌上玩', virtual: '在这个战场玩', here1: '开始', mp: '自选部队', mq: '快速开局',
+  versus: '人机对战', virtual: '改用虚拟战场', mp: '自选部队', mq: '快速开局',
   ma: '百人迎战三辆坦克', mb: '100 对 100', mc: '大规模会战', mr: '随机对战',
   go: '开战', take: '自动编队', wipe: '清空编队', less: '移除', hands: '部署方式', h0: '自动', h1: '手动',
   auto: '自动部署', edit: '调整编队', budget: '可用点数', vet: '老兵', hero: '英雄', fell: '阵亡',
@@ -32,7 +32,7 @@ const T = {
   row: '连胜', nameIt: '给编队命名', what: '编队名称', whose: '单位名称', give: '命名', save: '保存', rename: '重命名', builds: '我的编队',
   rescan: '重新扫描', resume: '继续战斗', sound: '声音', size: '单位大小（改后重开）', s: '小', m: '中', l: '大', exit: '退出',
   left: '个单位存活', lost: '未找到桌面，请重新对准', close: '关闭', on: '开', off: '关', full: '全屏', unfull: '退出全屏', nofull: '当前环境不支持全屏', restart: '重新开始',
-  allowed: '已获得权限，请点击“用相机在我的桌上玩”', denied: '无法访问相机', deniedT: '请允许本页面使用相机和动作传感器，然后重试。',
+  allowed: '已获得权限，请再点一次“人机对战”', denied: '无法访问相机', deniedT: '请允许本页面使用相机和动作传感器，然后重试。',
   nosup: '当前环境无法使用相机', nosupT: '请复制链接，粘贴到 Safari 地址栏中打开。当前应用内无法使用相机。',
   fail: '相机启动失败', broke: '加载失败', gone: '设备已停止图形渲染', retry: '重试', here: '在这里开战', back: '返回',
   small: '桌面空间不足', smallT: '请腾出一些空间，或让整个桌面进入画面。', bare: '未识别出桌面物体', bareT: '无法判断桌面物体的形状。',
@@ -57,7 +57,6 @@ function speak() {
     const item=document.createElement('li');
     item.className='skillSign';item.append(b.querySelector('svg').cloneNode(true),b.title);
     $('#legend').append(item); }
-  if (!TOUCH) { $('#play').hidden = true; $('#virtual').textContent = T.here1; $('#virtual').classList.add('main'); }
 }
 speak();
 const BASE = window.TW_BASE || './', TEST = window.TW_TEST || null;
@@ -200,6 +199,8 @@ let customMap = null;
 const mapId = Desk.params.get('map');
 const theater = !Desk.params.has('r') && !Desk.params.has('a') && !mapId && arena(Desk.params.get('t') || TEST?.table);
 const domain = theater?.domain || 'land';
+// The real desk, seen through the camera, is chosen on maps.html like any other battlefield.
+const live = TOUCH && !theater && !mapId && Desk.params.has('live');
 // A still of this battlefield replaces the unattended exhibition match on touch devices.
 const stillHome = TOUCH && !TEST && !Desk.params.has('r') && !Desk.params.has('a');
 document.body.dataset.domain = domain;
@@ -217,9 +218,9 @@ function fieldCard(kind, name, shot, at) {
 async function loadBattlefield() {
   if (theater) {
     fieldCard(DOMAINS[domain]+' · 预设战场',theater.name,photo(plateK),{t:plateK});
-    $('#virtual').textContent = '开始'+DOMAINS[domain];
   } else {
     if (mapId && !Desk.params.has('r') && !Desk.params.has('a')) try { customMap = await Desk.load(mapId); } catch { /* the preset table stays */ }
+    if (live && !customMap) { const shot = `url("${new URL('scenes/lobby.webp', location.href)}")`; fieldCard('我的桌面', '相机实景', shot+' center / cover', { tab: 'desk', map: 'live' }); $('#fieldShot').style.background = shot+' 88% 78% / 320%'; return; }
     if (!customMap) {
       if (mapId) toast('未找到这个战场，请重新选择', 'msg', 5000);
       fieldCard('预设桌面', TABLE_NAMES[plateK], photo(plateK), { t: plateK });
@@ -228,7 +229,6 @@ async function loadBattlefield() {
     fieldCard('我的桌面', customMap.name, `url("${customMap.photo}") center / cover`, { map: customMap.id });
   }
   $('#homeUi').classList.add('picked');
-  $('#virtual').classList.add('main'); $('#play').classList.remove('main');
   if (!theater) $('#duo').textContent = T.duo + '（' + TABLE_NAMES[plateK] + '）';
 }
 let plateK = new URLSearchParams(location.search).get('t') || TEST?.table || (() => { try { return localStorage.getItem('tw-table'); } catch { } })() || '', roomT = null; if (!theater) { if (!TABLES.includes(plateK)) plateK = TABLES[0]; try { localStorage.setItem('tw-table', plateK); } catch { } }
@@ -518,7 +518,7 @@ for (const i of document.querySelectorAll('#quicks i')) i.style.cssText = place(
      discardPreview();
      import('./ar.js').then(m => m.preload({base:BASE,model:false})).catch(() => {});
    } else prepareTable();
- }; $('#play').onclick = start_(camera); $('#virtual').onclick = start_(() => virtual(true)); $('#edit').onclick = () => army(() => { show('wait'); deploy(); });
+ }; $('#virtual').onclick = start_(live ? camera : () => virtual(true)); $('#edit').onclick = () => army(() => { show('wait'); deploy(); });
 $('#go').onclick = () => { if (duo()) { if (twin && !duel.set) moved = mayMove() || moved; duel.ready(duel.set ? null : muster.build); return; } paused = false; onArmy?.(); }; $('#leaveArmy').onclick = () => { if (muster.editingEnemy) return muster.turn(false); if (demoMode) { discardPreview(); paused = false; show('home'); } else goHome(); }; $('#fight').onclick = fight; $('#autoPlace').onclick = () => { for (const u of game.battle.pieces(game.me)) game.battle.setDown(u, ...u.home); }; $('#leavePlace').onclick = () => army(() => { show('wait'); deploy(); }); $('#scanDone').onclick = () => scanEnd?.(); $('#again').onclick = () => { if (duo()) { duel.again(); if (duel.phase === 'army') choice(); return; } redo = modeK === 'p'; show('wait'); deploy(); }; $('#next').onclick = () => { show('wait'); ar?.virtual ? virtual(true) : deploy(); }; $('#home').onclick = goHome;
 $('#changeMap').onclick = () => { if (!duo()) location.assign($('#fieldCard').href); };
 $('#pause').onclick = () => { if (!duo()) { paused = true; audio.quiet(); } $('#sheet').classList.add('on'); $('#rescan').hidden = !!ar?.virtual; }; const closeSheet = () => { paused = false; $('#sheet').classList.remove('on'); }; $('#resume').onclick = closeSheet; $('#sheet .shade').onclick = closeSheet; $('#rescan').onclick = () => { closeSheet(); if (duo()) { location.reload(); return; } scan().catch(failed); }; $('#restart').onclick = () => { closeSheet(); quit(); show('wait'); deploy(); }; $('#leave').onclick = () => { closeSheet(); quit(); goHome(); };
