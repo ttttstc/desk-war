@@ -321,6 +321,7 @@
   .dw-army[data-domain=sea] #boot { background-image:linear-gradient(0deg,#080d0bf5,#080d0b38 52%,#080d0b66),url("scenes/sea-xl.webp") }
   .dw-army[data-domain=air] #boot { background-image:linear-gradient(0deg,#080d0bf5,#080d0b38 52%,#080d0b66),url("scenes/air-xl.webp") }
   .dw-squad #menu:has(#home:not([hidden])) { background-image:linear-gradient(90deg,#080d0bf2,#080d0bb8 32%,#080d0b00 66%),url("scenes/squad-xl.webp") }
+  .dw-maps main { background-image:linear-gradient(90deg,#0b110ff0,#0b110fd9 40%,#0b110fb8),url("scenes/maps-xl.webp") }
 }
 /* On a low screen the link stands in the sky of the picture. */
 @media (max-height:480px) { .dw-lobby nav a { padding:6px 10px; background:#0b110fb8 } }

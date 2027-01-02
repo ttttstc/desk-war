@@ -58,7 +58,7 @@ export const EQUIPMENT = {
     stats:{hp:85,speed:1.06,fix:0,perch:null,range:[5.8,19.2],gun:{dmg:60,reload:5.25,splash:1.36}}
   },
   challenger: {
-    mount:[-0.0065,0.1495,0.2418,0.702], short:'挑战者 2', country:'gb', label:'挑战者 2', base:'heavy', cost:16,
+    mount:[-0.0065,0.1495,0.2418,0.702], short:'挑战者 2', country:'gb', label:'挑战者 2', base:'heavy', cost:17,
     help:'重装远射主炮，适合守住坡口和长街。移动和转向缓慢，需要轻装部队配合。',
     stats:{ size:1.16, wide:.52, hp:244, aps:0, speed:0.98, range:[3.3,11], gun:{ dmg:48, reload:4.3 } }
   },
@@ -80,7 +80,7 @@ export const EQUIPMENT = {
   leclerc: {
     mount:[0,0.1449,0.25116,0.7797], short:'勒克莱尔', country:'fr', label:'勒克莱尔主战坦克', base:'segol', cost:16,
     help:'较快装填与炮塔转速适合频繁切换目标。正面换血能力逊于重装坦克。',
-    stats:{hp:152,turn:1.74,speed:1.41,slew:2.03,alt:null,gun:{dmg:35,reload:2.25}}
+    stats:{hp:174,turn:1.74,speed:1.41,slew:2.03,alt:null,gun:{dmg:35,reload:2.25}}
   },
   amx10: {
     mount:[-0.015,0.135,0.297,0.621], short:'AMX-10 RC', country:'fr', label:'AMX-10 RC 轮式侦察车', base:'centauro', cost:8,
@@ -240,29 +240,29 @@ export const EQUIPMENT = {
     stats:{hp:72,speed:1.2,aa:1,size:1.12,up:14.5,range:[3.5,6.8],gun:{dmg:21,air:3.7,reload:5.7,n:2,gap:.33,v:10.4}}
   },
   z10: {
-    short:'直-10', country:'cn', label:'直-10', base:'heli', cost:14,
+    short:'直-10', country:'cn', label:'直-10', base:'heli', cost:12,
     help:'武装直升机。利用遮蔽升起发射火箭弹，齐射后退回低空。',
-    stats:{hp:104,speed:3.01,size:1.36,perch:[.415,-.087,0],gun:{dmg:13,reload:6.7}}
+    stats:{hp:120,speed:3.01,size:1.36,perch:[.415,-.087,0],gun:{dmg:13,reload:6.7}}
   },
   ka52: {
-    short:'卡-52', country:'ru', label:'卡-52', base:'heli', cost:17,
+    short:'卡-52', country:'ru', label:'卡-52', base:'heli', cost:15,
     help:'武装直升机。利用遮蔽升起发射火箭弹，齐射后退回低空。',
-    stats:{hp:122,speed:2.81,size:1.36,perch:[.415,-.087,0],gun:{dmg:15,reload:6.7}}
+    stats:{hp:142,speed:2.81,size:1.36,perch:[.415,-.087,0],gun:{dmg:15,reload:6.7}}
   },
   ah1s: {
-    short:'AH-1S眼镜蛇', country:'jp', label:'AH-1S眼镜蛇', base:'heli', cost:13,
+    short:'AH-1S眼镜蛇', country:'jp', label:'AH-1S眼镜蛇', base:'heli', cost:11,
     help:'武装直升机。利用遮蔽升起发射火箭弹，齐射后退回低空。',
-    stats:{hp:89,speed:3.06,size:1.36,perch:[.415,-.087,0],gun:{dmg:11,reload:6.7}}
+    stats:{hp:104,speed:3.06,size:1.36,perch:[.415,-.087,0],gun:{dmg:11,reload:6.7}}
   },
   tigerhad: {
-    short:'虎式HAD', country:'fr', label:'虎式HAD', base:'heli', cost:15,
+    short:'虎式HAD', country:'fr', label:'虎式HAD', base:'heli', cost:13,
     help:'武装直升机。利用遮蔽升起发射火箭弹，齐射后退回低空。',
-    stats:{hp:112,speed:3.13,size:1.36,perch:[.415,-.087,0],gun:{dmg:14,reload:6.7}}
+    stats:{hp:130,speed:3.13,size:1.36,perch:[.415,-.087,0],gun:{dmg:14,reload:6.7}}
   },
   tigeruht: {
-    short:'虎式UHT', country:'de', label:'虎式UHT', base:'heli', cost:15,
+    short:'虎式UHT', country:'de', label:'虎式UHT', base:'heli', cost:13,
     help:'武装直升机。利用遮蔽升起发射火箭弹，齐射后退回低空。',
-    stats:{hp:108,speed:3.16,size:1.36,perch:[.415,-.087,0],gun:{dmg:13,reload:6.7}}
+    stats:{hp:126,speed:3.16,size:1.36,perch:[.415,-.087,0],gun:{dmg:13,reload:6.7}}
   },
   ...FLEET
 };

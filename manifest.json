@@ -149,15 +149,15 @@
    "path": "9/js/army.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/army.js",
    "bytes": 13801,
-   "sha256": "7ad2c07de4d5ed9f56fa683f3f0211e41559b3f056f64373c2d2f6b6bb91d1d1",
+   "sha256": "d85415eb7198f7fbd7828081232bcefb4ed0ef55713ad2ecb6f23e1d563f90a0",
    "patched": true,
    "originalSha256": "41aea34ab7894d34824413a76a050f3158f13aa94db4129de3dec58b6a4dea21",
    "patchWhy": "接入六国专属装备商店"
   },
   {
    "path": "9/js/arsenal.js",
-   "bytes": 21428,
-   "sha256": "8321b9a4675312ffbb8c34df4cd91a98b262956ecfb6a4729825d1e0a1492590",
+   "bytes": 21429,
+   "sha256": "704d4671083115b7eb6eae87877d3afd93b28fe7d53f86d6ce341feedb887ec8",
    "local": true
   },
   {
@@ -173,7 +173,7 @@
    "path": "9/js/battle.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/battle.js",
    "bytes": 122368,
-   "sha256": "3b968df2b3fc37201a0fee7d4bac3250eb9e820e0dcee9dd58b26b268bb6c43f",
+   "sha256": "0c8954fa005063c164bd05a1e1f50f03b68205a02e465afb79bed5336760c07a",
    "patched": true,
    "originalSha256": "9c113e949822eecf6230fdc6b1ab48bc8ac228b3c66193db8675c305e9791831",
    "patchWhy": "接入六国装备、局部指挥与实景动态掩体更新"
@@ -301,7 +301,7 @@
   {
    "path": "9/js/fleet.js",
    "bytes": 10930,
-   "sha256": "fa13a313fd665f015fdcbb907462b8b08caf850827cc14084b40c3037de18574",
+   "sha256": "1697f4628becb9bc92c3fbbb58263e6e321ba08d8a13f81421ded381d1d6364e",
    "local": true
   },
   {
@@ -459,8 +459,8 @@
   },
   {
    "path": "9/js/operations.js",
-   "bytes": 26102,
-   "sha256": "760302f41ecf8424d4873d80b9f254880114c2829cc7840efd07c5f4f2947d10",
+   "bytes": 26111,
+   "sha256": "2cae4fa61a41269a376c8a348f43bde9a73bc4788055cce8c65c3ab12aafee16",
    "local": true
   },
   {
@@ -5773,6 +5773,6 @@
  "absent": [],
  "totals": {
   "files": 941,
-  "bytes": 146707242
+  "bytes": 146707252
  }
 }

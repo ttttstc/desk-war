@@ -14,7 +14,7 @@ export const SHOP = {
   squad: { cost: 5, max: 6, as: 'a' }, operator: { cost: 2, max: 2, as: 'f' }, mortar: { cost: 3, max: 3, as: 'f' }, sam: { cost: 3, max: 2, as: 'g' }, sniper: { cost: 2, max: 2, as: 'f' }, biker: { cost: 3, max: 3, as: 'f' }, pickup: { cost: 6, max: 3, as: 'g' },
   centauro: { cost: 10, max: 3, as: 'a' }, flak: { cost: 9, max: 2, as: 'g' }, segol: { cost: 12, max: 3, as: 'a' }, laser: { cost: 17, max: 2, as: 'a' },
   plasma: { cost: 7, max: 2, as: 's' }, heavy: { cost: 14, max: 2, as: 'a' }, mech: { cost: 20, max: 2, as: 'a' }, rocket: { cost: 7, max: 2, as: 's' },
-  mlrs: { cost: 11, max: 1, as: 's' }, sau: { cost: 13, max: 2, as: 's' }, tos: { cost: 12, max: 1, as: 's' }, rail: { cost: 15, max: 1, as: 's' }, jammer: { cost: 4, max: 1, as: 'j' }, hornet: { cost: 8, max: 2, as: 'u' }, manta: { cost: 8, max: 2, as: 'u' }, heli: { cost: 15, max: 2, as: 'u' }, warthog: { cost: 18, max: 1, as: 'u' },
+  mlrs: { cost: 11, max: 1, as: 's' }, sau: { cost: 13, max: 2, as: 's' }, tos: { cost: 12, max: 1, as: 's' }, rail: { cost: 15, max: 1, as: 's' }, jammer: { cost: 4, max: 1, as: 'j' }, hornet: { cost: 8, max: 2, as: 'u' }, manta: { cost: 8, max: 2, as: 'u' }, heli: { cost: 13, max: 2, as: 'u' }, warthog: { cost: 18, max: 1, as: 'u' },
   strike: { cost: 4, max: 2, as: 'p' }, orbital: { cost: 4, max: 2, as: 'p' }, barrage: { cost: 4, max: 2, as: 'p' }, shield: { cost: 4, max: 2, as: 'p' },
 };
 for (const [id, { base, cost }] of Object.entries(EQUIPMENT)) SHOP[id] = { ...SHOP[base], cost, as: TYPES[id].aa ? 'g' : SHOP[base].as };

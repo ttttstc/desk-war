@@ -28,7 +28,8 @@ for(const {id,s,scale} of maps){
     });
     for(const i of [0,2]){
       const gain=distance(zones[i],zones[1])/distance(old[i],old[1]);
-      assert(gain>1.05,tag+' adjacent spacing '+gain);
+      // 3%, not 5%: on the shelves the places with the same way for both sides lie a little closer.
+      assert(gain>1.03,tag+' adjacent spacing '+gain);
       ratios.push(gain);
     }
     for(const p of zones){

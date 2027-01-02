@@ -166,7 +166,7 @@ function drive(f,x,z){
   return D;
 }
 // how much farther the centre is from the left side than from the right, by battlefield
-const LEAN={parcels:4,office:2,dorm:-3,repair:-3};
+const LEAN={};
 /* Obstacles make mirrored places unequal: on the dorm desk one side needed half
    as long again to its own flag, and lost thirteen battles of fourteen. Each
    place moves to a spot nearby from which both sides have the same way to drive. */
@@ -184,10 +184,10 @@ function even(B,planned,r,inside){
   const step=Math.max(1,Math.round(.9/f.cell));
   // Spots around a planned place, each with both ways to it.
   const spots=(p,reach)=>{
-    const i=f.idx(p[0],p[1]),L=[{q:p,a:D[0][i],b:D[1][i],away:0}];
+    const i=f.idx(p[0],p[1]),L=[{q:p,t:i,a:D[0][i],b:D[1][i],away:0}];
     for(let t=0;t<open.length;t++)if(open[t] && t%nx%step===0 && (t/nx|0)%step===0){
       const q=[f.cx(t),f.cz(t)],away=gap(p,q);
-      if(away<reach && inside(q[0],q[1]) && camps.every(c=>gap(c,q)>4.4*r+3))L.push({q,a:D[0][t],b:D[1][t],away});
+      if(away<reach && inside(q[0],q[1]) && camps.every(c=>gap(c,q)>4.4*r+3))L.push({q,t,a:D[0][t],b:D[1][t],away});
     }
     return L;
   };
@@ -196,16 +196,18 @@ function even(B,planned,r,inside){
   const lean=(LEAN[f.surface.table]||0)*(h.dx>0 ? 1 : -1);
   const centre=spots(planned[1],9).reduce((m,c)=>{const v=sq(c.a-c.b-lean)+c.away*c.away*.06;return v<m.v ? {v,q:c.q} : m;},{v:Infinity,q:planned[1]}).q;
   // The outer two are chosen together: to the own flag the same way for both, and to the other one too.
+  // And from both it is equally far to the centre: on the dorm desk one side could cover the centre from its flag.
+  const E=(c=>drive(f,c[0],c[1]))(centre);
   const side=lies(planned[0])<lies(planned[2]), rooms=[0,2].map(k=>gap(planned[k],planned[1]));
   let low=Infinity,pick=null;
   // Look close by first, and farther out only where the table leaves no choice.
   for(const [reach,room] of [[13,.97],[20,.92],[44,.8]]) {
     if(low<25)break;
-    const [P,Q]=[0,1].map(k=>spots(planned[2*k],reach).filter(c=>gap(c.q,centre)>=rooms[k]*room));
+    const [P,Q]=[0,1].map(k=>spots(planned[2*k],reach).filter(c=>gap(c.q,centre)>=rooms[k]*room && Number.isFinite(c.e=E[c.t])));
     for(const u of P)for(const v of Q){
       // u lies on the ground of one side, v on that of the other.
       const near=side ? [u.a,v.b] : [u.b,v.a], far=side ? [u.b,v.a] : [u.a,v.b];
-      const value=sq(near[0]-near[1])+.5*sq(far[0]-far[1])+.05*(u.away*u.away+v.away*v.away)+.25*sq(Math.max(0,near[0]+near[1]-far[0]-far[1]+8));
+      const value=sq(near[0]-near[1])+.35*sq(u.e-v.e)+.5*sq(far[0]-far[1])+.05*(u.away*u.away+v.away*v.away)+.25*sq(Math.max(0,near[0]+near[1]-far[0]-far[1]+8));
       if(value<low){low=value;pick=[u.q,centre,v.q];}
     }
   }
@@ -425,7 +427,10 @@ function pressure(B){
         // Spread over what is not ours yet, the nearest first when it is urgent.
         // When outscored at sea, sail into an enemy circle even under fire.
         const open=o.zones.filter(z=>behind && !o.land ? z.owner===1-team : z.owner!==team);
-        if(open.length)to=behind?open.reduce((a,b)=>dist(g[0],b)<dist(g[0],a)?b:a):open[(i+team)%open.length];
+        // Seen from home, so that both sides share out their troops alike: the armour to the centre.
+        const h=B.half, off=z=>((z.x-h.x)*h.dx+(z.z-h.z)*h.dz)*(team ? -1 : 1);
+        open.sort((a,b)=>off(a)-off(b));
+        if(open.length)to=behind?open.reduce((a,b)=>dist(g[0],b)<dist(g[0],a)?b:a):open[(i+1)%open.length];
       }
       if(!to || dist(g[0],to)<2.4)return;
       B.orderMove(g.map(u=>u.id),to.x+(B.rand()-.5)*2.6,to.z+(B.rand()-.5)*2.6,(!behind && !hard) || o.land);
