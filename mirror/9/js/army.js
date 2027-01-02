@@ -27,7 +27,7 @@ const shared = { mech:'cn', heli:'gb', f35:'jp' };
 export const branch = k => EQUIPMENT[k]?.domain || 'land';
 export const origin = k => EQUIPMENT[k]?.country || infantry[k]?.country || legacy[k];
 export const eligible = (k, domain = 'land', nation = '') => ALL.includes(k) && !retired.has(k) && branch(k) === domain &&
-  (!nation || (Object.hasOwn(NATIONS, nation) && (origin(k) === nation || shared[k] === nation)));
+  (!nation || (Object.hasOwn(NATIONS, nation) && (PERKS.includes(k) || origin(k) === nation || shared[k] === nation)));
 export const rivals = (nation, rand) => {
   if (!nation) return '';
   const options = Object.keys(NATIONS).filter(id => id !== nation);
@@ -44,7 +44,7 @@ export const FAME = 3, famed = v => v.n > FAME;
 // V: the veterans taken along
 export const worth = (A, V = []) => ALL.reduce((s, k) => s + (A[k] || 0) * SHOP[k].cost, 0) + V.reduce((s, v) => s + SHOP[v.k].cost, 0), limit = (k, budget) => Math.max(1, Math.round(SHOP[k].max * budget / 50));
 export const many = (A, k, V = []) => (A[k] || 0) + V.reduce((n, v) => n + (v.k === k), 0), units = (A, V = []) => KINDS.reduce((s, k) => s + (A[k] || 0), 0) + V.length;
-export const fits = (A, k, budget, V = []) => worth(A, V) + SHOP[k].cost <= budget, mixes = (A, k, budget, V) => fits(A, k, budget, V) && many(A, k, V) < limit(k, budget);
+export const fits = (A, k, budget, V = []) => ALL.includes(k) && worth(A, V) + SHOP[k].cost <= budget, mixes = (A, k, budget, V) => fits(A, k, budget, V) && many(A, k, V) < limit(k, budget);
 /** the same army as the battle wants it */
 export const forces = (A, V = [], nation = '') => {
   const crews={squad:[],operator:[],mortar:[],sam:[],sniper:[]};
@@ -59,7 +59,7 @@ export const forces = (A, V = [], nation = '') => {
 export function checked(q, budget) {
   const nation = q?.nation || '';
   if (nation && !Object.hasOwn(NATIONS, nation)) return null;
-  const A = {}, V = [], n = v => Number.isInteger(v) && v >= 0 && v < 1e6; if (!q?.a || !Array.isArray(q.v) || q.v.length > Math.floor(budget / 2)) return null; for (const k of ALL) { const m = q.a[k]; if (m == null) continue; if (!n(m) || (m && !eligible(k,'land',nation))) return null; if (m) A[k] = m; }
+  const A = {}, V = [], n = v => Number.isInteger(v) && v >= 0 && v < 1e6; if (!q?.a || q.a.smoke || q.a.feint || !Array.isArray(q.v) || q.v.length > Math.floor(budget / 2)) return null; for (const k of ALL) { const m = q.a[k]; if (m == null) continue; if (!n(m) || (m && !eligible(k,'land',nation))) return null; if (m) A[k] = m; }
   for (const e of q.v) { if (!Array.isArray(e) || !KINDS.includes(e[0]) || !eligible(e[0],'land',nation) || !n(e[1]) || !e[1] || e[1] > HERO || !n(e[2])) return null; V.push({ k: e[0], r: e[1], id: e[2] }); } return units(A, V) && worth(A, V) <= budget ? forces(A, V, nation) : null;
 }
 
@@ -144,7 +144,7 @@ export function autoTake(rand, budget, base = {}, strikes = true, domain = 'land
       if (!add(arty)) add(job('mortar'));
       if (points - 50*(groups-i-1) >= 8) add(support);
     }
-    if (strikes && !nation && points >= 4 && rand() < .72) add(PERKS);
+    if (strikes && units(A) && points >= 2 && rand() < .72) add(PERKS);
     while (points >= 2 && add(keys)) { /* spend the remainder */ }
     if (points < left) { left = points; best = A; }
   }

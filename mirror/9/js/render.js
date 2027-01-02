@@ -134,10 +134,10 @@ export class World {
   bakeEnv() { if (!this.pano) return; const g = new THREE.PMREMGenerator(this.r), t = g.fromEquirectangular(this.pano.texture); this.env?.dispose(); this.env = t; this.scene.environment = t.texture; this.envReal = true; g.dispose(); }
 
   // ---- per frame ----
-  setCamera(f, toWorldInv, scale) {
+  setCamera(f, toWorldInv, scale, cockpitNear) {
     const c = this.cam, e = this._e ||= new THREE.Matrix4(), q = this._q ||= new THREE.Quaternion(), p = this._p ||= new V3(), s = this._s ||= new V3(), put = (o, m) => { e.compose(p.fromArray(o.position), q.fromArray(o.quaternion), s.set(1, 1, 1)); if (toWorldInv) e.premultiply(toWorldInv); e.decompose(p, q, s); p.multiplyScalar(scale); return m.compose(p, q, s.set(1, 1, 1)); };
     const pic = this.u.uPic.value; put(f.shot || f, pic).invert(); put(f, c.matrixWorld); c.matrix.copy(c.matrixWorld); c.matrixWorldInverse.copy(c.matrixWorld).invert(); c.position.copy(p); c.quaternion.copy(q);
-    const P = c.projectionMatrix.fromArray(f.projection), n = f.driving && this.sky ? .3 : f.driving || !f.span ? .08 : Math.max(.08, Math.min(4, p.y * .03)), F = f.span ? 900 : 600; P.elements[10] = -(F + n) / (F - n); P.elements[14] = -2 * F * n / (F - n); c.projectionMatrixInverse.copy(P).invert(); c.near = n; c.far = F;
+    const P = c.projectionMatrix.fromArray(f.projection), n = f.driving && this.sky ? (cockpitNear ?? .3) : f.driving || !f.span ? .08 : Math.max(.08, Math.min(4, p.y * .03)), F = f.span ? 900 : 600; P.elements[10] = -(F + n) / (F - n); P.elements[14] = -2 * F * n / (F - n); c.projectionMatrixInverse.copy(P).invert(); c.near = n; c.far = F;
     // uPic: a place in the world -> where the camera's picture has it; uRay: a spot of the screen -> the way the eye looks there (behind the table's edge the picture is laid on the table's plane, no farther than uFar)
     pic.premultiply(P); const R = this.u.uRay.value.copy(c.matrixWorld).setPosition(0, 0, 0), k = P.elements, r = this._r ||= new THREE.Matrix4(); r.set(1 / k[0], 0, 0, k[8] / k[0], 0, 1 / k[5], 0, k[9] / k[5], 0, 0, 0, -1, 0, 0, 0, 0); R.multiply(r); this.u.uEye.value.copy(c.position); this.u.uEye.value.y = Math.max(.05, c.position.y); this.u.uFar.value = 12 * this.u.uEye.value.y;
   }

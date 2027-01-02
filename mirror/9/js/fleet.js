@@ -1,5 +1,5 @@
 import { arms } from './arms.js';
-import { battery, shield } from './shipwar.js';
+import { battery } from './shipwar.js';
 // Miniature game profiles. Ratings, prices, speeds and durability are for
 // the game only.
 // Fighting value decides the price, never the other way round: a strong type
@@ -96,7 +96,7 @@ for (const [id,country,short,label,heavy,hp,speed,reload] of [
   ['sachsen','de','萨克森','萨克森级护卫舰',1,262,0.82,4.94],
   ['braunschweig','de','不伦瑞克','不伦瑞克级轻型护卫舰',0,142,1.07,3.32]
 ]) {
-  const m = heavy ? .1 : .085, fit=battery(id,heavy), torpedo=tubes.has(id) ? {range:14,v:3.1,dmg:62,reload:28} : null;
+  const m = heavy ? .1 : .085, fit=battery(id,heavy), torpedo=tubes.has(id) ? {count:['duke','horizon','sachsen','mogami'].includes(id)?4:6,range:21,v:3.9,dmg:88,reload:46} : null;
   FLEET[id] = {country,short,label,domain:'sea',role:heavy ? 'line' : 'screen',
     help:(heavy ? '区域防空掩护编队，反舰导弹齐射，近距离用舰炮。' : '前出警戒，近程防空和近防炮掩护友舰。')+
       (torpedo ? '中近距离可发射直航鱼雷，注意避开浮物。' : '适合在编队外侧掩护友舰。'),
@@ -109,7 +109,7 @@ for (const [id,country,short,label,heavy,hp,speed,reload] of [
 
 export const WINGS = new Set(['j35','j15t','fa18e','j15','su33','f35c','rafalem']);
 // deck: how many aircraft it keeps in the air at once
-for (const [id,country,short,wing,plane,hp,speed,interval,deck] of [
+for (const [id,country,short,wing,plane,hp,speed,interval,slots] of [
   ['fujian','cn','福建舰','j35','歼-35',450,.63,6.8,4],
   ['shandong','cn','山东舰','j15','歼-15',402,.67,8.8,3],
   ['lincoln','us','林肯号','f35c','F-35C',445,.608,7,4],
@@ -119,10 +119,11 @@ for (const [id,country,short,wing,plane,hp,speed,interval,deck] of [
   ['queen','gb','伊丽莎白女王','f35b','F-35B',400,.66,9,3],
   ['gaulle','fr','戴高乐号','rafalem','阵风 M',384,.69,8.8,3]
 ]) {
+  const deck=slots*2;
   FLEET[id] = {country,short,label:short+' · 航空母舰',domain:'sea',role:'carrier',
     help:(id==='fujian'?'接管后可切换歼-35 与歼-15T，下次起飞生效。':'')+'甲板放飞 '+plane+'，绕过水面障碍攻击指定舰艇，最多 '+deck+' 架同时在空，返航整备后再次出击。远离敌舰，用护航舰保护航母。',
     base:'centauro',cost:PRICE[id],
-    stats:{ship:1,mast:84,flares:4,carrier:wing,deck,sam:shield(id),sigs:Object.fromEntries(aircraft.map(a=>[a[0],a[9]])),aircraft:plane,wingOptions:id==='fujian'?['j35','j15t']:null,size:2.08,wide:.37,hp:Math.round(hp*1.4),speed:speed*1.5,turn:.42,
+    stats:{ship:1,mast:84,flares:4,carrier:wing,deck,wingAmmo:deck*6,sigs:Object.fromEntries(aircraft.map(a=>[a[0],a[9]])),aircraft:plane,wingOptions:id==='fujian'?['j35','j15t']:null,size:2.08,wide:.37,hp:Math.round(hp*1.4),speed:speed*1.5,turn:.42,
       arm:[.98,1,1.09],mass:3,aps:1,range:[6,96],roof:'light',
-      gun:{kind:'wing',dmg:60,n:deck,reload:interval,v:5.2,splash:.63}}};
+      gun:{kind:'wing',dmg:60,n:2,reload:interval*.48,v:5.2,splash:.63}}};
 }

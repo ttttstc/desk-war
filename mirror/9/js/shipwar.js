@@ -40,22 +40,16 @@ export function battery(id,heavy) {
     const k=kinds[kind], big=kind==='hyper';
     return {kind:'missile',name,family:kind,...k,n:big?2:kind==='fast'?2:volley[id]||(heavy?4:2),
       count:big?(id==='nanchang'?8:4):kind==='fast'?6:i?8:magazine[id]||(heavy?12:8), gap:kind==='skim'?.34:.5, splash:.4,
-      reload:big?24:kind==='fast'?19:heavy?17:14, rearm:big?70:46, life:big?14:26};
+      reload:big?46:kind==='fast'?36:heavy?32:28, life:big?14:26};
   });
-  return {arms:L,sam:{name:sams[id],reach:heavy?32:17,channels,count,p,reload:heavy?.8:1}};
-}
-/** A carrier's own shield: short-range missiles, cued by its early-warning aircraft */
-const shields={ford:['海麻雀',24,4,.58],lincoln:['海麻雀',22,4,.56],fujian:['红旗-10',24,4,.57],shandong:['红旗-10',20,3,.55],
-  queen:['密集阵',14,3,.5],gaulle:['紫菀-15',20,3,.56],kuznetsov:['匕首',20,3,.48],kaga:['海拉姆',14,3,.5]};
-export function shield(id) {
-  const [name,count,channels,p]=shields[id];
-  return {name,count,channels,p,reach:22,reload:.75};
+  return {arms:L,sam:{name:sams[id],reach:heavy?32:17,channels,count,p,reload:heavy?1.6:2.1}};
 }
 /** air-launched from a carrier's fighter */
 const winged={...kinds.skim,name:'空射反舰弹',n:2,splash:.4,life:16,dmg:44,hard:.8,horizon:15};
 
 /** Set a ship up for this kind of war */
 export function commission(u) {
+  u.tubes=u.T.torpedo?.count||0;u.wingAmmo=u.T.wingAmmo||0;
   u.emit=false; u.samLoad=u.T.sam?.count||0; u.samCool=0; u.guiding=0; u.faint=false; u.heard=-99;
   if(u.T.arms){u.pick=0;u.stores=u.T.arms.map(a=>({racks:a.count,cool:0}));u.racks=u.stores[0].racks;u.cool2=2+u.phase*.3;}
 }
@@ -99,7 +93,7 @@ export function launchAsm(B,u,t,g,k=0,air=null) {
 }
 function fire(B,u,t,g,delay=0) {
   const n=Math.min(u.racks,g.n);
-  u.racks-=n;u.cool2=u.racks?g.reload*(.94+B.rand()*.12):g.rearm;
+  u.racks-=n;u.cool2=u.racks?g.reload*(.94+B.rand()*.12):0;
   u.loud=B.t+delay+n*g.gap+5;
   for(let k=0;k<n;k++)B.queue.push({t:delay+k*g.gap,f:()=>{
     if(!u.alive || B.over)return;
@@ -114,14 +108,15 @@ const nearest=(B,u,ok)=>{
 };
 function reloads(u,dt) {
   if(!u.stores)return;
-  u.stores.forEach((s,i)=>{if(i!==u.pick){s.cool-=dt;if(!s.racks && s.cool<=0)s.racks=u.T.arms[i].count;}});
-  if(!u.racks && u.cool2<=0)u.racks=u.T.arms[u.pick].count;
+  u.stores.forEach((s,i)=>{if(i!==u.pick){s.cool-=dt;}});
+
 }
 /** one ship's offensive missiles, for the player and for the computer */
 export function strike(B,u,t,dt) {
   const T=u.T,h=u.hand;
   reloads(u,dt);
   if(!T.arms || B.over)return;
+  if(B.ops?.difficulty==='hard' && u.team===B.ops.player && !h && !u.order && !u.autonomous && t && dist(u,t)>20)return;
   const fleet=B.strikes||=[null,null], S=fleet[u.team];
   if(h) {
     const n=T.arms.length;
@@ -131,7 +126,7 @@ export function strike(B,u,t,dt) {
     if(!t?.T.ship)h.reason='寻找目标';
     else if(!plotted(t))h.reason='只有电磁信号 · 开雷达或靠近';
     else if(far>seaRange(u))h.reason='超出 '+g.name+' 射程';
-    else if(!u.racks)h.reason='正在补弹';
+    else if(!u.racks)h.reason='该型弹药耗尽';
     else h.reason='火控就绪';
     if(!h.alt || u.cool2>0 || !u.racks || far>seaRange(u) || far<2.5 || !plotted(t))return;
     // The rest of the squadron joins a salvo that the flagship opens.
@@ -150,7 +145,7 @@ export function strike(B,u,t,dt) {
     let best=u.pick,score=1e9;
     T.arms.forEach((a,i)=>{
       const have=i===u.pick?u.racks:u.stores[i].racks,cool=i===u.pick?u.cool2:u.stores[i].cool;
-      const q=(have&&cool<=1?0:50)+(d>seaRange(u,a)*.96?30:0)+(a.family==='skim'?4:goal.T.carrier||goal.T.role==='line'||goal.T.cost>=14?0:8)+i*.1;
+      const q=(!have?200:cool<=1?0:50)+(d>seaRange(u,a)*.96?30:0)+(a.family==='skim'?4:goal.T.carrier||goal.T.role==='line'||goal.T.cost>=14?0:8)+i*.1;
       if(q<score){score=q;best=i;}
     });
     choose(u,best);
@@ -267,7 +262,7 @@ export function defend(B,dt) {
     const x=u.x+c*l-q*side*.04,z=u.z+q*l+c*side*.04,y=u.y+.17;
     B.shots.push({id:++B.uid,kind:'missile',sam:1,x,y,z,vx:c*.1,vy:3.2,vz:q*.1,g:0,v:16,tgt:t,by:u,team:u.team,dmg:0,p:S.p,life:4.6,age:0});
     B.emit('launch',{u,x,y,z,missile:1,k,side:0,asm:2});
-    if(!u.samLoad)B.queue.push({t:34,f:()=>{if(u.alive)u.samLoad=S.count;}});
+
   }
 }
 function posture(B,u,raid) {
@@ -278,7 +273,11 @@ function posture(B,u,raid) {
   const team=B.veh.filter(m=>m.alive && m.team===u.team && m.T.ship && !m.T.carrier);
   const picket=team.find(m=>m.T.screen)||team[0];
   const blind=!B.veh.some(e=>e.alive && e.team!==u.team && plotted(e));
-  return B.t>5 && u===picket || blind && B.t>30;
+  // Keep searching after acquisition. Dropping radar on the first return
+  // alternated between a full track and a bearing on every sweep.
+  if(blind && B.t>30)u.searchUntil=B.t+10;
+  return B.t>5 && u===picket || u.searchUntil>B.t || u.emit && B.t>30 &&
+    B.veh.some(e=>e.alive && e.team!==u.team && dist(u,e)<u.T.mast+2);
 }
 /** clouds of foil and heat beside the ship */
 export function chaff(B,u,free=false) {
@@ -318,14 +317,16 @@ export function command(B,u) {
   const o=u.order;
   if(o?.kind==='hold'){u.path=u.goal=null;return;}
   if(o?.kind==='move') {
-    // Advancing, a ship fights under way. The order waits until the water is clear;
-    // one that the computer gave itself is dropped.
-    const busy=o.adv && u.tgt && dist(u,u.tgt)<reachable*.8;
-    if(busy){if(B.hands[u.team]){o.t=B.t;o.weave=1;}else u.order=null;}
-    else if(o.weave){o.weave=0;u.path=u.goal=null;}
+    // Player advances keep sailing and firing. Only automatic orders give
+    // way to standoff manoeuvres when the fleet has acquired a target.
+    const busy=o.adv && (o.delegated || !B.hands[u.team]) && u.tgt && dist(u,u.tgt)<reachable*.8;
+    if(busy)u.order=null;
     if(!busy && !u.path && !u.goal)B.go(u,o.x,o.z);
     if(!busy && (SM.hypot(o.x-u.x,o.z-u.z)<1.6 || !u.path && u.goal || B.late(u,60))){u.hold=B.t+7;u.order=u.path=u.goal=null;}
     if(!busy)return;
+  }
+  if((B.ops?.mission || B.ops?.difficulty==='hard') && B.hands[u.team] && !u.autonomous && !o && (!trace || dist(u,trace)>=reachable)){
+    u.path=u.goal=null;return;
   }
   if(B.t<u.hold || u.path && B.t<(u.busy||0))return;
   u.lane??=u.z;
@@ -338,12 +339,12 @@ export function command(B,u) {
   const dry=T.arms && !u.stores.some((s,i)=>i===u.pick?u.racks:s.racks);
   if(T.carrier) {
     const d=goal?dist(u,goal):99;
-    if(d<46)go(u.x-sign*14+(u.x-(goal?.x||0))*.3,u.z+u.side*10);
+    if(d<58)go(u.x-sign*14+(u.x-(goal?.x||0))*.3,u.z+u.side*10);
     else if(d>T.range[1]*.92)go(u.x+sign*10,u.lane);
     else {u.path=null;u.busy=B.t+5;}
     return;
   }
-  const push=Math.min(1,Math.max(0,(B.t-170)/170)+B.dull*.6);
+
   if(!goal) {
     // Nothing on the plot: comb the water ahead, lane by lane.
     const far=Math.abs(u.x-sign*b.maxx*.72)<6;
@@ -351,9 +352,9 @@ export function command(B,u) {
     go((u.sweep||0)%2?-sign*b.maxx*.3:sign*b.maxx*.75,(u.sweep||0)?((u.sweep%3)-1)*b.maxz*.6*u.side:u.lane);
     return;
   }
-  const d=dist(u,goal), want=reachable*(T.screen?.78:.86)*(1-.62*push);
+  const d=dist(u,goal), want=dry?T.range[1]*.85:reachable*(T.screen?.83:.89);
   const a=SM.atan2(u.z-goal.z,u.x-goal.x);
-  if(dry && push>.3 && d>T.range[1]*.8){go(goal.x+SM.cos(a)*T.range[1]*.75,goal.z+SM.sin(a)*T.range[1]*.75);return;}
+  if(dry && d>T.range[1]*.8){go(goal.x+SM.cos(a)*T.range[1]*.75,goal.z+SM.sin(a)*T.range[1]*.75);return;}
   if(d>want) {
     // Close in on a broad front.
     const w=cap(u.lane-goal.z,b.maxz*.7);

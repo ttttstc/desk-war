@@ -153,7 +153,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     const u=to || (next?list[(i+1)%list.length] : occupants().find(q=>G.sel.has(q.id)) || pickSeat(list));
     if (!u) return;
     clear(null,!!active);trail=null;tilt.centre();
-    let wants=false;try{wants=localStorage.getItem('tw-gyro')==='1';}catch{}
+    let wants=!!u.T.fighter;try{const pref=localStorage.getItem('tw-gyro');if(pref!=null)wants=pref==='1';}catch{}
     if(!active && wants && supported() && !tilt.on)tilting(true,true);
     if(!take(G.battle,u,G.me)) return;
     B=G.battle; unit=u; active=view(); zoom=false; radarAt=0; lastHP=u.hp; kills=u.kills; hitAt=-9; hint=''; scope.classList.remove('pressed');
@@ -175,7 +175,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     rails.classList.toggle('single',(u.T.arms||u.T.wingOptions||[]).length<2);
     if(ship)drawSea ||= seaHud(hud);
     tiltKey.hidden=!supported();
-    G.chase=!!u.T.fighter && !nose;
+    G.chase=!!u.T.fighter;
     lift.hidden=!u.air || !!u.T.plane;
     scope.hidden=!!u.T.plane || u.man && !u.snipe;
     for (const b of [primary,secondary,flare]) {
@@ -196,7 +196,29 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   function perspective(cam,aspect) {
     if(!active || !unit?.hand || !unit.alive || B.over) return false;
     const u=unit,h=u.hand,T=u.T,G=game();
-    if(T.fighter && !nose)return follow(cam,aspect,G);
+    if(T.fighter){
+      // The room camera is drawn before the simulation advances. Save its
+      // airframe pose so the aircraft and camera use the same physics tick.
+      const v=G.vis.get(u.id),root=v?.root;
+      if(root){
+        const pose=v.pilotPose??={position:new Vector3(),rotation:root.rotation.clone()};
+        pose.position.set(u.x,u.y+.1,u.z);
+        pose.rotation.set(u.roll||0,-u.a,u.pitch||0);
+        root.position.copy(pose.position);root.rotation.copy(pose.rotation);
+        root.scale.setScalar(1);root.updateMatrix();
+      }
+      if(!nose)return follow(cam,aspect,G);
+      if(root){
+        const S=T.size;
+        eye.set(.16*S,.10*S,0).applyMatrix4(root.matrix);
+        aim.set(1,0,0).applyQuaternion(root.quaternion).add(eye);
+        cam.position.copy(eye).multiplyScalar(G.tank).applyMatrix4(world);
+        cam.lookAt(aim.multiplyScalar(G.tank).applyMatrix4(world));
+        cam.rotateZ(-(u.roll||0));
+        cam.near=G.tank*S*.012;cam.aspect=aspect;cam.fov=zoom?38:72;
+        cam.updateProjectionMatrix();cam.updateMatrixWorld();return true;
+      }
+    }
     if(T.mast && !nose)return abaft(cam,aspect,G);
     const a=T.plane?u.a:h.yaw, p=T.plane?u.g||0:h.pitch;
     const front=T.plane ? .28*T.size : T.carrier ? -.11*T.size : T.ship ? .14*T.size : 0;
@@ -233,13 +255,13 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     aim.set(u.x+Math.cos(trail.a)*c*7,u.y+.1+S*.62+Math.sin(trail.g)*7,u.z+Math.sin(trail.a)*c*7);
     cam.position.copy(eye).multiplyScalar(G.tank).applyMatrix4(world);
     cam.lookAt(aim.multiplyScalar(G.tank).applyMatrix4(world));
-    cam.rotateZ(-trail.r*.42);
+    cam.rotateZ(-trail.r*.27);
     if(!reduced.matches) {
       // Full thrust and near blasts reach the camera.
       trail.burn=(trail.burn||0)+((u.boosting?1:0)-(trail.burn||0))*ease(6);
-      const s=now*6.283, sway=.0016*trail.burn, jolt=.010*Math.min(1,G.fx.shake||0);
+      const s=now*6.283, sway=.00055*trail.burn, jolt=.002*Math.min(1,G.fx.shake||0);
       // Thrust sways slowly. Anything faster than the screen reads as flicker.
-      cam.rotateX(sway*Math.sin(s*1.9)+jolt*Math.sin(s*7));cam.rotateY(sway*Math.sin(s*1.3+1)+jolt*.8*Math.sin(s*9+1));
+      cam.rotateX(sway*Math.sin(s*1.9)+jolt*Math.sin(s*3));cam.rotateY(sway*Math.sin(s*1.3+1)+jolt*.8*Math.sin(s*4+1));
     }
     cam.near=Math.max(.00036,G.tank*.05);cam.aspect=aspect;
     cam.fov=zoom?34:reduced.matches?56:56+cap(fast*9,-3,10);
@@ -280,6 +302,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     const q=portrait.firstElementChild.getBoundingClientRect(), root=v.root, shown=root.visible;
     if(!filmed.has(v)){filmed.add(v);root.traverse(o=>o.layers.enable(5));}
     if(!filmed.has(G.scene)){filmed.add(G.scene);G.scene.traverse(o=>{if(o.isLight)o.layers.enable(5);});lens.layers.set(5);}
+    const previousPosition=root.position.clone(),previousRotation=root.rotation.clone();
     root.visible=true;
     const base=t.air?.1:0;
     root.position.set(t.x,t.y+base,t.z);root.rotation.set(t.roll||0,-t.a,t.g||0);
@@ -292,7 +315,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     r.setClearColor(0x25404b,1);r.clear();r.shadowMap.autoUpdate=false;
     r.render(G.scene,lens);
     r.setScissorTest(false);r.setViewport(0,0,innerWidth*ratio,innerHeight*ratio);
-    r.setClearColor(clearOld,alpha);r.shadowMap.autoUpdate=auto;root.visible=shown;
+    r.setClearColor(clearOld,alpha);r.shadowMap.autoUpdate=auto;root.visible=shown;root.position.copy(previousPosition);root.rotation.copy(previousRotation);root.updateMatrixWorld();
   }
   function input() {
     if(!active) return;
@@ -315,12 +338,12 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     if(flick && performance.now()-flick.t>110){presses.set(flick.id,'fire');taps.add('fire');flick=null;}
     const [ty,tp]=tilt.turn(), [bank,climb]=plane?tilt.yoke():[0,0];
     if(!plane && tilt.on) {
-      const gain=zoom?.9:1.5;
+      const gain=zoom?.42:.75;
       h.yaw+=ty*gain;h.pitch=cap(h.pitch+tp*gain,-1.03,.91);
     }
     if(tiltAt && performance.now()-tiltAt>1600) {
       tiltAt=0;
-      if(!tilt.alive){tilting(false);hint='此设备没有提供陀螺仪数据';hintUntil=B.t+2.6;}
+      if(!tilt.alive){tilting(false,true);hint='此设备没有提供陀螺仪数据';hintUntil=B.t+2.6;}
     }
     const shift=keys.has('ShiftLeft')||keys.has('ShiftRight');
     const braking=unit.T.fighter && !shift && (thrust<-.16||keys.has('KeyS'));
@@ -396,7 +419,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
       }
       return L;
     }
-    const open=o.zones.map((z,i)=>({x:z.x,z:z.z,label:POSTS[i].name,color:z.owner<0?'#f6f0d3':z.owner===unit.team?'#75d6ff':'#ff8f72',r:z.r,own:z.owner===unit.team}));
+    const open=o.zones.map((z,i)=>({x:z.x,z:z.z,label:POSTS[i]+' 点',color:z.owner<0?'#f6f0d3':z.owner===unit.team?'#75d6ff':'#ff8f72',r:z.r,own:z.owner===unit.team}));
     return open.filter(z=>!z.own).sort((a,b)=>Math.hypot(a.x-unit.x,a.z-unit.z)-Math.hypot(b.x-unit.x,b.z-unit.z)).slice(0,1);
   }
   function waypoints(u) {
@@ -531,7 +554,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     const flight=wing && ({launch:'正在起飞',attack:'攻击中',return:'返航中',land:'正在降落'})[wing.phase];
     let message=flight || h.reason || (t?.alive?'锁定 · '+name(t):'');
     if (T.fighter) {
-      contact=drawFlight(game(),u,threat) || t;
+      contact=drawFlight(game(),u,threat,nose) || t;
       filmTarget=contact?.alive && contact.air && visible(contact,u.team)?contact:null;
       portrait.hidden=!filmTarget;
       if(filmTarget)put(portrait.lastElementChild,name(filmTarget)+'  '+Math.ceil(100*filmTarget.hp/filmTarget.max)+'%');
@@ -608,12 +631,12 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     radar(u,T.plane?u.a:h.yaw);
     waypoints(u);
     if(T.fighter||T.mast&&!T.carrier)label(primary,armOf(u).name,u.cool2,u.racks);
-    else label(primary,flight||weapons[0],u.cool);
+    else label(primary,flight||weapons[0],u.cool,T.carrier?u.wingAmmo:null);
     if(weapons[1]){
       const ammo=u.pilot?u.drone:weapons[1]==='手榴弹'?u.gren:T.racks?u.racks:null;
       const cd=u.man?u.pilot ? Math.max(0,-(u.up_||0)) : u.mort?u.mload : u.tube||u.sam||u.snipe?u.load:u.gload :
         T.alt?.shared?Math.max(u.cool,u.cool2):u.cool2;
-      if(T.mast)label(secondary,weapons[1],u.cool);else label(secondary,weapons[1],cd,ammo);
+      if(T.mast)label(secondary,T.torpedo?'舰炮 · 雷'+u.tubes:weapons[1],u.cool);else label(secondary,weapons[1],cd,ammo);
     }
     if(T.flares) {
       label(flare,T.mast?'干扰弹':'诱饵',u.flareT+1.6-B.t,u.flares);
@@ -715,10 +738,10 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   viewMode.onclick=()=>{
     nose=!nose;trail=null;
     try{localStorage.setItem('tw-nose',nose?'1':'0');}catch{}
-    if(unit?.T.fighter)game().chase=!nose;
+    if(unit?.T.fighter)game().chase=true;
   };
   tiltKey.onclick=()=>tilting(!tilt.on);
   $('#giveBack').onclick=()=>leave();
   $('#nextUnit').onclick=()=>begin(true);
-  return {sync,input,leave,film,get active(){return !!active;}};
+  return {sync,input,leave,film,get active(){return !!active;},get cockpitNear(){return nose && unit?.T.fighter ? .025*unit.T.size : undefined;}};
 }

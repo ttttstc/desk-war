@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {battlefields} from './battlefields.mjs';
+import {together} from '../mirror/9/js/battle.js';
 import {SquadBattle} from '../mirror/9/js/squads.js';
 import {eligible,forces} from '../mirror/9/js/army.js';
 import {Field} from '../mirror/9/js/field.js';
@@ -14,7 +15,7 @@ function play(c,seed=19,scale=1,resume=0){
  const o=B.ops;
  assert.equal(o.stage,resume)
  assert(B.command(0,['tactic','scan']))
- assert(!B.command(0,['tactic','silent']))
+ assert(!B.command(0,['tactic','scan']))
  for(const p of c.phases)if(p.unit)assert(B.veh.some(u=>u.type===p.unit && u.team===Number(p.kind==='hunt')),c.id+' '+p.unit)
  for(const z of o.zones)assert(d==='air'||f.berth(z.x,z.z,.56),c.id+' blocked zone')
  for(let i=0;i<60*(o.limit+2)&&!B.over;i++){
@@ -25,7 +26,8 @@ function play(c,seed=19,scale=1,resume=0){
     if(o.goal && p.kind!=='escort')B.orderMove(ids,o.goal.x,o.goal.z,true);
     else if(o.convoy && d==='land' && (p.kind==='escort'||p.kind==='protect'))
       B.orderMove(ids,o.goal?.x??o.convoy.x,o.goal?.z??o.convoy.z,false);
-    else if(p.kind==='hunt'&&o.mark?.alive&&(!o.mark.T.radar||o.mark.tracked))B.command(0,['a',o.mark.id,ids])
+    else if(p.kind==='hunt'&&o.mark?.alive&&(!o.mark.T.radar||o.mark.tracked))B.command(0,['a',o.mark.id,together(ids)])
+    else if(d==='air' || d==='sea')B.command(0,['f',together(ids)])
    }
    B.step(1/60);
  }
@@ -38,6 +40,7 @@ const chosen=process.argv.slice(2)
 for(const c of CHAPTERS){
  if(chosen.length&&!chosen.includes(c.id))continue
  const a=play(c)
+ if(c.id==='alarm')assert.equal(a[0],0,'opening mission must be winnable on the first reference run')
  // A seeded defeat must still terminate; require at least one winning route.
  // How often each one is won, lost or timed out: tools/measure-pacing.mjs.
  let victory=a

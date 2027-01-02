@@ -60,4 +60,5 @@ export class Powers {
   ball(s, dt) { const m = this.balls[this.nb++]; if (!m) return; const u = m.material.uniforms, r = .125 * Math.min(1, .35 + s.age * 4) * (1 + .08 * Math.sin(this.t * 31 + s.id)); m.visible = true; m.position.set(s.x, s.y, s.z); m.scale.setScalar(r); m.rotation.set(this.t * 2, this.t * 3, 0); u.k.value = 1; u.t.value = this.t; u.col.value.set(...SIDE[this.G.look(s.team)]); const F = this.G.fx, c = SIDE[this.G.look(s.team)]; F.light(s.x, s.y, s.z, ...c, 1.5, .05, 2.6); F.streaks.put(new V3(s.x - s.vx * .16, s.y - s.vy * .16, s.z - s.vz * .16), new V3(s.x, s.y, s.z), .01, .10, ...c, .5); if (rand() < .5) F.sparks(s.x, s.y, s.z, 1, { speed: .9, life: .35, size: .008, grav: 0, col: c.map(v => Math.min(1, v + .3)) }); }
   balled() { for (let i = this.nb; i < this.balls.length; i++) this.balls[i].visible = false; }
 }
-export const REACH = { orbital: ORBIT.r, barrage: BARRAGE.r, shield: 1.15 };
+import {SMOKE_RADIUS} from './diversion.js';
+export const REACH = { smoke:SMOKE_RADIUS, feint:.65, orbital: ORBIT.r, barrage: BARRAGE.r, shield: 1.15 };

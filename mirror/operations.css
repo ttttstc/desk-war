@@ -93,6 +93,7 @@
 #stratagem [aria-expanded=true],#stratagem div button:hover {background:var(--mark);color:var(--ink)}
 #stratagem button:disabled {color:#dedccc}
 #stratagem button:disabled {pointer-events:none}
+#stratagem button[hidden] {display:none!important}
 [data-driving] #hud #operation:not([hidden]) {z-index:2}
 [data-driving][data-mission] #pilotHelp {display:none!important}
 [data-driving=sea] #cockpit:before {
@@ -142,7 +143,7 @@
 #waypoints i {position:absolute;left:-7px;top:-7px;width:14px;height:14px}
 #waypoints i:before {content:"";position:absolute;inset:1px;border:2px solid;transform:rotate(45deg)}
 #waypoints .out i:before {inset:0;border:0;background:currentColor;clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%);transform:none}
-#waypoints span {position:absolute;top:11px;left:0;transform:translateX(-50%);white-space:nowrap;font:600 13px/1.2 "Desk Sans",sans-serif;letter-spacing:.3px}
+#waypoints span {position:absolute;top:11px;left:0;transform:translateX(-50%);white-space:nowrap;font:600 13px/1.2 var(--sans);letter-spacing:.3px}
 #visor.struck i,#cockpit #visor.struck {animation:struck .3s ease-out}
 #visor.killed i,#cockpit #visor.killed {animation:killed .62s ease-out}
 @keyframes struck {from {color:#fff;border-color:#fff;filter:drop-shadow(0 0 4px #fff)}}
@@ -157,25 +158,32 @@
 }
 @media(prefers-reduced-motion:reduce){#cockpit.handover #sight:before {animation-duration:.01s}}
 /* The battle screen speaks in signs: the words are there, but not drawn. */
-.glyph {font-size:0!important}
+#hud :is(#viewTools,#stratagem,#picks,#selection) button:is(.glyph,[data-order]) {
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ width:44px;min-height:44px;padding:2px;font-size:12px;line-height:14px;font-weight:700
+}
+#stratagem div:not([hidden]) {display:flex;gap:3px}
+#hud #picks {grid-auto-flow:column;align-items:stretch}
+#strategy {position:relative}
 .glyph:before {content:"";display:inline-block;vertical-align:middle;width:21px;height:21px;background:currentColor;mask:var(--glyph) center/contain no-repeat;-webkit-mask:var(--glyph) center/contain no-repeat}
 #hud .glyph:after {content:none}
-#hud #strategy:after {content:attr(data-count);font:500 17px/1 var(--num);margin-left:6px;vertical-align:middle}
+#hud #strategy:after {content:attr(data-count);position:absolute;left:100%;top:0;background:var(--veil);padding:4px;font:500 16px/1 var(--num)}
 #hud #strategy[data-count=""]:after {content:none}
-#strategy.live {color:var(--mark)}
-#stratagem .no {animation:refuse .35s}
-@keyframes refuse {25% {transform:translateX(-5px)} 75% {transform:translateX(5px)}}
+#stratagem #strategy.aiming {background:var(--mark);color:var(--ink)}
+#stratagem #strategy.live {color:var(--mark)}
+@media(max-width:620px){
+ #hud #viewTools button.glyph {width:36px;min-width:0;padding:1px}
+}
 #hud .side:before {content:none}
-#selection button:not(#clearSelection) {font-size:0!important;gap:0!important}
 #hud #selection svg {display:block!important;width:21px}
 #selectedCount {font:500 19px/1 var(--num)!important}
 #throttle b {font-size:0!important}
 #emcon.call {animation:push .8s infinite alternate}
-#operation span {font:500 22px/1 var(--num)}
+#operation span {font:600 14px/1.25 sans-serif}
 #operation.paused span {animation:push .5s infinite alternate}
 #operation b {display:flex;gap:5px}
 #operation b:empty {display:none}
-#operation i {display:grid;place-items:center;width:32px;height:26px;color:#e9eee9;background:linear-gradient(90deg,var(--by) var(--fill,0%),#ffffff1f 0)}
+#operation i {font:700 15px/1 sans-serif;display:grid;place-items:center;width:32px;height:26px;color:#e9eee9;background:linear-gradient(90deg,var(--by) var(--fill,0%),#ffffff1f 0)}
 #operation i[data-by=own] {--by:#1f7fc4}
 #operation i[data-by=foe] {--by:#c4402a}
 #operation i[data-side=both] {color:#171a10;background:#ffd84d}
@@ -195,3 +203,6 @@
 #legend :is(u,svg) {flex:none;width:22px;height:22px;color:var(--mark)}
 #legend u {background:currentColor;mask:var(--glyph) center/contain no-repeat;-webkit-mask:var(--glyph) center/contain no-repeat}
 #guideList #legend svg {fill:none;stroke:currentColor;stroke-width:2}
+
+.battleLevel{max-width:100%;font:600 13px/1.3 var(--sans);background:#172329;color:#eef8ed;border:1px solid #82948d;border-radius:5px;padding:6px 9px;min-height:32px}
+#homeUi .battleLevel{width:100%;grid-column:1/-1}

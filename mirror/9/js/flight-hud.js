@@ -19,7 +19,7 @@ export function flightHud(canvas) {
   let k=1;
   const line=(x0,y0,x1,y1)=>{c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();};
   function text(label,x,y,size=12,align='left',weight=500) {
-    c.font=weight+' '+Math.round(size*k)+'px "Desk Sans",sans-serif';c.textAlign=align;
+    c.font=weight+' '+Math.round(size*k)+'px "Desk Title","Desk Sans",sans-serif';c.textAlign=align;
     c.fillText(label,x,y);
   }
   function diamond(x,y,r) {
@@ -74,7 +74,7 @@ export function flightHud(canvas) {
     c.globalAlpha=1;
   }
   let lens=null;const eye=new Vector3();
-  function draw(G,u,threat) {
+  function draw(G,u,threat,nose) {
     const W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio,2);
     const w=Math.round(W*dpr),h=Math.round(H*dpr);
     if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -85,6 +85,24 @@ export function flightHud(canvas) {
     c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
     c.textBaseline='middle';c.lineJoin='miter';
 
+    if(nose){
+      // Canopy bows and instrument hood frame the live aircraft nose.
+      c.save();c.translate(W/2,H);
+      const rim=c.createLinearGradient(0,-H*.16,0,0);
+      rim.addColorStop(0,'#50616a');rim.addColorStop(.22,'#253039');rim.addColorStop(1,'#080e12');
+      for(const sign of [-1,1]){
+        c.save();c.scale(sign,1);
+        c.beginPath();c.moveTo(W*.33,0);c.quadraticCurveTo(W*.5,-H*.77,W*.22,-H*1.04);
+        for(const [width,color] of [[20,'#101820'],[13,'#384650'],[7,'#1c2932']]){
+          c.lineWidth=width*k;c.strokeStyle=color;c.stroke();
+        }
+        c.restore();
+      }
+      c.fillStyle=rim;c.beginPath();c.moveTo(-W*.32,0);c.lineTo(-W*.16,-H*.115);
+      c.lineTo(W*.16,-H*.115);c.lineTo(W*.32,0);c.fill();
+      c.fillStyle='#95f6d2';text(EQUIPMENT[u.type]?.short||u.type,0,-H*.054,12,'center',700);
+      c.restore();
+    }
     // Two thin rails close the picture, as on a head-up combiner.
     c.lineWidth=1;c.strokeStyle='#e6fbff4d';
     for(const [y,d] of [[4.5,1],[H-4.5,-1]]){

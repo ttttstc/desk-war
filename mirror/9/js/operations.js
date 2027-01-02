@@ -1,3 +1,4 @@
+import {cast} from './diversion.js';
 // Battle-clock rules only. This module also runs during a replay without a renderer.
 import * as SM from './same.js';
 
@@ -8,17 +9,16 @@ export const PACE={land:{hp:3.1,reload:1.7,speed:.88},sea:{hp:1.15,reload:1.12},
 // can decide; QUIET is how long a side may search before it counts as a stall.
 export const LIMITS={land:600,sea:600,air:600};
 const QUIET={land:90,sea:110,air:150};
-export const SCALES={land:[.40,.48,.60],sea:[.33,.39,.47],air:[.72,.86,1.03]};
+export const SCALES={land:[.37,.44,.55],sea:[.31,.36,.44],air:[.68,.81,.97]};
 const dist=(a,b)=>SM.hypot(a.x-b.x,a.z-b.z);
 const fighting=u=>u.alive && !u.T.awacs && !u.T.jam && u.type!=='fpv';
 // A large battle is given more time, ten minutes at most.
 const limitFor=points=>Math.min(600,Math.round(420+2.4*points));
 const domainOf=B=>B.f.surface.domain||'land';
 // The places decide a free battle. CAPTURE is how long one unit alone needs to
-// lower a flag, and again to raise its own; HOLD is how long a side must keep
-// all three. A flag stays up when its troops leave.
+// lower a flag, and again to raise its own; Control is earned by holding a majority. A flag stays up when its troops leave.
 export const CAPTURE={land:6,sea:8};
-export const HOLD={land:45,sea:60};
+export const CONTROL=120;
 // A free land battle opens with time to look and to give orders: until then
 // vehicles without an order stay where they are, on both sides.
 export const DEPLOY=12;
@@ -45,7 +45,7 @@ function slots(B){
   });
 }
 
-function reinforce(B,s) {
+function reinforce(B,s,authorize=()=>true) {
   const {team,a,role}=s, land=B.ops.land;
   const man=s.type==='soldier', radius=man?.14:B.girth(s.crew[0].r);
   let x=s.x,z=s.z;
@@ -59,6 +59,7 @@ function reinforce(B,s) {
       [x,z]=p;
     }
   }
+  if(!authorize())return false;
   const crew=[];
   const q=man && {id:++B.qid,team,men:[],crew,x,z,st:'wait',until:0,think:.2,tgt:null,goal:null,path:null,
     phase:0,swap:0,hot:-9,order:null,late:B.t+.25,solo:s.solo,slot:s.key};
@@ -84,26 +85,32 @@ function reinforce(B,s) {
   return true;
 }
 
-// What each place gives the side that holds it in a free battle, for as long as
-// it does: slow repairs, every enemy marked (and hit harder for it), quicker loading.
-export const POSTS=[
-  {name:'维修点',sign:'repair',gain:'全队缓慢修复'},
-  {name:'雷达站',sign:'radar',gain:'敌军被标定，受到的伤害增加'},
-  {name:'弹药库',sign:'ammo',gain:'全队装填加快两成'},
-];
-const REPAIR=.001, HASTE=.25;
-function support(B,dt){
-  const [repair,radar,ammo]=B.ops.zones.map(z=>z.owner);
-  for(const u of B.units)if(u.alive){
-    if(u.team===repair)u.hp=Math.max(u.hp,Math.min(u.max,u.hp+u.max*REPAIR*dt));
-    if(u.man)continue;
-    if(u.team===1-radar && radar>=0 && !u.air)u.spotted=B.t+1;
-    if(u.team===ammo && !u.T.awacs){
-      u.cool-=HASTE*dt;u.cool2-=HASTE*dt;
-      u.stores?.forEach((s,i)=>{if(i!==u.pick)s.cool-=HASTE*dt;});
-    }
-  }
+// Replace a lost slot, never append another score-bearing slot.
+export function reserves(B,base) {
+  const o=B.ops, cap=({50:3,100:8,150:12,200:16})[base];
+  if(!o || o.mission || B.over || B.support || B.t<45 || o.limit-B.t<30 ||
+    o.lost[0]<o.total[0]*.4 || (o.win?.team>=0 && o.win.need-o.win.t<=10*Math.abs(o.win.rate)) ||
+    !B.alive(0).length || !B.alive(1).length)return [];
+  return o.roster.filter(s=>s.team===0 && s.down && !s.awacs && s.value<=cap &&
+    !s.crew.some(u=>u.vet || u.alive || u.T.carrier || u.T.wingOptions) &&
+    !['df26','fpv'].includes(s.type));
 }
+export function requestReserve(B,base,slot,authorize,notify){
+  if(!reserves(B,base).includes(slot))return false;
+  B.support='pending';
+  B.queue.push({t:5,f:()=>{
+    B.support=null;
+    if(!B.over && slot.down && B.alive(0).length && B.alive(1).length && reinforce(B,slot,authorize)){
+      B.support='reserve';
+      for(const u of slot.crew)u.replacement=true;
+      arrive(B,0);B.hash();notify(true);
+    }else notify(false);
+  }});
+  return true;
+}
+
+// All three posts count equally. Owning one never modifies combat stats.
+export const POSTS=['A','B','C'];
 function objective(B,offset,forward=0,size=.125){
   const h=B.half,b=B.f.bounds;
   const span=Math.min(b.maxx-b.minx,b.maxz-b.minz);
@@ -111,13 +118,38 @@ function objective(B,offset,forward=0,size=.125){
   const p=B.f.surface.domain==='air'?[x,z]:B.f.nearBerth(x,z,.56);
   return {x:p?.[0]??h.x,z:p?.[1]??h.z,r:Math.max(1.5,span*size),owner:-1,progress:0,control:-1,contested:false};
 }
-export function startOperation(B,mission=null) {
+// Spread the outer flags along the diagonal across the two deployment areas.
+// Keep a full capture radius inside the board when snapping to navigable ground.
+function controlPoints(B,land){
+  const {minx,maxx,minz,maxz}=B.f.bounds,w=maxx-minx,d=maxz-minz;
+  const h=B.half,wide=w>=d,r=Math.max(1.5,Math.min(w,d)*.095);
+  // Use clear lanes by the calculator and the laptop, even if the camera swaps sides.
+  const office=B.f.surface.table==='office';
+  const along=office ? .16 : land ? .29 : .135, across=office ? .395 : land ? .36 : .38;
+  const dx=(wide?along:across)*w*(h.dz>0?-1:1);
+  const dz=(wide?across:along)*d*(h.dx<0?-1:1);
+  const inside=(x,z)=>x>=minx+r && x<=maxx-r && z>=minz+r && z<=maxz-r;
+  return [-1,0,1].map(k=>{
+    // The parcel pile pushes both deployment areas towards the same edge.
+    // Use the two open lanes beside the stack instead of mirroring its blocked corner.
+    const parcel=B.f.surface.table==='parcels';
+    const x=(minx+maxx)/2+k*(parcel ? (k<0 ? .36 : .24)*w : dx);
+    const z=(minz+maxz)/2+k*(parcel ? (k<0 ? .22 : .39)*d : dz);
+    const p=B.f.nearBerth(x,z,.56,inside) || B.f.nearBerth(x,z,.56);
+    if(!p)return objective(B,k*.43,0,.095);
+    return {x:p[0],z:p[1],r,owner:-1,progress:0,control:-1,contested:false};
+  });
+}
+export function startOperation(B,mission=null,difficulty=null) {
   const land=!B.f.surface.domain;
   B.units.forEach(u=>tune(u,domainOf(B)));
   const roster=slots(B);
   // A mission may put its places towards the enemy or back at the own side.
-  const zones=(mission ? mission.zones||[[-.29],[0],[.29]] : domainOf(B)==='air' ? [] : [-1,0,1].map(k=>[k*(land?.43:.33),0,.095])).map(z=>objective(B,...z));
-  B.ops={land,ready:[0,0],effects:[{},{}],roster,arrived:-10,mission,zones,limit:mission?.limit||LIMITS[domainOf(B)],
+  const zones=mission ? (mission.zones||[[-.29],[0],[.29]]).map(z=>objective(B,...z))
+    : domainOf(B)==='air' ? [] : controlPoints(B,land);
+  // Difficulty is local to single player. Replays and network matches stay neutral.
+  const player=[0,1].includes(B.human)?B.human:null;
+  B.ops={land,player,difficulty:player==null?null:difficulty,commandUntil:0,ready:[0,0],effects:[{},{}],roster,arrived:-10,mission,zones,limit:mission?.limit||LIMITS[domainOf(B)],
     downs:[0,0],lost:[0,0],press:6,sample:0,
     total:[0,1].map(t=>roster.filter(s=>s.team===t).reduce((sum,s)=>sum+s.value,0)),
     stage:0,phaseStart:0,objectiveTime:0,reason:''};
@@ -128,7 +160,7 @@ export function startOperation(B,mission=null) {
       B.ops.deploy=B.ops.press=DEPLOY;
       for(const u of B.veh)if(u.air){u.cool=Math.max(u.cool,DEPLOY+4);u.cool2=Math.max(u.cool2,DEPLOY+4);}
     }
-    if(zones.length)B.ops.win={team:-1,t:0,need:HOLD[domainOf(B)],paused:false};
+    if(zones.length)B.ops.win={team:-1,t:0,need:CONTROL,rate:0,paused:false};
   }
   if(mission){
     B.ops.stage=mission.resume||0;
@@ -148,8 +180,12 @@ export function startOperation(B,mission=null) {
     const wards=new Set(mission.phases.filter(p=>p.kind==='protect'||p.kind==='escort').map(p=>p.unit));
     for(const type of wards){
       const u=B.veh.find(u=>!u.team && u.type===type);
-      if(u)u.max=u.hp*=land?2:1.5;
+      if(u){u.protected=true;u.max=u.hp*=land?2.3:1.75;}
     }
+    // Ground escorts start in a defensive line. The driver follows the column
+    // only after the player has secured a receiving area.
+    if(difficulty==='hard' && land && B.ops.convoy)
+      B.orderHold(B.veh.filter(u=>u.team===player && !u.air).map(u=>u.id));
     startPhase(B);
   }
 }
@@ -164,7 +200,10 @@ function strength(B,team) {
 }
 function decide(B,reason) {
   const o=B.ops, flags=[0,1].map(t=>o.zones.filter(z=>z.owner===t).length);
-  // More flags win. Only an even count is settled by what is left of the troops.
+  if(o.win?.team>=0){
+    o.reason=reason+'，控制领先';o.points=[0,1].map(t=>t===o.win.team?Math.ceil(o.win.t):0);
+    return o.win.team;
+  }
   if(!o.mission && flags[0]!==flags[1]){
     o.points=flags;o.reason=reason+'，占点较多';
     return flags[0]>flags[1]?0:1;
@@ -179,10 +218,6 @@ function sample(B,dt){
   for(const s of o.roster)if(!s.down && s.type!=='fpv' && !s.crew.some(u=>u.alive)){
     s.down=true;o.downs[s.team]++;o.lost[s.team]+=s.value;
   }
-  for(const t of B.veh)if(t.alive){
-    t.screened=screened(B,t) && !B.units.some(u=>u.alive && u.team!==t.team && dist(u,t)<(t.air?6:u.T.scout?6.5:3));
-    if(t.screened)t.tracked=t.linked=false;
-  }
   // A scout with a clear view points out the nearest vehicle to everybody else.
   if(o.land)for(const u of B.veh)if(u.alive && u.T.scout){
     let best=null,range=SPOT;
@@ -192,7 +227,6 @@ function sample(B,dt){
     }
     if(best)best.spotted=B.t+1;
   }
-  if(!o.mission && o.zones.length)support(B,dt);
   for(const z of o.zones){
     const n=[0,0];
     for(const u of B.units)if(fighting(u) && (!o.land || !u.air) && dist(u,z)<=z.r)n[u.team]+=u.man?.3:1;
@@ -228,19 +262,25 @@ function flag(B,z,n,dt){
     B.emit('flag',{z,team:z.control});
   }
 }
-/** All places in one hand start the count. An enemy inside a ring stops it,
- * a lost flag ends it. */
-function dominate(o,dt){
-  const w=o.win, team=o.zones[0].owner;
-  if(team<0 || o.zones.some(z=>z.owner!==team)){w.team=-1;w.t=0;w.paused=false;return;}
-  if(w.team!==team){w.team=team;w.t=0;}
-  w.paused=o.zones.some(z=>z.contested || z.control===1-team);
-  if(!w.paused)w.t+=dt;
+// A single signed score: taking the majority first cancels the other side's lead.
+export function dominate(o,dt){
+  const w=o.win, held=[0,0];
+  for(const z of o.zones)if(z.owner>=0 && !z.contested && (z.control<0 || z.control===z.owner))held[z.owner]++;
+  w.rate=Math.max(0,held[0]-1)-Math.max(0,held[1]-1);
+  const score=(w.team===1?-w.t:w.t)+dt*w.rate;
+  w.t=Math.min(w.need,Math.abs(score));
+  if(w.t<1e-6)w.t=0;
+  w.team=w.t?(score>0?0:1):-1;
+  w.paused=!w.rate;
 }
 
 // Undefined keeps the battle running.
 export function resolveOperation(B,alive) {
   const o=B.ops;
+  if(o.difficulty==='easy' && B.driver?.team===o.player){
+    const h=B.driver.hand;
+    if(h && (h.fire || h.alt || h.gas || h.turn || h.climb))o.commandUntil=B.t+18;
+  }
   const elapsed=B.t-o.sample, due=elapsed>=.25;
   if(due){o.sample=B.t;sample(B,elapsed);pressure(B);}
   if(o.mission)return missionStep(B,alive,due?elapsed:0);
@@ -248,9 +288,9 @@ export function resolveOperation(B,alive) {
     o.reason='一方全军覆没';
     return alive[0]?0:alive[1]?1:-1;
   }
-  if(o.win?.team>=0 && o.win.t>=o.win.need){o.reason='占满三点';o.points=[0,1].map(t=>t===o.win.team?3:0);return o.win.team;}
+  if(o.win?.team>=0 && o.win.t>=o.win.need){o.reason='控制优势达标';o.points=[0,1].map(t=>t===o.win.team?o.win.need:0);return o.win.team;}
   if(B.t>=o.limit)return decide(B,'时间到');
-  if(B.t>180 && !(o.win?.team>=0) && B.t-(B.hurtT||0)>QUIET[domainOf(B)])return decide(B,'交战停滞');
+  if(B.t>180 && !o.win && B.t-(B.hurtT||0)>QUIET[domainOf(B)])return decide(B,'交战停滞');
 }
 
 function arrive(B,team){
@@ -265,27 +305,42 @@ const BACK=new Set(['lob','rocket','salvo','rail']);
 function pressure(B){
   const o=B.ops;
   if(B.t<o.press || domainOf(B)==='air')return;
-  o.press=B.t+8;
+  const hard=o.difficulty==='hard';
+  o.press=B.t+(hard?5:8);
   const p=o.mission?.phases[o.stage];
   for(const team of [0,1]){
-    if(B.hands[team])continue;
+    if((o.mission || hard) && B.hands[team])continue;
+    if(!B.hands[team] && o.land && B.t>=o.ready[team]){
+      const weak=B.veh.find(u=>u.alive && !u.air && u.team===team && u.hp<u.max*.4 && B.t-u.hurt<4);
+      const enemyFake=B.feints?.some(p=>p.team!==team && p.alive);
+      if(enemyFake)tactic(B,team,'scan');
+      else if(weak)tactic(B,team,'smoke',weak.x,weak.z);
+      else if(B.t>=15){
+        const goal=o.goal||o.zones.find(z=>z.owner!==team);
+        if(goal)tactic(B,team,'feint',goal.x,goal.z);
+      }
+    }
     const groups=[...B.veh.filter(u=>u.alive&&u.team===team&&!u.air&&!u.T.jam&&!u.T.ram&&!u.T.carrier&&!u.T.up&&!BACK.has(u.T.gun?.kind)).map(u=>[u]),
       ...B.squads.filter(q=>!q.gone&&q.team===team&&!q.solo).map(q=>q.men.filter(u=>u.alive))].filter(g=>g.length);
     groups.forEach((g,i)=>{
       // Behind on flags nobody stays out of it.
       const behind=!p && o.zones.filter(z=>z.owner===1-team).length>1;
-      if(i%3===2 && !behind || (g[0].q||g[0]).order)return;
+      const leader=g[0].q||g[0];
+      if(!o.land && !p && B.t<35)return;
+      if(!hard && (i%3===2 || !o.land && !p && i>0) && !behind || leader.order || g[0].hand)return;
       let to=null;
       if(p){
         const at=o.goal||(p.kind==='protect'?o.mark:null);
         if(at?.alive!==false)to=at;
       }else{
         // Spread over what is not ours yet, the nearest first when it is urgent.
-        const open=o.zones.filter(z=>z.owner!==team);
+        // When outscored at sea, sail into an enemy circle even under fire.
+        const open=o.zones.filter(z=>behind && !o.land ? z.owner===1-team : z.owner!==team);
         if(open.length)to=behind?open.reduce((a,b)=>dist(g[0],b)<dist(g[0],a)?b:a):open[(i+team)%open.length];
       }
       if(!to || dist(g[0],to)<2.4)return;
-      B.orderMove(g.map(u=>u.id),to.x+(B.rand()-.5)*2.6,to.z+(B.rand()-.5)*2.6,true);
+      B.orderMove(g.map(u=>u.id),to.x+(B.rand()-.5)*2.6,to.z+(B.rand()-.5)*2.6,(!behind && !hard) || o.land);
+      if(leader.order)leader.order.delegated=true;
     });
   }
 }
@@ -307,7 +362,7 @@ function startPhase(B){
   o.mark=phase.unit ? B.veh.find(u=>u.alive && u.type===phase.unit && u.team===(phase.kind==='hunt'?1:0)) : null;
   if(phase.kind==='hunt')o.killed=phase.unit;
   if(o.mark && o.mark===o.convoy && phase.kind==='protect' && !o.mark.air)B.orderHold([o.mark.id]);
-  o.nextMove=0;
+  o.nextMove=0;o.lastEscort=null;
 }
 
 function missionStep(B,alive,dt){
@@ -323,7 +378,7 @@ function missionStep(B,alive,dt){
     case 'secure':
       // Held by the enemy the count runs back, slower than it was won.
       if(goal.control===0)o.objectiveTime+=dt;
-      else if(goal.control===1)o.objectiveTime=Math.max(0,o.objectiveTime-dt*.5);
+      else if(goal.control===1)o.objectiveTime=Math.max(0,o.objectiveTime-dt*.3);
       done=o.objectiveTime>=p.seconds;
       break;
     case 'hunt':
@@ -344,13 +399,25 @@ function missionStep(B,alive,dt){
       done=o.objectiveTime>=p.seconds || empty;
       break;
     case 'escort':
-      done=dist(mark,goal)<=goal.r;
-      if(!done && !mark.hand){
+      const escortRequired=o.difficulty==='hard' && !mark.air;
+      const escort=u=>u.team===0 && u!==mark && u.alive && !u.air && !u.T.ram;
+      if(escortRequired && !B.veh.some(escort))return lose('护卫车辆损失');
+      const covered=!escortRequired || B.veh.some(u=>escort(u) && dist(u,goal)<=goal.r);
+      if(escortRequired && !covered && !mark.hand && dist(mark,goal)>goal.r){
+        if(mark.order?.kind!=='hold')B.orderHold([mark.id]);
+        o.waiting=true;break;
+      }
+      done=dist(mark,goal)<=goal.r && covered;
+      if(!done && !mark.hand && dist(mark,goal)>goal.r){
         // The charge does not drive on alone into the enemy. It waits until
         // somebody of its own is close by, or until the way is clear.
         const far=mark.air?52:6;
         const near=(team,r)=>B.units.filter(u=>u.alive && u!==mark && u.team===team && !u.T.awacs && dist(u,mark)<r && !u.hid).length;
         const wait=near(1,far)>0 && near(0,far*.8)<2;
+        if(!wait && !mark.air && (!o.lastEscort || B.t-o.lastEscort.time>=6)){
+          if(o.lastEscort && dist(o.lastEscort,mark)<.35)o.escorting=false;
+          o.lastEscort={time:B.t,x:mark.x,z:mark.z};
+        }
         if(wait && !o.waiting && o.escorting)B.orderHold([mark.id]);
         else if(!wait && (o.waiting || !mark.order || !o.escorting) && B.t>=o.nextMove){
           B.orderMove([mark.id],goal.x,goal.z);o.nextMove=B.t+3;o.escorting=true;
@@ -374,25 +441,17 @@ function missionStep(B,alive,dt){
   startPhase(B);
 }
 
-// One shared cooldown makes the timing of a countermeasure a team decision.
-export function tactic(B,team,id) {
-  const o=B.ops;
-  if(!o || B.over || o.ready[team]>B.t || !['scan','silent','decoy'].includes(id))return false;
-  if(id==='decoy'){
-    const targets=new Set(B.shots.filter(s=>s.kind==='missile' && !s.sam && !s.fooled && s.tgt?.alive &&
-      s.team!==team && s.tgt.team===team && !s.tgt.flare && SM.hypot(s.x-s.tgt.x,s.y-s.tgt.y,s.z-s.tgt.z)<(s.asm?16:4)).map(s=>s.tgt));
-    if(!targets.size)return false;
-    for(const u of targets){
-      const n=u.flares,used=u.flareT;
-      B.decoy(u,true); u.flares=n; u.flareT=used;
-    }
-  }
-  o.ready[team]=B.t+45;
-  o.effects[team]={id,until:B.t+(id==='decoy'?1.6:12)};
-  return true;
+export const TACTIC_COOLDOWN=45;
+export function activeTactic(B,team){
+  const fx=B.ops?.effects[team];
+  return fx && B.t<fx.until ? fx.id : null;
 }
-export function screened(B,t){
-  if(!B.ops || t.man || B.t<(t.loud||0))return false;
-  const own=B.ops.effects[t.team],enemy=B.ops.effects[1-t.team];
-  return own.id==='silent' && own.until>B.t && !(enemy.id==='scan' && enemy.until>B.t);
+// Charges are spent only when the command is valid.
+export function tactic(B,team,id,x,z) {
+  const o=B.ops;
+  if(!o || B.over || o.ready[team]>B.t)return false;
+  if(id!=='scan' && (!['smoke','feint'].includes(id) || !cast(B,team,id,x,z)))return false;
+  o.ready[team]=B.t+TACTIC_COOLDOWN;
+  o.effects[team]={id,until:B.t+(id==='feint'?18:12)};
+  return true;
 }

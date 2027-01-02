@@ -100,7 +100,9 @@ export function patrol(B,u) {
     else u.order={kind:'hold',x:order.x,z:order.z,t:B.t,until:B.t+22};
     order=null;
   }
-  const post=u.order?.kind==='hold' ? u.order : null;
+  // Unassigned fighters defend their sector. Free delegates the full search.
+  const local=(B.ops?.mission || B.ops?.difficulty==='hard') && B.hands[u.team] && !u.autonomous && !u.order && T.fighter;
+  const post=u.order?.kind==='hold' ? u.order : local ? (u.sector??={x:u.x,z:u.z}) : null;
   if (post && post.until<B.t) u.order=null;
   // Advancing or guarding aircraft engage what comes within reach. A plain
   // move keeps its course and only takes the shots that offer themselves.
@@ -161,6 +163,8 @@ export function scan(B,u) {
 export function intercept(B,u,t,dt) {
   const T=u.T, h=u.hand;
   rearm(u,dt);
+  // Unassigned patrols conserve their long-range missiles for self-defence.
+  if(B.ops?.difficulty==='hard' && u.team===B.ops.player && !h && !u.order && !u.autonomous && t && dist(u,t)>18)return;
   if (h?.swap) {
     const n=T.arms.length;
     choose(u,(u.pick+h.swap+n)%n);h.swap=0;

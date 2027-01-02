@@ -313,3 +313,24 @@ body.stillHome:is([data-state=home],[data-state=army]) #view { visibility:hidden
 @media (pointer:coarse) {
   body:is([data-state=home],[data-state=boot]) #armyUi { display:none }
 }
+
+#supply { margin:auto; color:var(--paper); background:#101814; border:1px solid var(--line-2); border-radius:14px; padding:20px; width:min(440px,88vw); max-height:86vh; overflow:auto; pointer-events:auto }
+#supply::backdrop { background:#030907bb }
+#supply p { margin:12px 0; line-height:1.6; color:var(--muted) }
+#supply section { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px }
+#supply section button,#train[title*="开战"],#earnings { color:var(--mark) }
+#earnings { margin:0 0 8px; font-size:14px }
+#earnings button { margin-left:8px }
+#stratagem #support { color:var(--mark); margin-bottom:4px }
+#stratagem #support[hidden],body[data-duo] #train {display:none}
+#perks { max-width:246px; flex-wrap:wrap; justify-content:flex-end }
+#perks button { grid-template-rows:1fr auto; padding:4px 0; height:56px; width:56px }
+#perks button span { font-size:12px; line-height:15px; font-weight:700 }
+#perks button b { top:3px; right:4px; font-size:14px }
+#perks button svg { margin-right:7px; width:21px; height:21px }
+#guideList #legend .skillSign svg { fill:currentColor; stroke:none }
+@media(max-height:480px) {
+  #perks { max-width:206px }
+  #perks button { width:46px; height:46px }
+  #perks button svg { width:18px; height:18px }
+}
