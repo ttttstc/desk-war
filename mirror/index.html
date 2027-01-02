@@ -18,10 +18,14 @@ if (['a','r','t','m'].some(k => Desk.params.has(k))) location.replace('army.html
   <div class="profileRow"><button id="profile">登录本机档案</button><small id="profileNote"></small></div>
   <dialog id="profileDialog"><h2></h2><p></p><form method="dialog"><button>返回</button><button id="switchProfile" type="button"></button></form></dialog>
   <h1>桌面战争</h1>
-  <p>拍下你的桌面，杯子、书本和键盘就是掩体。</p>
+  <p>拍下桌面展开对战，或直接进入海陆空任务。</p>
   <section aria-label="选择玩法">
     <a href="army.html"><b>军团对战</b><span>指挥步兵、装甲和空中火力</span><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M0 10h27M18 2l9 8-9 8"/></svg></a>
     <a href="desk-battle/"><b>小队对战</b><span>6 对 6，亲自上阵或下令</span><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M0 10h27M18 2l9 8-9 8"/></svg></a>
+    <a href="war/gunship/?ac130"><b>AC-130 街机</b><span>选择关卡，升级机载火炮</span><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M0 10h27M18 2l9 8-9 8"/></svg></a>
+    <a href="war/gunship/?campaign=convoy"><b>AC-130 战役</b><span>拦截车队，掩护地面小队</span><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M0 10h27M18 2l9 8-9 8"/></svg></a>
+    <a href="war/sniper/"><b>雪境狙击</b><span>寻找掩体，清除湖区敌军</span><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M0 10h27M18 2l9 8-9 8"/></svg></a>
+    <a href="war/submarine/?campaign"><b>潜航突击</b><span>操控潜艇，用鱼雷击沉旗舰</span><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M0 10h27M18 2l9 8-9 8"/></svg></a>
   </section>
   <nav><a href="maps.html" id="library">管理战场</a></nav>
 </main>
