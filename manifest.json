@@ -141,15 +141,15 @@
   },
   {
    "path": "9/js/arms.js",
-   "bytes": 3174,
-   "sha256": "d732d149474fb4409b4969f7805e6c590dcfb8ee5ae83a8cf7a132e62a4b5018",
+   "bytes": 3333,
+   "sha256": "cf045b528cbdde49d0e4c4d4697ee7727c023630d2c486612c54a2b9dcc8a8a5",
    "local": true
   },
   {
    "path": "9/js/army.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/army.js",
-   "bytes": 13971,
-   "sha256": "60a422ca33e7059a2ea46ba1abfbe9a435cf4dde7c71f6ab2ea0ec02bb5593b0",
+   "bytes": 15378,
+   "sha256": "4f5f440d1bfb6eda30baa01defbbc6446a5c26dea97f12107a7bf5cc11ffdc90",
    "patched": true,
    "originalSha256": "41aea34ab7894d34824413a76a050f3158f13aa94db4129de3dec58b6a4dea21",
    "patchWhy": "接入六国专属装备商店"
@@ -300,8 +300,8 @@
   },
   {
    "path": "9/js/fleet.js",
-   "bytes": 10931,
-   "sha256": "5e3d32e3c336ff44e02b38b57b1322c5171eea154ee6a2b5bb7fcc3b10e4c622",
+   "bytes": 11164,
+   "sha256": "aabb0ca001d692c720ec9f51be6cbff463cfc0fcd4e9047eee6dea842c5b2a38",
    "local": true
   },
   {
@@ -414,8 +414,8 @@
   },
   {
    "path": "9/js/might.js",
-   "bytes": 1250,
-   "sha256": "7b2f0937a5090a83234fd1a97e4baad5024eb94c80209d96ebbcc7b36fc5f0c7",
+   "bytes": 1679,
+   "sha256": "28aa0f4018c1141cfbe92dc4bc71382bef6fc018db285e31c6a0788e90504daa",
    "local": true
   },
   {
@@ -5776,26 +5776,26 @@
   },
   {
    "path": "fonts/desk-number.woff2",
-   "bytes": 7920,
-   "sha256": "a9c4db308b77b5956bbb575b1c9ca180a2370d9a60f0be65956a6b4c37f39dae",
+   "bytes": 8008,
+   "sha256": "6cf760529090589a4a63918419209fda413f6d0b4b564e825da42c6b4a81cb56",
    "local": true
   },
   {
    "path": "fonts/desk-sans-500.woff2",
-   "bytes": 161880,
-   "sha256": "0a0a42759450bc1986bb9291db1315dbcfe7e291b79c096fa6b9698b9100f70e",
+   "bytes": 161976,
+   "sha256": "a7c0322621ae3d1afbda447ec8cd4f67d46687026eef1f2aab6dd17bf9840870",
    "local": true
   },
   {
    "path": "fonts/desk-sans-800.woff2",
-   "bytes": 163928,
-   "sha256": "ef53916fa4aa18961cd9821fb00e1bfa843c54493e4c56a6d212f3ce5b637c48",
+   "bytes": 163888,
+   "sha256": "a4627c0b32535b8a5eb0ada93317d3f4e31caada33fc3091204b31b0e6969447",
    "local": true
   },
   {
    "path": "fonts/desk-title.woff2",
    "bytes": 152324,
-   "sha256": "80d10979ffec6e67e4f9fdaa7650923a3a2dfe596b7114c7255ef5d621fda7f3",
+   "sha256": "5d5dacd6e13f2af0de4ca4217d8319f422ab6060ee82494be854ce09ac02be53",
    "local": true
   },
   {
@@ -11641,6 +11641,6 @@
  "absent": [],
  "totals": {
   "files": 1919,
-  "bytes": 330504488
+  "bytes": 330506860
  }
 }

@@ -70,6 +70,29 @@ export function checked(q, budget) {
 export function autoTake(rand, budget, base = {}, strikes = true, domain = 'land', nation = '') {
   const keys = KINDS.filter(k => eligible(k,domain,nation));
   const start = Object.fromEntries(keys.filter(k => base[k] > 0).map(k => [k,base[k]]));
+  // A large air force is the standard one several times over: its mix, and so
+  // its strength, stays that of 100 points. Each brings its own early warning
+  // aircraft, so that no nation turns the price of a second one into an extra fighter.
+  if (domain === 'air' && budget > STANDARD && !Object.keys(start).length) {
+    const sum = {};
+    for (let n = STANDARD; n <= budget; n += STANDARD)
+      for (const [k,v] of Object.entries(autoTake(rand,STANDARD,{},false,domain,nation))) sum[k] = (sum[k] || 0) + v;
+    return sum;
+  }
+  // Half a force is one early warning aircraft, one interceptor and one escort,
+  // and a second escort if the points allow. Only rosters that nearly use up the
+  // points are drawn from.
+  if (domain === 'air' && budget < STANDARD && !Object.keys(start).length) {
+    const by = role => keys.filter(k => EQUIPMENT[k].role === role), sets = [];
+    for (const w of by('awacs')) for (const a of by('intercept')) for (const b of by('escort')) for (const c of ['', ...by('escort')]) {
+      const A = {[w]:1, [a]:1, [b]:1};
+      if (c) A[c] = (A[c] || 0) + 1;
+      // Russia and Britain cannot get past 44 points, so nobody else uses every one.
+      if (worth(A) <= budget - 3) sets.push(A);
+    }
+    const top = Math.max(...sets.map(A => worth(A))), near = sets.filter(A => worth(A) >= top - 2);
+    if (near.length) return near[Math.floor(rand()*near.length)];
+  }
   if (domain !== 'land') {
     // Prices follow fighting value, so sums are uneven. One of each needed role
     // comes first, then whatever fills the points: at every spend keep the most
