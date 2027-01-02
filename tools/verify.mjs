@@ -34,8 +34,8 @@ const launcher = await read('index.html');
 const idx = await read('army.html');
 const desk = await read('desk-battle/index.html');
 audit.push(['双玩法入口与返回链接', launcher.includes('href="army.html"') && launcher.includes('href="desk-battle/"') && [idx, desk].every(page => page.includes('href="../"'))]);
-const warRoutes = ['gunship/?ac130', 'gunship/?campaign=convoy', 'sniper/', 'submarine/?campaign'];
-audit.push(['大厅直达四种作战模式', warRoutes.every(route =>
+const warRoutes = ['polar/', 'gunship/?ac130', 'gunship/?campaign=convoy', 'sniper/', 'submarine/?campaign'];
+audit.push(['大厅直达五种作战模式', warRoutes.every(route =>
   launcher.includes('href="war/' + route + '"') && listed.has('war/' + route.split('?')[0] + 'index.html'))]);
 audit.push(['作战模式资源及返回大厅', (await read('war/index.html')).includes("location.replace('../')") &&
   ['boot.js', 'sw.js', 'joint.js'].every(file => listed.has('war/' + file))]);

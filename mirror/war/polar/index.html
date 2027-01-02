@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<script src="../../shell.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>极地护航 · 桌面战争</title>
+<meta name="description" content="指挥一艘护卫舰，用拦截弹、激光和反舰导弹护送补给船队穿过冰海。">
+<meta name="theme-color" content="#0b110f">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="polar.css">
+<script type="importmap">{"imports":{"three":"../../9/vendor/three.module.min.js"}}</script>
+</head>
+<body class="menu">
+<canvas id="view"></canvas>
+<div id="shade"></div>
+<button data-full hidden></button>
+
+<section id="menu">
+  <a data-a="home" href="../../"><svg viewBox="0 0 20 14" aria-hidden="true"><path d="M19 7H2M8 1 2 7l6 6"/></svg>主菜单</a>
+  <div>
+    <small id="mStep">第 1 / 3 关</small>
+    <h1>极地护航</h1>
+    <p id="mGoal">护送船队驶入冰区</p>
+    <div id="mPhase" role="group" aria-label="选择关卡"></div>
+    <div id="mLevel" role="group" aria-label="难度"><button data-v="0">简单</button><button data-v="1">困难</button></div>
+    <button id="start" disabled><i></i><b>加载中</b></button>
+  </div>
+</section>
+
+<section id="hud" aria-hidden="true">
+  <div id="marks"></div>
+  <div id="eo"><i></i><i></i><i></i><i></i><b id="eoName"></b><span id="eoInfo"></span></div>
+  <svg id="cross" viewBox="-50 -50 100 100"><path d="M-30 0h-14M30 0h14M0 30v14M0 -30v-14"/><circle r="1.6"/></svg>
+  <div id="leadMark"></div><div id="lock"><i></i></div>
+  <div id="goal"><b></b><span></span></div>
+  <div id="hulls"></div>
+  <ol id="threats"></ol>
+  <canvas id="scope" width="360" height="360"></canvas>
+  <div id="radio"><b></b><span></span></div>
+  <div id="tell"></div><div id="warn">导弹来袭</div>
+  <div id="arms"></div>
+  <div id="pads"><button id="bFire">开火</button><button id="bNext">换目标</button><button id="bFree">广角</button><button id="bDecoy">干扰弹</button></div>
+  <button id="pause" aria-label="暂停"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6 3v12M12 3v12"/></svg></button>
+  <div id="flight"><b>弹上操控</b><span id="flD"></span><div><i id="flH"></i></div><small id="flT"></small></div>
+  <div id="tip"><b></b><span></span><em></em></div>
+</section>
+
+<section id="card" hidden><div><small></small><h2></h2><p></p><dl></dl><nav></nav></div></section>
+<div id="fade"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

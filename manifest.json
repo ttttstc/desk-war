@@ -5758,8 +5758,8 @@
   },
   {
    "path": "desk.css",
-   "bytes": 29929,
-   "sha256": "9460e5407afb40e255414dd0872ec21e762d3acd2e6685bc4eea34750d17a34c",
+   "bytes": 29979,
+   "sha256": "9afc424cde03afb9cf8ba1df9b08887edb7c0f3d594fa65e5fb32151083e1847",
    "local": true
   },
   {
@@ -5777,25 +5777,25 @@
   {
    "path": "fonts/desk-number.woff2",
    "bytes": 7944,
-   "sha256": "8cbc1cff2a60ca0a3f7e2e754abe41d2dde8c86469d9ec9a4c62b6ec98eff1e0",
+   "sha256": "8ff67a9d25d73f9705a3232a5acadbf7f82508c62a1cd53bb1ca47651e223404",
    "local": true
   },
   {
    "path": "fonts/desk-sans-500.woff2",
-   "bytes": 161712,
-   "sha256": "d642192153bbf6f3a74e965b28935e950cb138071de5f4efef7ef73aa8812da5",
+   "bytes": 165780,
+   "sha256": "a4e3deb850b3b9fbe84002605480ab6bc27410a4ce42622c8e347085d908703a",
    "local": true
   },
   {
    "path": "fonts/desk-sans-800.woff2",
-   "bytes": 163708,
-   "sha256": "37b463f54d9b39ace5ae5eca54685e8d65aed61956f13fb435bcd493e4ecf566",
+   "bytes": 167820,
+   "sha256": "ec22e0ccaa72b25f9c910a67643bc15229ccab2aa338bc85faf7a455ed0251d2",
    "local": true
   },
   {
    "path": "fonts/desk-title.woff2",
-   "bytes": 152204,
-   "sha256": "f3f6a56a776273c12cb1fb7debfb2457a621da9453e46a2d4836b1e7cc846848",
+   "bytes": 155940,
+   "sha256": "f347ed8bd26581b67e7e636d1dcfe7337899acd9b07935faf8f847d2c99bf656",
    "local": true
   },
   {
@@ -5806,8 +5806,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 3055,
-   "sha256": "315b97b4f87b9d7db6182291b65cd61df5582f9cf94339c5be413eddd988bc92",
+   "bytes": 3271,
+   "sha256": "19140fcbaad5b4cf39fbc10d35441a37c699b57972788ae158ad2a252f0343e1",
    "local": true,
    "patchWhy": "横屏布局、共享战场与历史战役入口"
   },
@@ -7921,6 +7921,90 @@
    "path": "war/media/s-whiteout-tall.webp",
    "bytes": 30952,
    "sha256": "2e539ac9c9aed3a6b68106a15bc8cdece28a08c484c146866ba38030db9af9ae",
+   "local": true
+  },
+  {
+   "path": "war/polar/index.html",
+   "bytes": 2531,
+   "sha256": "8e31a5cb8938c5ab32a89681212baae54abb77a09658b550ec7ca68744e1a3c7",
+   "local": true
+  },
+  {
+   "path": "war/polar/js/bake.js",
+   "bytes": 9017,
+   "sha256": "f1f74646a7d67dcbcb57e19a281f194679f31cc79ae94cf25c3a420a9e910b78",
+   "local": true
+  },
+  {
+   "path": "war/polar/js/fx.js",
+   "bytes": 12141,
+   "sha256": "dc54b3823eef71f18df22042d828999d13d3204eba7973157b3c9d7462cf3131",
+   "local": true
+  },
+  {
+   "path": "war/polar/js/game.js",
+   "bytes": 57210,
+   "sha256": "155c7b93bc772ef8dd5678c44d735290e35d034967c0cf85d8c84a2207f275cb",
+   "local": true
+  },
+  {
+   "path": "war/polar/js/ice.js",
+   "bytes": 4101,
+   "sha256": "f1859a16c303e98e1ec5dde54ea850b97d48e057384cf651c332bf41a6965413",
+   "local": true
+  },
+  {
+   "path": "war/polar/js/kit.js",
+   "bytes": 9863,
+   "sha256": "cbf8f4bbeea11269efb632864de9a8a9c2db40e863ca4146a280e895e85a416f",
+   "local": true
+  },
+  {
+   "path": "war/polar/js/main.js",
+   "bytes": 21089,
+   "sha256": "06149053fa6c33120ab0cabb4e2950ce13ef9bcd8f3389d28cb15b9914bf1879",
+   "local": true
+  },
+  {
+   "path": "war/polar/js/mat.js",
+   "bytes": 6226,
+   "sha256": "efeb2f5f925a7b08370dcce4c702ee9da4f294ba9d43a369cbdb3222e339dc43",
+   "local": true
+  },
+  {
+   "path": "war/polar/js/sea.js",
+   "bytes": 12114,
+   "sha256": "0286bf2e315e4dc22c6beab927c0bcf877979349b8bd45650aba23007fe06316",
+   "local": true
+  },
+  {
+   "path": "war/polar/js/ships.js",
+   "bytes": 35130,
+   "sha256": "5c0a6bf2d0b455d4892a279cf5fb2e0e4bbc520948cf128c7db6681329474638",
+   "local": true
+  },
+  {
+   "path": "war/polar/js/sky.js",
+   "bytes": 8998,
+   "sha256": "fd8573389b518aaa00593d06327d20b954b0e49c5596a59ca6a5b9437ed1ae99",
+   "local": true
+  },
+  {
+   "path": "war/polar/js/sound.js",
+   "bytes": 6885,
+   "sha256": "e5223144f89202696551008b55530df2f4b26726394390fca23c759910347a39",
+   "local": true
+  },
+  {
+   "path": "war/polar/js/stage.js",
+   "bytes": 9453,
+   "sha256": "f1fe7e293e1afbcd6b42dc1117857698fa0c78b33fc2d91998f22648581628c6",
+   "local": true
+  },
+  {
+   "path": "war/polar/polar.css",
+   "bytes": 14581,
+   "sha256": "d3fcba2c7474a732467ba8f63c8e034686be6ad7e010b192411e974960eeaae9",
    "local": true
   },
   {
@@ -11646,7 +11730,7 @@
  ],
  "absent": [],
  "totals": {
-  "files": 1920,
-  "bytes": 330514024
+  "files": 1934,
+  "bytes": 330735545
  }
 }

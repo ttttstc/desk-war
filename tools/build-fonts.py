@@ -15,7 +15,7 @@ from fontTools.ttLib import TTFont
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'mirror')
 SOURCE = sys.argv[1]
 text = set()
-for pattern in ('*.html', '*.js', '9/js/*.js', 'desk-battle/index.html'):
+for pattern in ('*.html', '*.js', '9/js/*.js', 'desk-battle/index.html', 'war/polar/*.html', 'war/polar/js/*.js'):
     for path in glob.glob(os.path.join(ROOT, pattern)):
         text |= set(open(path, encoding='utf-8').read())
 han = {ord(c) for c in text if '\u2e80' <= c <= '\uffef'}
