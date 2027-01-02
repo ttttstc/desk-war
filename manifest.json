@@ -5729,8 +5729,8 @@
   {
    "path": "army.html",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/index.html?v=9",
-   "bytes": 30500,
-   "sha256": "8031a74045b554e94f79f619d5b46ccff165e706632b747be1c13513ac1bbb7a",
+   "bytes": 30424,
+   "sha256": "680d67cd61df1133ae7fbf339d86c18dc2b42f264faa468364463c32cb005fc5",
    "patched": true,
    "originalSha256": "6d93af828357b7add40035e114eccdd8b797f04a33704203e976b1689beb9e6b",
    "patchWhy": "本地 three 引用、简体中文界面与兵种技能图鉴、返回玩法选择页、横屏布局与共享战场、统一转场与宋体控件、历史战役入口与局部指挥界面"
@@ -11641,6 +11641,6 @@
  "absent": [],
  "totals": {
   "files": 1919,
-  "bytes": 330507451
+  "bytes": 330507375
  }
 }
