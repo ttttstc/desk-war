@@ -94,7 +94,7 @@ for (const [id,country,short,label,heavy,hp,speed,reload] of [
   ['horizon','fr','福尔班','地平线级驱逐舰 · 福尔班',1,243,0.87,4.74],
   ['lafayette','fr','拉法叶','拉法叶级护卫舰',0,158,1,3.31],
   ['sachsen','de','萨克森','萨克森级护卫舰',1,326,0.82,4.94],
-  ['braunschweig','de','不伦瑞克','不伦瑞克级轻型护卫舰',0,142,1.07,3.32]
+  ['braunschweig','de','不伦瑞克','不伦瑞克级轻型护卫舰',0,152,1.07,3.32]
 ]) {
   const m = heavy ? .1 : .085, fit=battery(id,heavy), torpedo=tubes.has(id) ? {count:['duke','horizon','sachsen','mogami'].includes(id)?4:6,range:21,v:3.9,dmg:88,reload:46} : null;
   FLEET[id] = {country,short,label,domain:'sea',role:heavy ? 'line' : 'screen',

@@ -143,8 +143,9 @@ export function autoTake(rand, budget, base = {}, strikes = true, domain = 'land
     for (let i = 0; i < groups; i++) {
       if (!job('squad').some(k=>base[k]) || i) add(job('squad'));
       add(armour);
-      if (points >= 25 && airDefence.length) add(airDefence);
-      else add(job('sam'));
+      // One long-range battery covers a hundred points; the next group brings a shoulder launcher.
+      const near=airDefence.filter(k=>TYPES[k].up<=12 || !(A[k]>=Math.max(1,Math.floor(budget/100))));
+      if (!(points >= 25 && add(near))) add(job('sam'));
       if (!add(arty)) add(job('mortar'));
       if (points - 50*(groups-i-1) >= 8) add(support);
     }

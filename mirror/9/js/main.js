@@ -30,7 +30,7 @@ const T = {
   smoke:'烟幕掩护', feint:'佯攻', strike: '空袭', orbital: '轨道激光', barrage: '炮火覆盖', shield: '能量护盾',
   win: '胜利', lose: '战败', draw: '平局', again: '再战一局', redo: '重新挑战', next: '沿用编队继续作战',
   row: '连胜', nameIt: '给编队命名', what: '编队名称', whose: '单位名称', give: '命名', save: '保存', rename: '重命名', builds: '我的编队',
-  rescan: '重新扫描', resume: '继续战斗', sound: '声音', size: '坦克大小', s: '小', m: '中', l: '大', exit: '退出',
+  rescan: '重新扫描', resume: '继续战斗', sound: '声音', size: '单位大小（改后重开）', s: '小', m: '中', l: '大', exit: '退出',
   left: '个单位存活', lost: '未找到桌面，请重新对准', close: '关闭', on: '开', off: '关', full: '全屏', unfull: '退出全屏', nofull: '当前环境不支持全屏', restart: '重新开始',
   allowed: '已获得权限，请点击“用相机在我的桌上玩”', denied: '无法访问相机', deniedT: '请允许本页面使用相机和动作传感器，然后重试。',
   nosup: '当前环境无法使用相机', nosupT: '请复制链接，粘贴到 Safari 地址栏中打开。当前应用内无法使用相机。',
@@ -295,9 +295,9 @@ function onEvent(k, e) {
   if (k === 'ordered') { lesson.did('order'); return; }
   if (NEWS[k]) { if (state === 'fight' && !demoMode) feed[k](game, e); return; }
   if (k === 'closing') { if (state === 'fight' && !demoMode && ar?.virtual) { pilot.leave(false); closing(game, ar, e); } return; }
-  if (k === 'present') { shown = left = ''; toast(null, 'foe'); show('fight'); frameArmies(); } if (k === 'over') { pilot.leave(false); if (demoMode) { deploy(); return; } const two = duo(), me = game.me, W1 = e.winner === me ? 0 : e.winner === 1 - me ? 1 : e.winner, w = W1 === 0 ? T.win : W1 === 1 ? T.lose : T.draw, n = game.battle.alive(me).length; $('#result h2').textContent = w; $('#result').dataset.win = W1; const op=game.battle.ops; tally(game,$('#report'));
+  if (k === 'present') { shown = left = ''; toast(null, 'foe'); show('fight'); frameArmies(); } if (k === 'over') { pilot.leave(false); if (demoMode) { deploy(); return; } const two = duo(), me = game.me, W1 = e.winner === me ? 0 : e.winner === 1 - me ? 1 : e.winner, w = W1 === 0 ? T.win : W1 === 1 ? T.lose : T.draw, n = game.battle.alive(me).length, spare = n>0 && W1===1 && game.battle.ops?.reason==='一方全军覆没'; $('#result h2').textContent = w; $('#result').dataset.win = W1; const op=game.battle.ops; tally(game,$('#report'));
     if(mission){settle(game.battle,W1===0,true,mission.id);finishChapter(game.battle,W1===0);show('over');audio.quiet();return;}
-    $('#result p').textContent = [n+' '+T.left, Math.floor(e.t/60)+' 分 '+Math.floor(e.t%60)+' 秒',op?.reason==='一方全军覆没'?(W1===0?'全歼敌军':W1===1?'我方全灭':'同归于尽'):op?.reason,op?.points && op.points[me]+' ∶ '+op.points[1-me]].filter(Boolean).join(' · '); const own = modeK === 'p' || two, won = own && !two && e.winner === 0, s = own && !two ? muster.tell(e.winner === 0 ? 1 : e.winner === 1 ? -1 : 0) : null; $('#edit').hidden = !own; $('#next').hidden = !won; $('#again').classList.toggle('main', !won); $('#again').textContent = two ? T.re2 : own ? T.redo : T.again; $('#result .acts').classList.toggle('own', own); streak(s);
+    $('#result p').textContent = [spare?'仅剩 '+n+' 个支援单位':n+' '+T.left, Math.floor(e.t/60)+' 分 '+Math.floor(e.t%60)+' 秒',op?.reason==='一方全军覆没'?(W1===0?'全歼敌军':W1===1?(spare?'我方战斗单位全灭':'我方全灭'):'同归于尽'):op?.reason,op?.points && op.points[me]+' ∶ '+op.points[1-me]].filter(Boolean).join(' · '); const own = modeK === 'p' || two, won = own && !two && e.winner === 0, s = own && !two ? muster.tell(e.winner === 0 ? 1 : e.winner === 1 ? -1 : 0) : null; $('#edit').hidden = !own; $('#next').hidden = !won; $('#again').classList.toggle('main', !won); $('#again').textContent = two ? T.re2 : own ? T.redo : T.again; $('#result .acts').classList.toggle('own', own); streak(s);
     const report=own && !two?game.battle.report(me):[];
     settle(game.battle,W1===0,!two && (!own || muster.matched && op?.total[1]>0),'',report);
     honours(own && !two && Commander.active() && muster.matched ? muster.home(report) : []); show('over'); audio.quiet(); if (two) { seat(null); rival(); } } }
