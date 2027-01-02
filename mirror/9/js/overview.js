@@ -47,6 +47,14 @@ export function overviewHud({current,full,active}) {
       Object.assign(o,{x:o.tx,z:o.tz,d:o.td,el:o.tel});
   }
   button.onclick=focus;
+  // A clicked button must not keep the keyboard: the space bar belongs to the map.
+  addEventListener('click',e=>{if(e.detail && active())e.target.closest?.('button')?.blur();});
+  // A long roster is moved sideways with the wheel.
+  const squads=document.getElementById('squads');
+  squads.addEventListener('wheel',e=>{
+    if(squads.scrollWidth<=squads.clientWidth || Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+    e.preventDefault();squads.scrollLeft+=e.deltaY;
+  },{passive:false});
   addEventListener('keydown',e=>{
     if(enabled && active() && !e.repeat && e.code==='Space' && !e.target.matches('input,button,textarea,select')){
       e.preventDefault();focus();
@@ -138,7 +146,7 @@ export function overviewHud({current,full,active}) {
           const top=G.flags.top(z),q=top && G.screen(top,W,H) || [p[0],p[1]-30];
           // Under the score at the top of the screen it slides down its pole.
           const r=12.5,roof=100;let [x,y]=q;
-          if(y<roof && p[1]>roof && Math.abs(x+(p[0]-x)*.5-W/2)<Math.min(220,W*.28)){const k=(roof-y)/(p[1]-y);x+=(p[0]-x)*k;y=roof;}
+          if(y<roof && Math.abs(x+(p[0]-x)*.5-W/2)<Math.min(220,W*.28)){const k=p[1]>roof?(roof-y)/(p[1]-y):1;x+=(p[0]-x)*k;y=roof;}
           if(x<-r || y<-r || x>W+r || y>H+r)return;
           const tint=z.contested?'#ffd84d':col,share=Math.abs(z.progress);
           c.save();c.beginPath();c.arc(x,y,r,0,Math.PI*2);

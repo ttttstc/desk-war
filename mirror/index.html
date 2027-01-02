@@ -25,7 +25,12 @@ if (['a','r','t','m'].some(k => Desk.params.has(k))) location.replace('army.html
   <h1>桌面战争</h1>
   <p>拍下你的桌面，杯子、书本和键盘就是掩体。</p>
   <section aria-label="选择玩法">
-    <a href="army.html"><b>军团对战</b><span>指挥步兵、装甲和空中火力</span><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M0 10h27M18 2l9 8-9 8"/></svg></a>
+    <a href="army.html"><b>军团对战</b><span>指挥陆海空三军，也能亲自驾驶</span><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M0 10h27M18 2l9 8-9 8"/></svg></a>
+    <div class="fronts" role="group" aria-label="军团对战的战场">
+      <a href="maps.html?target=army&amp;tab=preset" data-front="land">陆战</a>
+      <a href="maps.html?target=army&amp;tab=sea" data-front="sea">海战</a>
+      <a href="maps.html?target=army&amp;tab=air" data-front="air">空战</a>
+    </div>
     <a href="desk-battle/"><b>小队对战</b><span>6 对 6，亲自上阵或下令</span><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M0 10h27M18 2l9 8-9 8"/></svg></a>
   </section>
   <section id="ops" aria-labelledby="opsTitle">
@@ -40,6 +45,12 @@ if (['a','r','t','m'].some(k => Desk.params.has(k))) location.replace('army.html
   <nav><a href="maps.html" id="library">管理战场</a></nav>
 </main>
 <script>
+// Pointing at a front shows its battlefield behind the menu.
+for (const a of document.querySelectorAll('[data-front]')) {
+  const show = () => { let i = document.querySelector('.front-' + a.dataset.front); if (!i) { i = document.createElement('i'); i.className = 'front front-' + a.dataset.front; i.ariaHidden = 'true'; document.body.append(i); void i.offsetWidth; } for (const o of document.querySelectorAll('.front')) o.classList.toggle('on', o === i); };
+  const hide = () => document.querySelector('.front-' + a.dataset.front)?.classList.remove('on');
+  a.addEventListener('pointerenter', show); a.addEventListener('focus', show); a.addEventListener('pointerleave', hide); a.addEventListener('blur', hide);
+}
 // The four special operations are a separate build (tools/war). Until its files
 // are on the site the entries say so instead of leading to a missing page.
 (async () => {

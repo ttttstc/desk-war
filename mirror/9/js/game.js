@@ -619,6 +619,9 @@ export class Game {
   /** the unit under the finger or the nearest one beside it; `beside`: how far beside it, in points of the screen. A big vehicle is hit anywhere on its body, for one in the air the finger may be less exact */
   pickUnit(px, py, W, H, max = 40, team = null) { let b = null, bd = max; for (const u of this.battle?.units || []) { if (!u.alive || (team != null && u.team !== team)) continue; const s = this.screen(u, W, H); if (!s) continue; const far = Math.hypot(u.x - this.cam.position.x, u.y - this.cam.position.y, u.z - this.cam.position.z), size = u.T.size * this.cam.projectionMatrix.elements[5] * H * .5 / far, d = Math.hypot(s[0] - px, s[1] - py) - Math.min(60, size * .3) - (u.air ? 8 : 0); if (d < bd) { bd = d; b = u; } } this.beside = bd; return b; }
 
+  /** A model is about to be dropped while the old battle is still on the screen: nothing may draw it any more. */
+  part(M) { const L = []; this.scene.traverse(o => { if (o.isMesh && [o.material].flat().some(m => m?.map === M.map)) L.push(o); }); for (const o of L) o.removeFromParent(); }
+
   // compile everything before the first shot, so nothing stutters in the fight
   async warm(names = Object.keys(this.lib)) {
     const S = this.scene, R = this.r, L = Object.fromEntries(names.map(n => [n, this.lib[n]]).filter(q => q[1])), keep = [], c = new V3(0, -50, 0), turn = () => new Promise(requestAnimationFrame);

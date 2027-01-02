@@ -13,6 +13,10 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <link rel="stylesheet" href="../desk.css"><link rel="stylesheet" href="../army.css"><link rel="stylesheet" href="../operations.css"><link rel="stylesheet" href="../flight.css"><script src="../commander.js"></script><script src="../desk.js"></script></head>
 <body class="dw-army" data-state="boot">
+  <script>{ // the loading picture of the right front, before the game itself is here
+    let id = new URLSearchParams(location.search).get('t'); try { id ||= localStorage.getItem('tw-table'); } catch {}
+    document.body.dataset.domain = { tub:'sea', sink:'sea', pool:'sea', puddle:'sea', living:'air', balcony:'air', poolair:'air', avenue:'air' }[id] || 'land';
+  }</script>
   <canvas id="view"></canvas>
   <div id="lasso"></div>
 
@@ -188,7 +192,7 @@
       <h3>国战与战场</h3>
       <p>选择国战阵营后，只能编入本国单位。陆战可用桌面物件挡住直射火力。海战在视距外交手：雷达或舰载预警机先发现目标，编队再齐射反舰导弹，远程防空、近程防空、干扰弹和近防炮逐层拦截。选中军舰可看到导弹射程、防空圈和目视距离。画面上的蓝字是我方反舰导弹型号，红字是敌方的，浅绿、浅橙分别是我方和敌方的拦截弹。空战中，战机需要转弯才能再次攻击。</p>
       <h3>取胜与占点</h3>
-      <p>海战和空战没有据点，全歼敌方舰队或机群获胜，超时比较剩余战力。海战时限过半后进入决战阶段，双方舰艇位置全部暴露，打空的军舰陆续得到导弹补给。陆战占两点每秒积 1 点，占三点每秒积 2 点，争夺中的据点不计。先抵消对手优势，积到 120 点或全歼敌军获胜。决战阶段积分加快一半，超时依次比较控制优势、占点数和剩余战力。</p>
+      <p>海战和空战没有据点，全歼敌方舰队或机群获胜，超时比较剩余战力。海战时限过半后进入决战阶段，双方舰艇位置全部暴露，打空的军舰陆续得到导弹补给。陆战占两点每秒积 1 点，占三点每秒积 2 点，争夺中的据点不计。先抵消对手优势，积满画面上方标出的点数或全歼敌军获胜，编队点数越高所需越多。决战阶段积分加快一半，超时依次比较控制优势、占点数和剩余战力。</p>
       <p>部队在圈内停留约 6 秒即可占点，人多更快。敌方的点要先降旗再升旗。双方都在圈内时占领暂停。插旗后部队可以离开，旗帜一直归本方，直到对方来夺。A、B、C 三处据点只影响胜负，不提供属性加成。</p>
       <p>简单模式下达指令或手动操控后，全队协防 18 秒，受到的敌方伤害降低 20%，重复下令只刷新时间。困难模式敌军更积极争点，我方不自动分兵。未受命的舰机只近距自卫，点「自主」可授权远程交战。自由对战默认自主作战。任务中可点「自主」让部队主动搜索，或直接指挥部队完成目标。从己方部队身上拖出一条线可规划路线，最多五个路点。残血装备连续 12 秒未开火、未受伤，每秒恢复 0.5%，最高恢复到 40%。任务保护目标无法自行抢修。</p>
       <p>陆战计谋共用 45 秒冷却。侦察可识破佯攻，烟幕遮挡双方直射 12 秒，佯攻派出三辆假车吸引火力。两辆车从相隔至少 90° 的方向在 4 秒内命中同一装甲目标，可压制其装填和转向 5 秒。</p>

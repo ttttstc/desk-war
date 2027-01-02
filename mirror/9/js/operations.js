@@ -15,12 +15,16 @@ export const SCALES={land:[.37,.44,.55],sea:[.31,.36,.44],air:[.68,.81,.97]};
 const dist=(a,b)=>SM.hypot(a.x-b.x,a.z-b.z);
 const fighting=u=>u.alive && !u.T.awacs && !u.T.jam && u.type!=='fpv';
 // A large battle is given more time, ten minutes at most.
-const limitFor=points=>Math.min(600,Math.round(420+2.4*points));
+const limitFor=points=>Math.min(900,10*Math.round(42+points*.16));
 const domainOf=B=>B.f.surface.domain||'land';
 // The places decide a free land battle. CAPTURE is how long one unit alone needs to
 // lower a flag, and again to raise its own; Control is earned by holding a majority. A flag stays up when its troops leave.
 export const CAPTURE=6;
-export const CONTROL=120;
+/* A larger army makes a longer battle, clearly so at every step of the budget:
+   it takes more control to win with, every unit holds out longer, and there is
+   more time on the clock. */
+export const controlFor=points=>10*Math.round(5+points*.09);
+const stamina=points=>Math.min(1.5,Math.max(.85,Math.sqrt(Math.sqrt(points/100))*(1+Math.max(0,points-100)*.0004)));
 // Nobody plants a flag on water or in the air: fleets and squadrons fight until one side is gone.
 // A battle that is still open after this share of its time is pushed to an end:
 // control is earned faster on land, and at sea nobody can hide any longer.
@@ -28,9 +32,9 @@ export const FINALE={from:.55,rate:1.5};
 // A free land battle opens with time to look and to give orders: until then
 // vehicles without an order stay where they are, on both sides.
 export const DEPLOY=12;
-function tune(u,domain) {
+function tune(u,domain,more=1) {
   const P=PACE[domain];
-  u.max=u.hp*=P.hp;
+  u.max=u.hp*=P.hp*more;
   if(u.man)return;
   const slower=g=>g?.reload ? {...g,reload:g.reload*P.reload,...(g.rearm&&{rearm:g.rearm*P.reload})}:g;
   const T=u.T, arms=T.arms?.map(slower);
@@ -82,7 +86,7 @@ function reinforce(B,s,authorize=()=>true) {
       if(s.solo && role!=='pilot')u.gren=0;
     }
     u.nation=s.nation; u.pow=1;
-    tune(u,domainOf(B));
+    tune(u,domainOf(B),B.ops.more);
     if(domainOf(B)==='air')u.lane=u.z;
     crew.push(u);
     B.emit('reinforcement',{u});
@@ -135,23 +139,80 @@ function controlPoints(B){
   const dx=(wide?along:across)*w*(h.dz>0?-1:1);
   const dz=(wide?across:along)*d*(h.dx<0?-1:1);
   const inside=(x,z)=>x>=minx+r && x<=maxx-r && z>=minz+r && z<=maxz-r;
-  return [-1,0,1].map(k=>{
+  const planned=[-1,0,1].map(k=>{
     // The parcel pile pushes both deployment areas towards the same edge.
     // Use the two open lanes beside the stack instead of mirroring its blocked corner.
     const parcel=B.f.surface.table==='parcels';
     const x=(minx+maxx)/2+k*(parcel ? (k<0 ? .36 : .24)*w : dx);
     const z=(minz+maxz)/2+k*(parcel ? (k<0 ? .22 : .39)*d : dz);
-    const p=B.f.nearBerth(x,z,.56,inside) || B.f.nearBerth(x,z,.56);
-    if(!p)return objective(B,k*.43,0,.095);
-    return {x:p[0],z:p[1],r,owner:-1,progress:0,control:-1,contested:false};
+    return B.f.nearBerth(x,z,.56,inside) || B.f.nearBerth(x,z,.56);
   });
+  return even(B,planned,r,inside).map((p,i)=>p ? {x:p[0],z:p[1],r,owner:-1,progress:0,control:-1,contested:false} : objective(B,(i-1)*.43,0,.095));
+}
+/** how far a vehicle has to drive from (x,z) to every cell of the table */
+function drive(f,x,z){
+  const open=f.roam(.56),{nx,cell}=f,D=new Float64Array(open.length).fill(Infinity),s=f.idx(x,z);
+  D[s]=0;
+  for(let q=[s];q.length;){
+    const next=[];
+    for(const p of q)for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){
+      const t=p+a+b*nx,i=p%nx+a;
+      if(i<0||i>=nx||t<0||t>=open.length||!open[t])continue;
+      const d=D[p]+(a&&b ? 1.4142 : 1)*cell;
+      if(d<D[t]-1e-6){D[t]=d;next.push(t);}
+    }
+    q=next;
+  }
+  return D;
+}
+/* Obstacles make mirrored places unequal: on the dorm desk one side needed half
+   as long again to its own flag, and lost thirteen battles of fourteen. Each
+   place moves to a spot nearby from which both sides have the same way to drive. */
+function even(B,planned,r,inside){
+  const f=B.f,h=B.half;
+  if(planned.some(p=>!p))return planned;
+  const camps=f.spawns(10).map(L=>L.reduce((m,q)=>[m[0]+q[0]/L.length,m[1]+q[1]/L.length],[0,0]));
+  if(camps.length<2)return planned;
+  const lies=([x,z])=>(x-h.x)*h.dx+(z-h.z)*h.dz;
+  if(lies(camps[0])>lies(camps[1]))camps.reverse();
+  const D=camps.map(c=>{const p=f.nearBerth(c[0],c[1],.56);return drive(f,p[0],p[1]);});
+  const ways=planned.map(p=>{const i=f.idx(p[0],p[1]);return [D[0][i],D[1][i]];});
+  if(ways.flat().some(v=>!Number.isFinite(v)))return planned;
+  const gap=(p,q)=>SM.hypot(p[0]-q[0],p[1]-q[1]), open=f.roam(.56), {nx}=f, sq=v=>v*v;
+  const step=Math.max(1,Math.round(.9/f.cell));
+  // Spots around a planned place, each with both ways to it.
+  const spots=(p,reach)=>{
+    const i=f.idx(p[0],p[1]),L=[{q:p,a:D[0][i],b:D[1][i],away:0}];
+    for(let t=0;t<open.length;t++)if(open[t] && t%nx%step===0 && (t/nx|0)%step===0){
+      const q=[f.cx(t),f.cz(t)],away=gap(p,q);
+      if(away<reach && inside(q[0],q[1]) && camps.every(c=>gap(c,q)>4.4*r+3))L.push({q,a:D[0][t],b:D[1][t],away});
+    }
+    return L;
+  };
+  const centre=spots(planned[1],9).reduce((m,c)=>{const v=sq(c.a-c.b)+c.away*c.away*.06;return v<m.v ? {v,q:c.q} : m;},{v:Infinity,q:planned[1]}).q;
+  // The outer two are chosen together: to the own flag the same way for both, and to the other one too.
+  const side=lies(planned[0])<lies(planned[2]), rooms=[0,2].map(k=>gap(planned[k],planned[1]));
+  let low=Infinity,pick=null;
+  // Look close by first, and farther out only where the table leaves no choice.
+  for(const [reach,room] of [[13,.97],[20,.92]]) {
+    if(low<25)break;
+    const [P,Q]=[0,1].map(k=>spots(planned[2*k],reach).filter(c=>gap(c.q,centre)>=rooms[k]*room));
+    for(const u of P)for(const v of Q){
+      // u lies on the ground of one side, v on that of the other.
+      const near=side ? [u.a,v.b] : [u.b,v.a], far=side ? [u.b,v.a] : [u.a,v.b];
+      const value=sq(near[0]-near[1])+.5*sq(far[0]-far[1])+.05*(u.away*u.away+v.away*v.away)+.25*sq(Math.max(0,near[0]+near[1]-far[0]-far[1]+8));
+      if(value<low){low=value;pick=[u.q,centre,v.q];}
+    }
+  }
+  return pick||planned;
 }
 export function startOperation(B,mission=null,difficulty=null) {
   const land=!B.f.surface.domain;
-  B.units.forEach(u=>tune(u,domainOf(B)));
   // Anti-ship missiles by side: launched, home, and stopped by the defence.
   if(domainOf(B)==='sea')B.naval={fired:[0,0],hit:[0,0],stopped:[0,0]};
-  const roster=slots(B);
+  const roster=slots(B), total=[0,1].map(t=>roster.filter(s=>s.team===t).reduce((sum,s)=>sum+s.value,0)), points=Math.max(...total);
+  const more=mission ? 1 : stamina(points);
+  B.units.forEach(u=>tune(u,domainOf(B),more));
   // A mission may put its places towards the enemy or back at the own side.
   const zones=mission ? (mission.zones||[[-.29],[0],[.29]]).map(z=>objective(B,...z))
     : land ? controlPoints(B) : [];
@@ -159,16 +220,15 @@ export function startOperation(B,mission=null,difficulty=null) {
   const player=[0,1].includes(B.human)?B.human:null;
   B.ops={land,sea:domainOf(B)==='sea',player,difficulty:player==null?null:difficulty,commandUntil:0,ready:[0,0],effects:[{},{}],roster,arrived:-10,mission,zones,limit:mission?.limit||LIMITS[domainOf(B)],
     downs:[0,0],lost:[0,0],press:6,sample:0,
-    total:[0,1].map(t=>roster.filter(s=>s.team===t).reduce((sum,s)=>sum+s.value,0)),
+    total,more,
     stage:0,phaseStart:0,objectiveTime:0,reason:''};
   if(!mission){
-    const points=Math.max(...B.ops.total);
     B.ops.limit=limitFor(points);
     if(land){
       B.ops.deploy=B.ops.press=DEPLOY;
       for(const u of B.veh)if(u.air){u.cool=Math.max(u.cool,DEPLOY+4);u.cool2=Math.max(u.cool2,DEPLOY+4);}
     }
-    if(zones.length)B.ops.win={team:-1,t:0,need:CONTROL,rate:0,paused:false};
+    if(zones.length)B.ops.win={team:-1,t:0,need:controlFor(points),rate:0,paused:false};
   }
   if(mission){
     B.ops.stage=mission.resume||0;

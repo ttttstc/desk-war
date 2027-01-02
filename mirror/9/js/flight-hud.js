@@ -27,7 +27,7 @@ export function flightHud(canvas) {
   function plate(x,y,side,title,value,accent) {
     const w=104*k,h=19*k,left=side<0?x-w:x;
     c.shadowBlur=0;
-    c.fillStyle='#0a1114a8';c.fillRect(left,y-h/2,w,h);
+    c.fillStyle='#0a1114d9';c.fillRect(left,y-h/2,w,h);
     c.fillStyle='#ffffff30';c.fillRect(left,y-h/2,w,1);c.fillRect(left,y+h/2-1,w,1);
     c.fillStyle=accent;
     c.beginPath();c.moveTo(x-side*5*k,y-5*k);c.lineTo(x-side*13*k,y);c.lineTo(x-side*5*k,y+5*k);c.fill();
@@ -116,8 +116,6 @@ export function flightHud(canvas) {
     p.set(u.x+Math.cos(u.a)*cg*reach,u.y+Math.sin(u.g||0)*reach,u.z+Math.sin(u.a)*cg*reach).project(cam);
     const nx=clamp((1+p.x)*W/2,W*.2,W*.8),ny=clamp((1-p.y)*H/2,H*.16,H*.74);
     const spread=Math.min(W*.2,H*.5);
-    plate(W/2-spread,H*.47,-1,'公里/时',pace,u.boosting?amber:cyan);
-    plate(W/2+spread,H*.47,1,'高度 米',climb,cyan);
     c.shadowColor='#1b7f9acc';c.shadowBlur=5;
     p.set(0,0,0);
     if(u.hand.lock){p.set(u.hand.lock.x,u.hand.lock.y,u.hand.lock.z).project(cam);if(Math.hypot((1+p.x)*W/2-nx,(1-p.y)*H/2-ny)<34*k)c.globalAlpha=.35;}
@@ -184,6 +182,9 @@ export function flightHud(canvas) {
       c.lineWidth=2*k;c.beginPath();c.moveTo(-7*k,-H*.3-14*k);c.lineTo(0,-H*.3-6*k);c.lineTo(7*k,-H*.3-14*k);c.stroke();
       c.restore();
     }
+    // The numbers come last: no gate and no contact may cross them.
+    plate(W/2-spread,H*.47,-1,'公里/时',pace,u.boosting?amber:cyan);
+    plate(W/2+spread,H*.47,1,'高度 米',climb,cyan);
     return target||focus;
   }
   return draw;

@@ -12,9 +12,9 @@ export const points = b => b === 150 ? 200 : BUDGETS.includes(b) ? b : 0;
 // price; `max`: as many of one kind for every 50 points as the COMPUTER takes, so that its armies stay mixed (the player is limited by the points alone); what it is for: a = holds the ground, s = strikes, f = fast or cheap, u = in the air, g = shoots at aircraft
 export const SHOP = {
   squad: { cost: 5, max: 6, as: 'a' }, operator: { cost: 2, max: 2, as: 'f' }, mortar: { cost: 3, max: 3, as: 'f' }, sam: { cost: 3, max: 2, as: 'g' }, sniper: { cost: 2, max: 2, as: 'f' }, biker: { cost: 3, max: 3, as: 'f' }, pickup: { cost: 6, max: 3, as: 'g' },
-  centauro: { cost: 10, max: 3, as: 'a' }, flak: { cost: 9, max: 2, as: 'g' }, segol: { cost: 12, max: 3, as: 'a' }, laser: { cost: 15, max: 2, as: 'a' },
-  plasma: { cost: 7, max: 2, as: 's' }, heavy: { cost: 16, max: 2, as: 'a' }, mech: { cost: 24, max: 2, as: 'a' }, rocket: { cost: 7, max: 2, as: 's' },
-  mlrs: { cost: 11, max: 1, as: 's' }, sau: { cost: 13, max: 2, as: 's' }, tos: { cost: 11, max: 1, as: 's' }, rail: { cost: 15, max: 1, as: 's' }, jammer: { cost: 4, max: 1, as: 'j' }, hornet: { cost: 8, max: 2, as: 'u' }, manta: { cost: 10, max: 2, as: 'u' }, heli: { cost: 16, max: 2, as: 'u' }, warthog: { cost: 18, max: 1, as: 'u' },
+  centauro: { cost: 10, max: 3, as: 'a' }, flak: { cost: 9, max: 2, as: 'g' }, segol: { cost: 12, max: 3, as: 'a' }, laser: { cost: 17, max: 2, as: 'a' },
+  plasma: { cost: 7, max: 2, as: 's' }, heavy: { cost: 14, max: 2, as: 'a' }, mech: { cost: 20, max: 2, as: 'a' }, rocket: { cost: 7, max: 2, as: 's' },
+  mlrs: { cost: 11, max: 1, as: 's' }, sau: { cost: 13, max: 2, as: 's' }, tos: { cost: 12, max: 1, as: 's' }, rail: { cost: 15, max: 1, as: 's' }, jammer: { cost: 4, max: 1, as: 'j' }, hornet: { cost: 8, max: 2, as: 'u' }, manta: { cost: 8, max: 2, as: 'u' }, heli: { cost: 15, max: 2, as: 'u' }, warthog: { cost: 18, max: 1, as: 'u' },
   strike: { cost: 4, max: 2, as: 'p' }, orbital: { cost: 4, max: 2, as: 'p' }, barrage: { cost: 4, max: 2, as: 'p' }, shield: { cost: 4, max: 2, as: 'p' },
 };
 for (const [id, { base, cost }] of Object.entries(EQUIPMENT)) SHOP[id] = { ...SHOP[base], cost, as: TYPES[id].aa ? 'g' : SHOP[base].as };
@@ -84,6 +84,8 @@ export function autoTake(rand, budget, base = {}, strikes = true, domain = 'land
       for(const [used,{bag,score}] of from)for(const k of choices) {
         const cost=used+SHOP[k].cost;
         if(cost>available)continue;
+        // A small task group cannot afford a big deck: it would sail without escorts.
+        if(EQUIPMENT[k].role==='carrier' && SHOP[k].cost>budget*.3)continue;
         if(EQUIPMENT[k].role==='carrier' && by('carrier').reduce((t,c)=>t+(bag[c]||0),0)>=Math.max(1,Math.floor(budget/100)))continue;
         // Small ships escort the big ones: a fleet is not a swarm of corvettes.
         const count=role=>by(role).reduce((t,c)=>t+(bag[c]||0),0);

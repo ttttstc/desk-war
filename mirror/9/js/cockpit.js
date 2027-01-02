@@ -63,10 +63,11 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   const aimers=new Map();
   // A pilot normally sees his aircraft from behind. The nose view is one tap away.
   // The third view stands off and keeps the enemy in the picture.
-  let seat=0, nose=false, trail=null;
+  // `wish` outlives a turn in a vehicle that has only two views.
+  let seat=0, wish=0, nose=false, trail=null;
   const SEATS=['追尾视角','机头视角','缠斗视角 · 镜头盯住敌机'];
   const place=n=>{const most=unit?.T.fighter||!unit?3:2;seat=n%most||0;nose=seat===1;trail=null;};
-  try{place(+localStorage.getItem('tw-nose')||0);}catch{}
+  try{place(wish=+localStorage.getItem('tw-nose')||0);}catch{}
   const portrait=$('#targetCam'), lens=new PerspectiveCamera(26,1.4,.1,60), clearOld=new Color(), filmed=new WeakSet();
   let filmTarget=null;
   let sx=0,sy=0, moveX=0,moveY=0, dragX=0, dragY=0, lastHP=1;
@@ -177,7 +178,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
     rails.classList.toggle('single',(u.T.arms||u.T.wingOptions||[]).length<2);
     if(ship)drawSea ||= seaHud(hud);
     tiltKey.hidden=!supported();
-    place(seat);G.chase=!!u.T.fighter&&!nose;
+    place(wish);G.chase=!!u.T.fighter&&!nose;
     lift.hidden=!u.air || !!u.T.plane;
     scope.hidden=!!u.T.plane || u.man && !u.snipe;
     for (const b of [primary,secondary,flare]) {
@@ -763,7 +764,7 @@ export function cockpit({game,view,ready,enabled,onEnter,onExit,touch}) {
   window.addEventListener('keyup',e=>keys.delete(e.code),true);
   entry.onclick=()=>begin();
   viewMode.onclick=()=>{
-    place(seat+1);
+    place(seat+1);wish=seat;
     try{localStorage.setItem('tw-nose',seat);}catch{}
     if(unit?.T.fighter){game().chase=!nose;hint=SEATS[seat];hintUntil=B.t+1.8;}
   };

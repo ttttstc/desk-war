@@ -169,7 +169,7 @@ function skyView(bearing, now) {
 let ride = null;
 function rideAlong({ u, name }) {
   const o = ar?.orb; if (!o || state !== 'fight' || pilot.active) return;
-  ride = { u, name, shot: null, end: 0, wait: performance.now() + 5000, back: [o.taz, o.tel, o.td, o.tx, o.tz] }; o.held = false;
+  ride = { u, name, shot: null, end: 0, wait: performance.now() + 5000, back: ride?.back || [o.taz, o.tel, o.td, o.tx, o.tz] }; o.held = false;
 }
 function riding(now) {
   const o = ar?.orb, B = game.battle; if (!ride) return;
@@ -244,7 +244,7 @@ function drop(on) { $('#modes').classList.toggle('open', on); $('#quick').setAtt
 /** the loading bar: how much is here, 0 to 1; `now`: a new start, without running back */
 function filled(k, now) { const b = $('#boot'), put = v => b.style.setProperty('--k', v.toFixed(3)); if (now || !b.classList.contains('go')) { const c = now ? k : +getComputedStyle(b).getPropertyValue('--k') || 0; b.style.transition = 'none'; b.classList.add('go'); put(c); void getComputedStyle(b).getPropertyValue('--k'); b.style.transition = ''; } put(k); b.setAttribute('aria-valuenow', Math.round(k * 100)); }
 /** the vehicles this fight needs, fetched once */
-async function need(M, onProgress) { const names = [...new Set([...M.army.flat(), ...M.army.flat().flatMap(k => TYPES[k].wingOptions || TYPES[k].carrier).filter(Boolean), ...(theater ? [] : ['jet']), ...(M.pilots?.some(n => n) ? ['hornet'] : [])])], fresh = names.filter(n => !lib[n]); if (game && Object.keys(lib).length + fresh.length > (TOUCH ? 10 : 99)) for (const n of Object.keys(lib)) if (!names.includes(n) && n !== 'hornet' && n !== 'jet') { forget(lib, n); for (const k of [0, 1]) warmed.delete(n + k); } if (fresh.length) { await loadModels(BASE + 'models/', renderer, fresh, onProgress, lib); game?.tips(fresh); } if (fxData) { const big = names.includes('tos'); await Promise.all(Object.keys(LATE).map(k => fxData.extra(k, big).catch(e => console.warn('blast', e?.message)))); for (const k in LATE) game?.fx?.late(k); } return names; }
+async function need(M, onProgress) { const names = [...new Set([...M.army.flat(), ...M.army.flat().flatMap(k => TYPES[k].wingOptions || TYPES[k].carrier).filter(Boolean), ...(theater ? [] : ['jet']), ...(M.pilots?.some(n => n) ? ['hornet'] : [])])], fresh = names.filter(n => !lib[n]); if (game && Object.keys(lib).length + fresh.length > (TOUCH ? 10 : 99)) for (const n of Object.keys(lib)) if (!names.includes(n) && n !== 'hornet' && n !== 'jet') { game.part(lib[n]); forget(lib, n); for (const k of [0, 1]) warmed.delete(n + k); } if (fresh.length) { await loadModels(BASE + 'models/', renderer, fresh, onProgress, lib); game?.tips(fresh); } if (fxData) { const big = names.includes('tos'); await Promise.all(Object.keys(LATE).map(k => fxData.extra(k, big).catch(e => console.warn('blast', e?.message)))); for (const k in LATE) game?.fx?.late(k); } return names; }
 /** how much table the armies need */
 const bulk = M => 2 * Math.max(...[0, 1].map(t => M.army[t].length * 7 + (M.men[t] / 5 + ((M.pilots?.[t] || 0) + (M.mortars?.[t] || 0) + (M.sams?.[t] || 0) + (M.snipers?.[t] || 0)) * .4) * 3));
 const sidesOf = D => ({ ...pair(...D.setup.forces), foeVets: D.setup.forces[1].vets });
@@ -400,7 +400,7 @@ const drawn = () => { if (twin && duo() && duel.phase === 'load') duel.draw(); e
 // ---------- touch ----------
 const P = new Map(); let mode = null, held = null, lasso = $('#lasso'), aiming = null, pin = null;
 const overview = overviewHud({
-  current: () => ({ game, ar }), full: () => frameArmies(still.matches, surface?.domain==='air' ? ar.orb.taz : undefined), active: () => state === 'fight' && !paused && !pilot.active
+  current: () => ({ game, ar }), full: () => { ride = null; frameArmies(still.matches, surface?.domain==='air' ? ar.orb.taz : undefined); }, active: () => state === 'fight' && !paused && !pilot.active
 });
 const feed = commentary({ go: at => { ride = null; overview.look(at); }, ride: e => rideAlong(e) });
 const orders = tacticalControls({
@@ -480,6 +480,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => pressed.delete(e.code)); addEventListener('blur', () => pressed.clear());
 function steerView(dt) {
+  if (paused) pressed.clear();
   if (!pressed.size || !ar?.virtual || state !== 'fight' && state !== 'place') { if (state !== 'fight' && state !== 'place') pressed.clear(); return; }
   let x = 0, y = 0, t = 0; for (const k of pressed) { if (VIEW[k]) { x += VIEW[k][0]; y += VIEW[k][1]; } t += TURN[k] || 0; }
   const l = Math.hypot(x, y); if (l) ar.pan(x / l * dt, y / l * dt); if (t) ar.turn(-t * dt * .5, 0);

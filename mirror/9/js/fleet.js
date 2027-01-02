@@ -8,7 +8,7 @@ import { battery, defences } from './shipwar.js';
 const PRICE = {
   j36:19,f22:19,f35c:18,j20:19,f35:18,f35b:18,j35a:18,j35:18,su57:17,ef2000:15,rafale:15,f15e:14,f15j:12,j16:10,fa18e:11,typhoon:10,su35:10,j15t:9,rafalem:9,j10:7,f2a:7,j15:7,j11b:7,mirage:7,su33:7,f16c:7,tornado:6,
   kj500:9,e3:10,e767:10,e7:10,a50:9,e3f:9,e3a:9,
-  ford:22,fujian:21,lincoln:22,queen:15,shandong:14,gaulle:14,kuznetsov:9,kaga:9,nanchang:22,maya:21,burke:19,sachsen:18,gorshkov:18,kunming:19,horizon:14,daring:14,yueyang:9,duke:7,mogami:9,ster:7,braunschweig:4,lafayette:7,freedom:7
+  ford:22,fujian:20,lincoln:22,queen:15,shandong:14,gaulle:14,kuznetsov:9,kaga:9,nanchang:21,maya:21,burke:18,sachsen:19,gorshkov:18,kunming:18,horizon:14,daring:14,yueyang:9,duke:7,mogami:9,ster:7,braunschweig:5,lafayette:7,freedom:7
 };
 const aircraft = [
   // key, nation, short label, description, role, length, hp, cruise, turn, missile reach,

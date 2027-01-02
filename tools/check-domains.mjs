@@ -6,7 +6,7 @@ import {infantry,roleOf} from '../mirror/9/js/infantry.js';
 import {Field} from '../mirror/9/js/field.js';
 import {arenaSurface,ARENAS} from '../mirror/9/js/arena.js';
 import {SquadBattle} from '../mirror/9/js/squads.js';
-import {autoTake,BUDGETS,eligible,forces,worth,checked} from '../mirror/9/js/army.js';
+import {SHOP,autoTake,BUDGETS,eligible,forces,worth,checked} from '../mirror/9/js/army.js';
 import {EQUIPMENT,NATIONS} from '../mirror/9/js/arsenal.js';
 import {sweep,lockRange} from '../mirror/9/js/airspace.js';
 import {take,release} from '../mirror/9/js/control.js';
@@ -40,7 +40,11 @@ for(const domain of ['land','sea','air'])for(const nation of ['',...nations])for
       assert(keys.some(k=>['heavy','segol'].includes(EQUIPMENT[k]?.base||k)),tag+' armor');
       assert(keys.some(k=>roleOf(k)==='squad'),tag+' infantry');
     }else if(domain==='air')assert(roles.includes('intercept')&&roles.includes('escort')&&roles.filter(r=>r==='awacs').length===1,tag);
-    else assert(roles.includes('line')&&roles.includes('screen')&&(nation==='de'||roles.includes('carrier')),tag);
+    else {
+      // No flat-top without escorts: 50 points do not pay for a supercarrier.
+      const decks=Object.keys(SHOP).filter(k=>EQUIPMENT[k]?.role==='carrier' && eligible(k,'sea',nation) && SHOP[k].cost<=budget*.3);
+      assert(roles.includes('line')&&roles.includes('screen')&&(!decks.length||roles.includes('carrier')),tag);
+    }
   }
 }
 console.log('国别、费用、自动配兵、联机输入校验通过');

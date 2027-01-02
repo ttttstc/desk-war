@@ -54,6 +54,8 @@ button:disabled { cursor:default }
 
 /* ---- roster ---- */
 #armyUi { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; background:linear-gradient(#0b110fe6,#0b110fc9 45%,#0b110ff0),url("scenes/army.webp") 72% 50% / cover }
+body[data-domain=sea] #armyUi { background-image:linear-gradient(#0b110fe6,#0b110fc9 45%,#0b110ff0),url("scenes/sea.webp") }
+body[data-domain=air] #armyUi { background-image:linear-gradient(#0b110fe6,#0b110fc9 45%,#0b110ff0),url("scenes/air.webp") }
 [data-state=army] #armyUi { pointer-events:auto }
 #armyUi>* { padding-left:var(--l); padding-right:var(--r) }
 #armyUi header { display:flex; align-items:center; gap:clamp(10px,1.6vw,24px); padding-top:max(12px,env(safe-area-inset-top)); padding-bottom:12px; background:#0b110fcc }
@@ -155,7 +157,7 @@ button:disabled { cursor:default }
 #viewTools { position:absolute; top:max(10px,env(safe-area-inset-top)); left:var(--l); display:flex; gap:3px }
 :is(#viewTools,#picks,#groups) button { min-height:40px; padding:0 14px; background:var(--veil); font-weight:800; font-size:14px; white-space:nowrap }
 :is(#viewTools,#picks) [aria-pressed=true] { background:var(--mark); color:var(--ink) }
-#command { position:absolute; left:var(--l); bottom:max(14px,env(safe-area-inset-bottom)); display:grid; gap:3px; justify-items:start; max-width:calc(100vw - var(--l) - var(--r) - 262px) }
+#command { position:absolute; left:var(--l); bottom:max(14px,env(safe-area-inset-bottom)); display:grid; grid-template-columns:minmax(0,1fr); gap:3px; justify-items:start; max-width:calc(100vw - var(--l) - var(--r) - 262px) }
 #selection { display:flex; background:var(--veil); max-width:100% }
 #selectedCount { align-self:center; padding:0 14px; font-weight:800; font-size:14px; white-space:nowrap }
 #selection button { display:flex; align-items:center; gap:7px; min-height:44px; padding:0 14px; font-weight:800; font-size:15px; white-space:nowrap; border-left:1px solid var(--line) } #selection svg { width:19px; fill:none; stroke:currentColor; stroke-width:2 }
@@ -163,7 +165,7 @@ button:disabled { cursor:default }
 @media (hover:hover) { :is(#selection,#viewTools,#picks,#groups) button:not([aria-pressed=true]):hover { background:var(--raise) } }
 #forces { display:flex; gap:3px; max-width:100%; align-items:stretch }
 #picks { display:grid; gap:3px } #picks button { min-height:0; padding:0 12px }
-#squads { display:flex; gap:3px; overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain } #squads::-webkit-scrollbar { display:none }
+#squads { display:flex; gap:3px; min-width:0; overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain } #squads::-webkit-scrollbar { display:none }
 #squads button { position:relative; flex:none; width:66px; height:66px; background:var(--veil); overflow:hidden } #squads i { position:absolute; inset:2px 2px 6px; background-size:400% 600% }
 #squads b { position:absolute; right:5px; top:3px; font:400 21px/1 var(--num); text-shadow:0 0 4px #000,0 0 4px #000 }
 #squads u { --hp:1; position:absolute; inset:auto 0 0; height:5px; background:linear-gradient(var(--blue),var(--blue)) 0 / calc(var(--hp) * 100%) 100% no-repeat,#ffffff24 }
@@ -337,4 +339,19 @@ body.stillHome:is([data-state=home],[data-state=army]) #view { visibility:hidden
   #perks { max-width:206px }
   #perks button { width:46px; height:46px }
   #perks button svg { width:18px; height:18px }
+}
+
+/* A large screen shows the units larger, with text that reads from a chair. */
+@media (min-width:1400px) and (min-height:760px) {
+  .cards { grid-template-columns:repeat(auto-fill,minmax(188px,1fr)); gap:8px }
+  .cards .unit:not(.perk) .add { height:182px; padding:0 12px 9px 13px }
+  .cards .unit[data-country] i { height:88px }
+  #shop .protection small { font-size:13px }
+  .cards .unit span { font-size:17px }
+  .cards .unit em { font-size:28px }
+  .cards .ratings { font-size:14px; margin-top:7px }
+  .cards .ratings strong { font-size:21px }
+  [data-group=perks] .cards { grid-template-columns:repeat(auto-fill,minmax(230px,1fr)) }
+  #shop h3 { font-size:17px }
+  #country button,#national,#roleFilter,#saveBuild { font-size:16px }
 }
