@@ -49,6 +49,12 @@ for(const domain of ['land','sea','air'])for(const nation of ['',...nations])for
     }
   }
 }
+// The computer matches what the player spent, which is seldom a round number:
+// it must not field half a force against 99 points.
+for(const domain of ['land','sea','air'])for(const nation of ['',...nations])for(let budget=60;budget<=300;budget+=budget<100?3:7) {
+  const bag=autoTake(()=>.37,budget,{},true,domain,nation),spent=worth(bag);
+  assert(spent<=budget && spent>=budget*.88,[domain,nation,budget,spent,JSON.stringify(bag)].join(' '));
+}
 console.log('国别、费用、自动配兵、联机输入校验通过');
 
 const fields=Object.fromEntries(Object.keys(ARENAS).map(id=>{const s=arenaSurface(id);return [id,new Field(s,s.tank)];}));

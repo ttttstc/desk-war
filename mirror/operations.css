@@ -53,7 +53,7 @@
 #campaign li::marker {color:var(--mark)}
 #campaign .actions {display:flex;gap:8px}
 #campaign .btn {font-size:16px;flex:1;min-height:44px;padding:6px}
-#operation {position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 50px);left:50%;transform:translateX(-50%);
+#operation {position:absolute;z-index:1;top:calc(max(10px,env(safe-area-inset-top)) + 50px);left:50%;transform:translateX(-50%);
  display:flex;align-items:center;gap:12px;padding:5px 12px;background:#0c1817dd;
  font-size:13px;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px #0003}
 #operation time {font:500 18px/1 var(--num);color:var(--mark)}

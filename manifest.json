@@ -148,8 +148,8 @@
   {
    "path": "9/js/army.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/army.js",
-   "bytes": 15378,
-   "sha256": "4f5f440d1bfb6eda30baa01defbbc6446a5c26dea97f12107a7bf5cc11ffdc90",
+   "bytes": 15524,
+   "sha256": "689331d5d66aa9d4911a1d7b85b5d57ad399894b6fcd9cf6f651944ce81c9c96",
    "patched": true,
    "originalSha256": "41aea34ab7894d34824413a76a050f3158f13aa94db4129de3dec58b6a4dea21",
    "patchWhy": "接入六国专属装备商店"
@@ -394,8 +394,8 @@
   {
    "path": "9/js/main.js",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/9/js/main.js",
-   "bytes": 76767,
-   "sha256": "e5609ed0d3c31a6be9451386c6dca50e26773e9af50e4aac0bcf2a09a6c62790",
+   "bytes": 76777,
+   "sha256": "cef0cde2311de9941356e3f04c4921cbfab05e0f01e57d77845ef0c0887c7924",
    "patched": true,
    "originalSha256": "044922dd711a7adcb170f81f19ffd4dbea383826730e985160c6307e05bc8617",
    "patchWhy": "简体中文词表、战斗提示与分享标题、横屏布局与共享战场、历史战役与实景动态掩体及局部指挥入口"
@@ -465,8 +465,8 @@
   },
   {
    "path": "9/js/operations.js",
-   "bytes": 26798,
-   "sha256": "e60c286e1ca9cb975c9616a5206446acbe575b09749fe78cb9f8e6ccbc3f3d74",
+   "bytes": 26950,
+   "sha256": "546712fafb2da62cd40c9bcc3fc01dec3345dbc407abbc09dfa596df4115a9a6",
    "local": true
   },
   {
@@ -5722,15 +5722,15 @@
   },
   {
    "path": "army.css",
-   "bytes": 39934,
-   "sha256": "52a5c4ec2a6fe841351e993c21a2ab842eb749bcdca8a61ff8100abe01fd24fa",
+   "bytes": 40251,
+   "sha256": "d10267683a570112cfdba906fc55799e33495a5c97e80cbae4d16f47954f55af",
    "local": true
   },
   {
    "path": "army.html",
    "url": "https://dl.greenlightdash.pro/forge/live/table-wars/index.html?v=9",
-   "bytes": 30550,
-   "sha256": "2bceb2c689e3ee79452a856ff6881dc9684aeb6e1f0d6e771a5e6c93bfe96bd8",
+   "bytes": 30572,
+   "sha256": "e3d3554020979cff0cd8c03762f63b105ce2222d0dbcbe763eb927c2f493b85b",
    "patched": true,
    "originalSha256": "6d93af828357b7add40035e114eccdd8b797f04a33704203e976b1689beb9e6b",
    "patchWhy": "本地 three 引用、简体中文界面与兵种技能图鉴、返回玩法选择页、横屏布局与共享战场、统一转场与宋体控件、历史战役入口与局部指挥界面"
@@ -5776,26 +5776,26 @@
   },
   {
    "path": "fonts/desk-number.woff2",
-   "bytes": 8008,
-   "sha256": "6cf760529090589a4a63918419209fda413f6d0b4b564e825da42c6b4a81cb56",
+   "bytes": 7920,
+   "sha256": "50d7e41c187ba358a5bf7ece5cccb45ecff5e4344cf543841c1498860f474df7",
    "local": true
   },
   {
    "path": "fonts/desk-sans-500.woff2",
-   "bytes": 161976,
-   "sha256": "a7c0322621ae3d1afbda447ec8cd4f67d46687026eef1f2aab6dd17bf9840870",
+   "bytes": 161888,
+   "sha256": "722d2d943460726e4550906be262e30d634f3305e3ac77037d47a114d5b94a05",
    "local": true
   },
   {
    "path": "fonts/desk-sans-800.woff2",
-   "bytes": 163888,
-   "sha256": "a4627c0b32535b8a5eb0ada93317d3f4e31caada33fc3091204b31b0e6969447",
+   "bytes": 163876,
+   "sha256": "4911db866644f95c846d2765d11bcf7031214994f0132d947bfc21cb496e59b5",
    "local": true
   },
   {
    "path": "fonts/desk-title.woff2",
-   "bytes": 152324,
-   "sha256": "5d5dacd6e13f2af0de4ca4217d8319f422ab6060ee82494be854ce09ac02be53",
+   "bytes": 152240,
+   "sha256": "6c0a8f72222ac46db4fc0d865760bd0cf6d2ed91217752765579262fcee4ae46",
    "local": true
   },
   {
@@ -5819,8 +5819,8 @@
   },
   {
    "path": "operations.css",
-   "bytes": 18764,
-   "sha256": "1e6087c31fa926754fa7471fe8cf43163bc7de489c36528cf69e5fcb65cc83bd",
+   "bytes": 18774,
+   "sha256": "0dd20134e50ca399325a6cc8d520c367b67602f8df4b0b8db33ed649b9e43d13",
    "local": true
   },
   {
@@ -11641,6 +11641,6 @@
  "absent": [],
  "totals": {
   "files": 1919,
-  "bytes": 330506860
+  "bytes": 330507245
  }
 }

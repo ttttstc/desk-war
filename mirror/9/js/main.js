@@ -124,7 +124,7 @@ const show = s => { state = s; document.body.dataset.state = s;
 function toast(t, key = 'msg', ms = 0) { const e = $('#toast'); if (t == null) { if (toastK === key) { e.classList.remove('on'); toastK = null; } return; } if (toastK === key && e.textContent === t) return; toastK = key; e.dataset.kind = key; e.textContent = t; e.classList.add('on'); clearTimeout(e._t); if (ms) e._t = setTimeout(() => toast(null, key), ms); }
 function panel(title, text, buttons, code = '') { const p = $('#panel'); p.querySelector('.code').innerHTML = code && svg(code); p.querySelector('h2').textContent = title; p.querySelector('p').textContent = text || ''; const b = p.querySelector('.acts'); b.replaceChildren(...buttons.map(([t, f, cls, stay]) => { const e = document.createElement('button'); e.className = 'btn ' + (cls || ''); e.textContent = t; e.onclick = () => { if (!stay) p.classList.remove('on'); f(); }; return e; })); p.classList.add('on'); }
 let shown = ''; const scales = [$('#mine'), $('#foe')];
-/** the balance at the top: whose share of the fighting value still on the field is how large */
+/** the balance at the top: even at the start, then by what each side has kept of its opening strength */
 function pips() {
   const B = game.battle; if (!B?.ops) return;
   const own = might(B, game.me), foe = might(B, 1 - game.me), sum = own + foe, part = sum ? Math.round(100 * own / sum) : 50;
@@ -156,7 +156,7 @@ function frameArmies(now, bearing=Math.PI/2) {
   }
   const mid = t => { let x = 0, z = 0, n = 0; U.forEach((u, i) => { if (u.team === t) { x += pts[i].x; z += pts[i].z; n++; } }); return n ? [x / n, z / n] : null; }, a = mid(game.me), b = mid(1 - game.me); if (!a || !b) return; const az = Math.atan2(a[1] - b[1], a[0] - b[0]), low = H < 520;
   // From the side, own troops on the left as in the score above.
-  ar.frameAll(pts, [40 / W, (low ? 92 : 122) / H, 40 / W, (low ? 44 : W < H ? 128 : 84) / H], W < H ? [az] : [az - 1.45, az - 1.75, az - 1.1], now);
+  ar.frameAll(pts, [40 / W, (low ? 112 : 122) / H, 40 / W, (low ? 88 : W < H ? 128 : 84) / H], W < H ? [az] : [az - 1.45, az - 1.75, az - 1.1], now);
 }
 /** the air battle moves through the whole room: the camera keeps the fighters in the picture until a hand takes it */
 function skyView(bearing, now) {

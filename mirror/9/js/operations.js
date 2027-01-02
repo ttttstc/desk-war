@@ -276,8 +276,9 @@ export function power(B,team,by='value') {
   }
   return n;
 }
-/** the same by measured strength, for the display alone: no rule may read it */
-export const might=(B,team)=>power(B,team,'might');
+/** how much of its opening strength a side still has, each unit weighed by measured
+    strength. Both begin at 1. For the display alone: no rule may read it. */
+export const might=(B,team)=>power(B,team,'might')/Math.max(1,B.ops.roster.reduce((n,s)=>n+(s.team===team?s.might:0),0));
 const strength=(B,team)=>power(B,team)/Math.max(1,B.ops.total[team]);
 function decide(B,reason) {
   const o=B.ops, flags=[0,1].map(t=>o.zones.filter(z=>z.owner===t).length);

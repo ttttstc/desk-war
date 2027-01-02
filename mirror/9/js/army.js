@@ -73,16 +73,17 @@ export function autoTake(rand, budget, base = {}, strikes = true, domain = 'land
   // A large air force is the standard one several times over: its mix, and so
   // its strength, stays that of 100 points. Each brings its own early warning
   // aircraft, so that no nation turns the price of a second one into an extra fighter.
-  if (domain === 'air' && budget > STANDARD && !Object.keys(start).length) {
-    const sum = {};
-    for (let n = STANDARD; n <= budget; n += STANDARD)
-      for (const [k,v] of Object.entries(autoTake(rand,STANDARD,{},false,domain,nation))) sum[k] = (sum[k] || 0) + v;
+  // The budget is often what the player really spent, such as 99 or 197: it goes to the nearest size.
+  if (domain === 'air' && budget >= STANDARD*1.5 && !Object.keys(start).length) {
+    const sum = {}, count = Math.round(budget/STANDARD);
+    for (let n = 0; n < count; n++)
+      for (const [k,v] of Object.entries(autoTake(rand,Math.floor(budget/count),{},false,domain,nation))) sum[k] = (sum[k] || 0) + v;
     return sum;
   }
   // Half a force is one early warning aircraft, one interceptor and one escort,
   // and a second escort if the points allow. Only rosters that nearly use up the
   // points are drawn from.
-  if (domain === 'air' && budget < STANDARD && !Object.keys(start).length) {
+  if (domain === 'air' && budget < STANDARD*.55 && !Object.keys(start).length) {
     const by = role => keys.filter(k => EQUIPMENT[k].role === role), sets = [];
     for (const w of by('awacs')) for (const a of by('intercept')) for (const b of by('escort')) for (const c of ['', ...by('escort')]) {
       const A = {[w]:1, [a]:1, [b]:1};
@@ -162,12 +163,12 @@ export function autoTake(rand, budget, base = {}, strikes = true, domain = 'land
       A[k] = (A[k] || 0) + 1; points -= SHOP[k].cost;
       return true;
     };
-    const groups = Math.max(1, Math.floor(budget/50));
+    const groups = Math.max(1, Math.round(budget/50));
     for (let i = 0; i < groups; i++) {
       if (!job('squad').some(k=>base[k]) || i) add(job('squad'));
       add(armour);
       // One long-range battery covers a hundred points; the next group brings a shoulder launcher.
-      const near=airDefence.filter(k=>TYPES[k].up<=12 || !(A[k]>=Math.max(1,Math.floor(budget/100))));
+      const near=airDefence.filter(k=>TYPES[k].up<=12 || !(A[k]>=Math.max(1,Math.round(budget/100))));
       if (!(points >= 25 && add(near))) add(job('sam'));
       if (!add(arty)) add(job('mortar'));
       if (points - 50*(groups-i-1) >= 8) add(support);
