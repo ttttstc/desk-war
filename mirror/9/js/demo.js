@@ -178,8 +178,8 @@ function drive({ r, J, cam, scene, surface, rt, envT, table, dispose, resize, on
       const all=reach(az,.5)*WIDE, o={az,el:.5,d:all,x:0,z:0};
       if(pts.near) {
         // The fight, not the empty street: from as close as keeps every aircraft in the picture.
-        const v=new THREE.Vector3(),n=pts.length;
-        for(const q of pts){o.x+=q.x/n;o.z+=q.z/n;}
+        const v=new THREE.Vector3(),mid=k=>(Math.min(...pts.map(q=>q[k]))+Math.max(...pts.map(q=>q[k])))/2;
+        o.x=mid('x');o.z=mid('z');
         o.x=clamp(o.x,-inside.x*.7,inside.x*.7);o.z=clamp(o.z,-inside.z*.6,inside.z*.6);
         for(o.d=pts.near;o.d<all;o.d+=.05){
           aim(o);

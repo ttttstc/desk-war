@@ -16,6 +16,10 @@ for(const {id,s,scale} of maps){
       operations:true,human:2,viewer:[0,9],men:[0,0]});
     const {zones}=B.ops,{minx,maxx,minz,maxz}=field.bounds,h=B.half;
     const tag=id+' '+ratio;
+    // A duel deals the sides by the seed of the battle. The places do not move with it.
+    const other=new SquadBattle(field,{army:[['ztz99a'],['abrams']],operations:true,human:2,viewer:[0,9,1],men:[0,0]});
+    assert(other.half.dx*h.dx+other.half.dz*h.dz<0,tag+' sides do not swap');
+    for(const p of other.ops.zones)assert(zones.some(z=>distance(z,p)<1),tag+' a place moved with the sides');
     // Compare with the old perpendicular line after snapping around obstacles.
     const old=[-1,0,1].map(k=>{
       const offset=Math.min(maxx-minx,maxz-minz)*k*.43;

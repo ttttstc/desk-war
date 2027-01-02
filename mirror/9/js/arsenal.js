@@ -68,12 +68,12 @@ export const EQUIPMENT = {
     stats:{hp:91,speed:.98,fix:0,perch:null,range:[5.1,18.4],gun:{dmg:53,reload:4.2,splash:1.17}}
   },
   stormer: {
-    mount:[-0.1596,0,0.39648,0.20664], short:'风暴防空车', country:'gb', label:'风暴防空导弹车', base:'pickup', cost:8,
+    mount:[-0.1596,0,0.39648,0.20664], short:'风暴防空车', country:'gb', label:'风暴防空导弹车', base:'pickup', cost:9,
     help:'轻型履带防空车快速打出三发追踪弹，拦截无人机和直升机。对重甲伤害低。',
     stats:{hp:66,speed:1.69,turn:2.08,up:11.3,range:[2.3,7.2],gun:{dmg:13,air:4.2,n:3,gap:.17,v:9.2,reload:5.4}}
   },
   caesar: {
-    mount:[-0.2911,-0.0142,0.3692,0.96418], short:'凯撒火炮', country:'fr', label:'凯撒自行火炮', base:'sau', cost:11,
+    mount:[-0.2911,-0.0142,0.3692,0.96418], short:'凯撒火炮', country:'fr', label:'凯撒自行火炮', base:'sau', cost:10,
     help:'轮式高抛火炮。装甲薄，转移速度快，可以越过矮墙支援另一条路线。',
     stats:{ speed:1.53, hp:53, range:[5,17.5], gun:{ dmg:51, reload:3.6, splash:1.08 }, perch:null }
   },
@@ -235,7 +235,7 @@ export const EQUIPMENT = {
     stats:{hp:72,speed:1.2,aa:1,size:1.12,up:13.8,range:[3.5,6.8],gun:{dmg:19,air:3.7,reload:5.7,n:2,gap:.33,v:10.4}}
   },
   mamba: {
-    mount:[-0.40994,0,0.24792,0.46975], short:'曼巴SAMP/T', country:'fr', label:'曼巴SAMP/T', base:'pickup', cost:11,
+    mount:[-0.40994,0,0.24792,0.46975], short:'曼巴SAMP/T', country:'fr', label:'曼巴SAMP/T', base:'pickup', cost:9,
     help:'远程防空导弹车。双弹拦截空中目标，近距离需要友军保护。',
     stats:{hp:72,speed:1.2,aa:1,size:1.12,up:14.5,range:[3.5,6.8],gun:{dmg:21,air:3.7,reload:5.7,n:2,gap:.33,v:10.4}}
   },

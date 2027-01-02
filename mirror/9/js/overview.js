@@ -145,7 +145,7 @@ export function overviewHud({current,full,active}) {
           // A seal on top of the pole. Its rim fills as the flag is hoisted.
           const top=G.flags.top(z),q=top && G.screen(top,W,H) || [p[0],p[1]-30];
           // Under the score at the top of the screen it slides down its pole.
-          const r=12.5,roof=100;let [x,y]=q;
+          const r=12.5,roof=W>=1700&&H>=900?120:100;let [x,y]=q;
           if(y<roof && Math.abs(x+(p[0]-x)*.5-W/2)<Math.min(220,W*.28)){const k=p[1]>roof?(roof-y)/(p[1]-y):1;x+=(p[0]-x)*k;y=roof;}
           if(x<-r || y<-r || x>W+r || y>H+r)return;
           const tint=z.contested?'#ffd84d':col,share=Math.abs(z.progress);

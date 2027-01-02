@@ -359,7 +359,7 @@ export class Field {
     while ((A.length < count || B.length < count) && gap > .6) { gap -= .1; A = take(1, gap); B = take(-1, gap); }
     if (authored) return [B, A];
     // the player's side is the one nearer to the camera
-    if (viewer) { const d = s => { let x = 0, z = 0; for (const q of s) { x += q[0]; z += q[1]; } return SM.hypot(x / s.length - viewer[0], z / s.length - viewer[1]); }; if (d(A) > d(B)) return [B, A]; }
+    if (viewer) { const d = s => { let x = 0, z = 0; for (const q of s) { x += q[0]; z += q[1]; } return SM.hypot(x / s.length - viewer[0], z / s.length - viewer[1]); }; if ((d(A) > d(B)) !== !!viewer[2]) return [B, A]; }      // a third figure of 1 swaps the sides
     return [A, B];
   }
 }

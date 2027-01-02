@@ -165,6 +165,8 @@ function drive(f,x,z){
   }
   return D;
 }
+// how much farther the centre is from the left side than from the right, by battlefield
+const LEAN={parcels:4,office:2,dorm:-3,repair:-3};
 /* Obstacles make mirrored places unequal: on the dorm desk one side needed half
    as long again to its own flag, and lost thirteen battles of fourteen. Each
    place moves to a spot nearby from which both sides have the same way to drive. */
@@ -189,12 +191,15 @@ function even(B,planned,r,inside){
     }
     return L;
   };
-  const centre=spots(planned[1],9).reduce((m,c)=>{const v=sq(c.a-c.b)+c.away*c.away*.06;return v<m.v ? {v,q:c.q} : m;},{v:Infinity,q:planned[1]}).q;
+  // Cover near the centre favours whoever comes from one side; there the centre lies that much
+  // farther from it. Measured in battles of equal armies: on the parcel corner 31 to 11 before, 15 to 13 after.
+  const lean=(LEAN[f.surface.table]||0)*(h.dx>0 ? 1 : -1);
+  const centre=spots(planned[1],9).reduce((m,c)=>{const v=sq(c.a-c.b-lean)+c.away*c.away*.06;return v<m.v ? {v,q:c.q} : m;},{v:Infinity,q:planned[1]}).q;
   // The outer two are chosen together: to the own flag the same way for both, and to the other one too.
   const side=lies(planned[0])<lies(planned[2]), rooms=[0,2].map(k=>gap(planned[k],planned[1]));
   let low=Infinity,pick=null;
   // Look close by first, and farther out only where the table leaves no choice.
-  for(const [reach,room] of [[13,.97],[20,.92]]) {
+  for(const [reach,room] of [[13,.97],[20,.92],[44,.8]]) {
     if(low<25)break;
     const [P,Q]=[0,1].map(k=>spots(planned[2*k],reach).filter(c=>gap(c.q,centre)>=rooms[k]*room));
     for(const u of P)for(const v of Q){

@@ -355,3 +355,9 @@ body.stillHome:is([data-state=home],[data-state=army]) #view { visibility:hidden
   #shop h3 { font-size:17px }
   #country button,#national,#roleFilter,#saveBuild { font-size:16px }
 }
+
+/* The commander's panels grow with a large screen. The pilot's do so on their own. */
+@media (min-width:1700px) and (min-height:900px) {
+  body:not([data-driving]) :is(#score,#viewTools,#stratagem,#operation,#pause,#feed,#coach,#command,#perks,#toast),body:not([data-driving])[data-state=fight] #full { zoom:1.2 }
+  #command { max-width:calc(100vw / 1.2 - var(--l) - var(--r) - 262px) }
+}

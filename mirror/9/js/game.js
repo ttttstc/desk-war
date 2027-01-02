@@ -113,7 +113,7 @@ export class Game {
     if (!u.T.ship && !u.T.plane || this.battle?.driver) return 1;
     const c = this.cam.position, d = Math.hypot(c.x - u.x, c.y - u.y, c.z - u.z) || 1;
     const px = u.T.size * this.cam.projectionMatrix.elements[5] * innerHeight * .5 / d;
-    return clamp((u.T.ship ? 46 : 24) / px, 1, u.T.ship ? 3.6 : 14);
+    return clamp((u.T.ship ? Math.max(46, innerHeight * .05) : Math.max(24, innerHeight * .031)) / px, 1, u.T.ship ? 3.6 : 14);
   }
   tip(u, side = 0, k = 0, missile = false) {
     const v = this.vis.get(u.id), M = v.M;

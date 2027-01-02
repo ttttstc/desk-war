@@ -162,8 +162,11 @@ function frameArmies(now, bearing=Math.PI/2) {
 function skyView(bearing, now) {
   const B = game.battle, M = new THREE.Matrix4(); if (surface.toWorld) M.fromArray(surface.toWorld);
   const seen = B.veh.filter(u => u.alive && (u.team === game.me || !u.hid)), jets = seen.filter(u => !u.T.awacs), L = jets.length ? jets : seen; if (!L.length) return;
-  const pts = L.map(u => new THREE.Vector3(u.x, u.y, u.z).multiplyScalar(game.tank).applyMatrix4(M)); pts.near = .46;
-  ar.frameAll(pts, [.12, Math.min(.2, 110 / H), .12, Math.min(.24, 120 / H)], [bearing], now);
+  // One straggler in five may leave the picture; otherwise a single jet on its way home makes all the others specks.
+  const mid = k => L.map(u => u[k]).sort((a, b) => a - b)[L.length >> 1], mx = mid('x'), mz = mid('z');
+  const core = [...L].sort((a, b) => Math.hypot(a.x - mx, a.z - mz) - Math.hypot(b.x - mx, b.z - mz)).slice(0, Math.max(2, Math.ceil(L.length * .8)));
+  const pts = core.map(u => new THREE.Vector3(u.x, u.y, u.z).multiplyScalar(game.tank).applyMatrix4(M)); pts.near = .4;
+  ar.frameAll(pts, [.07, Math.min(.18, 96 / H), .07, Math.min(.2, 104 / H)], [bearing], now);
 }
 /** On request the picture rides along with a missile until it strikes, and then goes back. Any touch of the camera ends it. */
 let ride = null;
@@ -595,7 +598,7 @@ function pairing() {
 const goHome0 = () => { paused = false; show('home'); rival(); };
 /** the table is set for two: each sees his own side first and says where his units stand; or a fight that has to be made up for is computed from its beginning */
 function together(D, M) {
-  shown = left = ''; aim(null); paused = false; ar.drift = false; const back = D.lost; game.start({ operations:true, crews:M.crews, nations:M.nations, duel: D, me: D.side, seed: D.setup.z, viewer: twin ? ours.viewer.map(v => v / game.tank) : [0, 9], human: 2, hold: !back, quiet: back, army: M.army, men: M.men, pilots: M.pilots, mortars: M.mortars, sams: M.sams, snipers: M.snipers, perks: M.perks, vets: M.vets, foeVets: M.foeVets });
+  shown = left = ''; aim(null); paused = false; ar.drift = false; const back = D.lost; game.start({ operations:true, crews:M.crews, nations:M.nations, duel: D, me: D.side, seed: D.setup.z, viewer: twin ? ours.viewer.map(v => v / game.tank) : [0, 9, surface.domain ? 0 : D.setup.z & 1], human: 2, hold: !back, quiet: back, army: M.army, men: M.men, pilots: M.pilots, mortars: M.mortars, sams: M.sams, snipers: M.snipers, perks: M.perks, vets: M.vets, foeVets: M.foeVets });
   if (back) { D.setup.places.forEach((L, t) => game.battle.lay(t, L)); D.begin(game.battle); seat({ g: D.g, s: D.side, r: wire.code }); show('wait'); return; } if (muster.hand && !TEST?.auto) { show('place'); places(); frameArmies(); return; } show('wait'); frameArmies(); D.place([]);
 }
 muster.changed = () => { if (duo() && duel.phase === 'army') { duel.points(muster.budget); rival(); } };
@@ -638,7 +641,7 @@ async function ensureGame() {
   try {
     await loadBattlefield(); resize(); demoMode=true;
     if (!stillHome) { filled(.14); await prepare(); filled(.9); }
-    window.tw = { get game() { return game; }, get ar() { return ar; }, get state() { return state; }, camera, virtual, deploy, fight, muster, renderer, audio, THREE, tap, get surface() { return surface; }, get duel() { return duel; } };
+    window.tw = { frame: frameArmies, get game() { return game; }, get ar() { return ar; }, get state() { return state; }, camera, virtual, deploy, fight, muster, renderer, audio, THREE, tap, get surface() { return surface; }, get duel() { return duel; } };
     if (mission) {
       ready(); await virtual(true); window.twReady=true;
       addEventListener('pointerdown',()=>audio.unlock(),{once:true}); return;
