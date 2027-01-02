@@ -8,7 +8,7 @@ const wrap = a => { a %= 6.283185307; return a > Math.PI ? a - 6.283185307 : a <
 export const FLY = { turn: 1.16, k: .74, roll: [1.6, 3.8], pitch: [.8, 2.6], start: 10, fire: 7.6, low: .5, up: .42, line: 9.6 };
 // Time remaining belongs to the airframe. Switching seats must not refuel it.
 export const BOOST = { duration:4, recovery:12, restart:.25 };
-const pilotRoll=[4.8,19], pilotPitch=[1.5,7.5];
+const pilotRoll=[3.2,11], pilotPitch=[1.15,5.2];
 function power(u,dt) {
   const h=u.hand;
   const on=h?.boost && !u.inward && !u.cooling && h.gas>-.42 && u.reserve>0;
@@ -119,7 +119,7 @@ export function fly(B, u, dt) {
   // height: over everything on the way; a climb and a descent are always gentle
   if (g == null || u.leg !== 'dive' && u.leg !== 'pull') { const roof = T.radar ? 0 : fan(f, u), y = Math.max(T.alt0, roof + .8); if (g == null) g = clamp((y - u.y) * .45, -.26, FLY.up); g = Math.max(g, clamp((roof + .8 - u.y) * .9, -.4, .46)); }
   // bank and pitch, then the way: the speed grows downhill and is paid for uphill
-  const bank = bankFor(w); u.bank = (u.bank ?? 0) + (bank - (u.bank ?? 0)) * Math.min(1, dt * (piloted?12:7)); u.rr = soft(u.bank - u.roll, u.rr, piloted?pilotRoll:FLY.roll, dt); u.roll += u.rr * dt; u.w = SM.tan(clamp(u.roll, -1.2, 1.2)) * FLY.k; u.a = wrap(u.a + u.w * dt);
+  const bank = bankFor(w); u.bank = (u.bank ?? 0) + (bank - (u.bank ?? 0)) * Math.min(1, dt * (piloted?7.5:7)); u.rr = soft(u.bank - u.roll, u.rr, piloted?pilotRoll:FLY.roll, dt); u.roll += u.rr * dt; u.w = SM.tan(clamp(u.roll, -1.2, 1.2)) * FLY.k; u.a = wrap(u.a + u.w * dt);
   u.gr = soft(g - u.g, u.gr, piloted?pilotPitch:FLY.pitch, dt); u.g += u.gr * dt;
   if (piloted) {
     const throttle=u.boosting ? 2.16 : 1+piloted.gas*.37;

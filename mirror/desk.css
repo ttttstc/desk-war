@@ -1,7 +1,7 @@
 /* Desk War. A cutting mat under a lamp, and one highlighter.
    Tokens, shared controls, the lobby, the battlefield library and the loader.
    The army screens are in army.css, the squad game keeps its layout below. */
-@font-face { font-family:"Desk Title"; src:url("fonts/desk-title.woff2") format("woff2"); font-display:swap }
+@font-face { font-family:"Desk Title"; src:url("fonts/desk-title.woff2") format("woff2"); font-weight:100 900; font-display:swap }
 @font-face { font-family:"Desk Sans"; src:url("fonts/desk-sans-500.woff2") format("woff2"); font-weight:100 650; font-display:swap }
 @font-face { font-family:"Desk Sans"; src:url("fonts/desk-sans-800.woff2") format("woff2"); font-weight:651 900; font-display:swap }
 @font-face { font-family:"Desk Number"; src:url("fonts/desk-number.woff2") format("woff2"); font-display:swap }
@@ -10,8 +10,8 @@
   --line:#e2f0d621; --line-2:#e2f0d640; --text:#eef1e6; --muted:#a3b0a6;
   --mark:#d8ff3a; --ink:#11160a; --blue:#4cc3ff; --red:#ff6048; --amber:var(--mark);
   --title:"Desk Title","Desk Sans","PingFang SC","Microsoft YaHei",sans-serif;
-  --sans:"Desk Sans","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
-  --num:"Desk Number","Desk Sans",sans-serif;
+  --sans:"Desk Title","Desk Sans","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --num:"Desk Number","Desk Title","Desk Sans",sans-serif;
   --l:max(20px,env(safe-area-inset-left)); --r:max(20px,env(safe-area-inset-right));
   --t:max(16px,env(safe-area-inset-top)); --b:max(16px,env(safe-area-inset-bottom));
   --grid:linear-gradient(#e2f0d60d 1px,transparent 1px),linear-gradient(90deg,#e2f0d60d 1px,transparent 1px);
@@ -50,6 +50,14 @@
   .dw-lobby section a:hover svg { transform:translateX(8px) }
 }
 
+.profileRow { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:5px 0 }
+.profileRow small { color:#d5dccd }
+#profile,#profileDialog button { padding:9px 14px; color:var(--mark); border:1px solid #b3d27e80; background:#101812df; border-radius:8px; font-size:14px; font-weight:600 }
+#profileDialog { margin:auto; padding:24px; max-width:min(420px,85vw); color:#fff; background:#101812; border:1px solid #b3d27e80; border-radius:14px }
+#profileDialog::backdrop { background:#000a }
+#profileDialog p { white-space:pre-line; line-height:1.75; margin:16px 0 }
+#profileDialog form { display:flex; justify-content:space-between }
+#profileDialog #switchProfile { background:var(--mark); color:var(--ink) }
 /* ---- battlefields: one place to choose one, for both modes ---- */
 .dw-maps main { height:100vh; height:100svh; display:grid; grid-template:auto minmax(0,1fr) / clamp(290px,25vw,372px) minmax(0,1fr); background:linear-gradient(90deg,#0b110ff0,#0b110fd9 40%,#0b110fb8),url("scenes/maps.webp") 72% 50% / cover }
 .dw-maps header { grid-column:1/-1; display:flex; align-items:stretch; gap:clamp(12px,2.4vw,36px); padding:env(safe-area-inset-top) var(--r) 0 var(--l); border-bottom:1px solid var(--line-2); background:#0b110fcc }
@@ -231,4 +239,51 @@
   .dw-squad #ui #score .team { min-width:0 } .dw-squad #ui #score { gap:.36em; padding-inline:4px }
   .dw-squad #editor .top button { padding-inline:6px; font-size:12px }
   .dw-squad #menu.over #sheet[data-view=pause] { padding:12px }
+}
+
+/* Keep the lobby out of the battlefield and the preparation sheet. */
+.dw-squad #menu.over #home {display:none}
+.dw-squad #menu.over #sheet[data-view=brief] {
+  --panel:min(90vw,920px,186vh);
+  align-items:center;justify-content:safe center;padding:3vh 3vw;gap:clamp(8px,2.2vh,22px);
+  font-size:clamp(12px,min(1.65vw,3.25vh),18px);
+  background:linear-gradient(100deg,#071112f7,#101c1af0 54%,#0b1718da);
+}
+.dw-squad #sheet[data-view=brief] > :is(h2,#plan,.choices) {width:var(--panel);margin:0}
+.dw-squad #sheet[data-view=brief] :is(#brief,#training) {display:none}
+.dw-squad #menu #sheet[data-view=brief] #title {font-size:1.8em;letter-spacing:.08em;line-height:1.24;display:flex;align-items:center;gap:.65em}
+.dw-squad #sheet[data-view=brief] #title:after {content:"6 vs 6";font:600 .58em var(--num);letter-spacing:.12em;color:var(--mark);border-left:1px solid #83918c;padding-left:1em}
+.dw-squad #sheet[data-view=brief] #plan {gap:clamp(8px,2.5vh,24px);min-height:min-content}
+.dw-squad #sheet[data-view=brief] #rules {display:flex;align-items:center;justify-content:space-between;gap:6px;line-height:1.4}
+.dw-squad #rules p {color:#f3f6ed;font-weight:700}
+.dw-squad #rules p span {color:#bccdc6;font-size:.95em}
+.dw-squad #rules .levels {display:flex;gap:3px;padding:3px;background:#070f0ecc;border:1px solid #45504b;border-radius:7px}
+.dw-squad #rules label {position:relative;cursor:pointer}
+.dw-squad #rules input {position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.dw-squad #rules label span {display:block;padding:.38em 1.35em;font-weight:700;border-radius:4px;color:#aebfb9}
+.dw-squad #rules input:checked+span {background:#d7f78a;color:#16210e}
+.dw-squad #rules input:focus-visible+span {outline:2px solid white}
+.dw-squad #sheet #armies {width:100%;gap:1em;position:relative}
+.dw-squad #sheet #armies label {--side:#7dd6ff;position:relative;overflow:hidden;min-width:0;padding:.8em 1.1em .8em 32%;color:var(--side);background:linear-gradient(110deg,#22465a,#132633 73%);border:1px solid #78c6ed44;border-radius:9px}
+.dw-squad #sheet #armies label+label {--side:#ffa69a;background:linear-gradient(110deg,#523138,#301e25 73%);border-color:#ffae9a44}
+.dw-squad #sheet #armies canvas {position:absolute;width:30%;height:auto;left:0;bottom:-7%;pointer-events:none}
+.dw-squad #sheet #armies span {min-width:0;line-height:1.4;font-weight:700}
+.dw-squad #sheet #armies select {font-size:1.28em;margin:.28em 0;padding:.25em .5em;background:#07131477;box-shadow:inset 0 0 0 1px #ffffff30;border-radius:5px}
+.dw-squad #sheet #armies option {background:#132323}
+.dw-squad #sheet #armies small {color:#dae5e8;font-size:.91em;white-space:normal}
+.dw-squad #menu #sheet[data-view=brief] #selectKit {font-size:1em;color:#e9f0ec;letter-spacing:.05em;line-height:1.25}
+.dw-squad #sheet[data-view=brief] #selectKit:after {content:"三选一";font-size:.84em;color:#99afa6;margin-left:1em}
+.dw-squad #sheet[data-view=brief] #kitButtons {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8em;margin-top:.6em}
+.dw-squad #menu #sheet[data-view=brief] #kitButtons button {min-width:0;width:100%;font-size:1.08em;padding:.68em .45em .68em 3em;background:#20302f;box-shadow:inset 0 0 0 1px #3a4948;border-radius:7px;line-height:1.22}
+.dw-squad #sheet[data-view=brief] #kitButtons button i {width:1.65em;height:1.65em;left:.72em}
+.dw-squad #menu #sheet[data-view=brief] #kitButtons button[aria-pressed=true] {box-shadow:inset 0 0 0 1.5px #cfef7c;color:#dcff9b;background:#303f25}
+.dw-squad #sheet[data-view=brief] #kitButtons small {font-size:.8em;color:#c3d1cd;margin-top:.36em;line-height:1.35}
+.dw-squad #menu #sheet[data-view=brief] .choices {display:flex;gap:1em;align-items:center;border-top:1px solid #81979240;padding-top:1em}
+.dw-squad #menu #sheet[data-view=brief] .choices button {min-width:0;border-radius:6px;font-size:1em;min-height:2.8em;padding:.6em 1.6em}
+.dw-squad #menu #sheet[data-view=brief] #begin {order:3;margin-left:auto;min-width:35%;font-size:1.14em;min-height:2.6em;letter-spacing:.08em}
+@media (max-height:390px),(max-width:720px) {
+ .dw-squad #sheet[data-view=brief] #armies label {padding:.5em .6em .5em 31%}
+ .dw-squad #menu #sheet[data-view=brief] .choices {padding-top:.55em}
+ .dw-squad #menu #sheet[data-view=brief] #kitButtons button {padding:.55em .35em .55em 2.55em}
+ .dw-squad #sheet[data-view=brief] #kitButtons button i {left:.44em}
 }

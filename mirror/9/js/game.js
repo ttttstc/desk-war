@@ -1,5 +1,6 @@
 // The battle made visible: turns what battle.js decides into vehicles, flashes, explosions, wrecks and sounds on the real table.
 import * as THREE from 'three';
+import {diversions} from './diversion-view.js';
 import { gunPort } from './arsenal.js';
 import { Field } from './field.js';
 import { TYPES, JET, FIRE } from './battle.js';
@@ -76,7 +77,7 @@ export class Game {
   }
   /** a fight that was computed without a picture is shown as it stands now */
   present() {
-    const B = this.battle; B.emit = this.heard; if (this.field.liveRows) this.on_cover(); for (const u of B.veh) if (u.alive) { const v = this.addUnit(u, 0); v.fall = 0; v.landed = v.settled = true; v.rise = 1; } else if (!u.air && u.type !== 'biker' && !u.T.walk) this.ruin(u); for (const u of B.men) if (u.alive) this.troops.add(u, 0);
+    const B = this.battle; B.notify = this.heard; if (this.field.liveRows) this.on_cover(); for (const u of B.veh) if (u.alive) { const v = this.addUnit(u, 0); v.fall = 0; v.landed = v.settled = true; v.rise = 1; } else if (!u.air && u.type !== 'biker' && !u.T.walk) this.ruin(u); for (const u of B.men) if (u.alive) this.troops.add(u, 0);
     for (const s of B.shields) if (s.alive) this.powers.shield(s); for (const f of B.fires) this.on_ignite({ f }); for (const jet of B.jets) this.on_jet({ jet }); this.world.bakeEnv(); this.r.shadowMap.needsUpdate = true; if (B.over) this.on_over(B.over); this.onEvent('present');
   }
   /** a tank that was destroyed while nobody looked: burnt out, without its turret */
@@ -166,9 +167,9 @@ export class Game {
       // The close-in gun: a hose of tracers that ends in a flash.
       const F=this.fx, c=Math.cos(u.a), s=Math.sin(u.a), l=.2*u.T.size, M=new V3(u.x-c*l,u.y+.27,u.z-s*l);
       const dx=x-M.x,dy=y-M.y,dz=z-M.z;
-      for(let i=0;i<13;i++)this.later.push({t:i*.022,f:()=>{
+      for(let i=0;i<18;i++)this.later.push({t:i*.025,f:()=>{
         const w=rand()*.8,j=()=>(rand()-.5)*.11;
-        F.streaks.put(this.t2.set(M.x+dx*w,M.y+dy*w,M.z+dz*w),this.t3.set(M.x+dx*(w+.2)+j(),M.y+dy*(w+.2)+j(),M.z+dz*(w+.2)+j()),.004,.014,1,.74,.36,1.3);
+        F.streaks.put(this.t2.set(M.x+dx*w,M.y+dy*w,M.z+dz*w),this.t3.set(M.x+dx*(w+.2)+j(),M.y+dy*(w+.2)+j(),M.z+dz*(w+.2)+j()),.014,.036,1,.82,.42,1.5);
         if(i%3===0)F.light(M.x,M.y,M.z,1,.7,.35,.8,.05,1.6);
       }});
       this.snd('flakgun',M,{v:.6,rate:1.5});
@@ -255,7 +256,7 @@ export class Game {
   }
   on_ricochet({ x, y, z, dx, dz }) { this.fx.sparks(x, y, z, 40, { dir: new V3(dx * .3, .8, dz * .3), cone: .5, speed: 6, life: .5 }); this.fx.light(x, y + .1, z, 1, .8, .5, 1.4, .1, 2); this.snd('clang', new V3(x, y, z), { v: .8, rate: 1.3 }); }
   on_bump({ x, y, z, power }) { this.fx.sparks(x, y, z, 8, { speed: 2, life: .3, size: .011 }); this.snd('clang', new V3(x, y, z), { v: Math.min(.5, power * .3), rate: .6 + rand() * .15 }); }
-  on_jet({ jet }) { const M = jet.carrier ? { ...this.lib[jet.type], k:.34 } : this.lib.jet; if (!M) return; const v = buildVehicle(M, this.look(jet.team)); v.jet = jet; v.root.rotation.order = 'YZX'; v.fire = 0; this.scene.add(v.root); this.jets.set(jet.id, v); this.made.push(v); this.snd('jet', this.world.center, { v: 1 }); this.onEvent('jet', jet); }
+  on_jet({ jet }) { const M = jet.carrier ? { ...this.lib[jet.type], k:.49 } : this.lib.jet; if (!M) return; const v = buildVehicle(M, this.look(jet.team)); v.jet = jet; v.root.rotation.order = 'YZX'; v.fire = 0; this.scene.add(v.root); this.jets.set(jet.id, v); this.made.push(v); this.snd('jet', this.world.center, { v: 1 }); this.onEvent('jet', jet); }
   on_jetgun({ jet }) { const v = this.jets.get(jet.id); if (!v) return; const p = this.world3(v, v.root, JET.size * .3, -.12, .16); this.fx.muzzle(p, new V3(jet.dx, -.3, jet.dz).normalize(), .8, 'round'); if ((v.gs = (v.gs || 0) + 1) % 9 === 1) this.snd('burst', p, { v: .8, rate: 1.1 }); }
   on_jetdown({ jet }) { const v = this.jets.get(jet.id); if (v) { v.burning = 1; this.fx.airburst(v.root.position.clone(), .8); this.snd('boom', v.root.position, { v: .7 }); } }
   on_jetcrash({ jet, x, y, z }) { const v = this.jets.get(jet.id);
@@ -320,6 +321,7 @@ export class Game {
       this.troops?.update(dt); let moving = 0, rot = 0; for (const v of this.vis.values()) { this.unit(v, dt); if (v.unit.hand && !v.unit.T.ship && !this.chase) v.root.visible=false; if (v.unit.air) rot++; else moving += Math.min(1, Math.abs(v.unit.v)); } for (const w of this.wrecks) this.wreck(w, dt); for (const v of this.jets.values()) this.jet(v, dt); this.shots(B, dt); if (this.slugs?.length) this.slug(dt); this.burning(dt); this.powers.balled(); this.audio?.engines(moving, rot, B.driver);
     }
     if (this.pings?.length) { const q0 = this.q.identity(); this.pings = this.pings.filter(p => (p.t += dt) < .6); for (const p of this.pings) { const k = p.t / .6, e = 1 - (1 - k) ** 3; this.marks.put(p.x, Math.max(0, this.fx.floor(p.x, p.z)), p.z, q0, .1, .1, 0, .15 + .55 * (1 - e), p.col, (1 - k * k)); } }
+    diversions(this,B);
     this.world.escort = B?.driver;
     if (B && this.sel.size && !B.over) this.chosen(B); this.roof(dt); this.rigid.step(dt); this.order(dt); this.motes.update(B?.driver, this.time, innerHeight, this.world.toSun); this.trails.step(dt); if (this.surface?.domain === 'sea') this.wakes.step(dt, this.vis); this.flags.step(dt, B, this.me, this.cam.position); F.step(dt, this.cam.position); this.marks.end(); this.ranks(); this.world.syncFx(F, dt); this.world.paint(dt); F.setLight(this.world.key, this.world.amb);
   }
@@ -357,6 +359,9 @@ export class Game {
     v.delay -= dt; if (v.delay > 0) return; r.visible = true; if (v.fall > 0) { v.vy += 30 * dt; v.fall -= v.vy * dt; if (v.fall <= 0) { v.fall = 0; v.landed = true; v.by = v.bp = 0; v.vby = -2.2; v.vbp = (rand() - .5) * 1.2; F.dust(u.x, u.y, u.z, 14, { speed: 2.2, s1: .5, alpha: .3 }); this.snd('clang', r.position, { v: .3, rate: .45 + rand() * .1 }); } }
     if (this.lifted === u && !u.air) { v.fall = .16 * S; v.vy = 0; } if (v.landed && !v.settled && !u.air) this.bounce(v, dt); if (u.air && v.rise == null) v.rise = 0; if (u.air) v.rise = Math.min(1, v.rise + dt * .9); const k = u.air ? 1 - (1 - v.rise) ** 3 : 1;
     if (u.T.plane || u.type === 'fpv') v.rise = 1; r.position.set(u.x, u.air ? u.y * k + (u.type === 'fpv' ? 0 : .1) : u.y + v.fall + (v.by || 0), u.z); r.rotation.set(u.air ? u.roll : -u.roll, -u.a, u.pitch + (v.bp || 0)); v.rec *= Math.exp(-dt * 5.5);
+    if(u.hand && u.T.fighter && v.pilotPose){
+      r.position.copy(v.pilotPose.position);r.rotation.copy(v.pilotPose.rotation);
+    }
     if (v.legs) this.stride(v, u, dt); if (u.type === 'biker') { v.lean = (v.lean || 0) + (clamp((u.w || 0) * .2, -.65, .65) - (v.lean || 0)) * Math.min(1, dt * 9); r.rotation.x += v.lean; r.rotation.z += clamp((u.T.speed * .9 - u.v) * .02, 0, .04); }
     if (v.minis) { const on = this.time < (v.spun || 0); v.whirl = clamp((v.whirl || 0) + (on ? 190 : -46) * dt, 0, 52); if (v.whirl) for (const m of v.minis) m.rotation.x += v.whirl * dt * Math.sign(m.position.z); }
     if (v.barrel) { v.whirl = Math.max(0, (v.whirl || 0) - dt * 26); v.barrel.rotation.x += v.whirl * dt; } if (u.T.plane) this.engines2(v, u, dt);
@@ -462,6 +467,8 @@ export class Game {
       if (j.carrier) { v.mat.dispose(); this.made.splice(this.made.indexOf(v),1); }
       return; } r.position.set(j.x, j.y, j.z); r.rotation.set(j.bank, -Math.atan2(j.dz, j.dx), j.pitch || 0); r.updateMatrixWorld();
     if (j.carrier) {
+      const size=this.battle.driver?1:clamp(this.cam.position.distanceTo(r.position)/36,1,2.5);
+      r.scale.setScalar(size);r.updateMatrixWorld();
       const h=this.fx.floor(j.x,j.z);
       if (h>-.5 && j.y>.31) this.marks.put(j.x,h,j.z,this.q.identity(),-.27,-.18,.17,0,null,0);
       if (j.phase==='attack' || j.phase==='return') {
@@ -481,10 +488,10 @@ export class Game {
     const F = this.fx, m = this._m ||= new THREE.Matrix4(), one = new V3(1, 1, 1); let n = 0; for (const s of B.shots) {
       const L = Math.hypot(s.vx, s.vy, s.vz) || 1, dx = s.vx / L, dy = s.vy / L, dz = s.vz / L, h = this.t1.set(s.x, s.y, s.z);
       if (s.kind==='torpedo') {
-        const tail=this.t2.set(s.x-dx*.45,.036,s.z-dz*.45);
-        F.streaks.put(tail,h,.034,.057,.11,.22,.26,1);
+        const tail=this.t2.set(s.x-dx*.78,.065,s.z-dz*.78);
+        F.streaks.put(tail,h,.055,.09,1,.65,.18,1);
         for (const side of [-.21,.21]) {
-          F.streaks.put(this.t3.set(s.x-1.52*dx-side*dz,.04,s.z-1.52*dz+side*dx),h,.021,.055,.77,.94,1,.88);
+          F.streaks.put(this.t3.set(s.x-2.5*dx-side*dz,.067,s.z-2.5*dz+side*dx),h,.04,.085,.77,.94,1,.88);
         }
         if ((s.foam=(s.foam||0)-dt)<=0) {
           s.foam=.064;

@@ -1,6 +1,6 @@
 import { tactic, SCALES } from '../mirror/9/js/operations.js';
 // Node 22+. Use live shop prices, real nav grids and the ordinary hit solver.
-import { seaSweep, launchAsm } from '../mirror/9/js/shipwar.js';
+import { seaSweep, launchAsm, strike, defend } from '../mirror/9/js/shipwar.js';
 import assert from 'node:assert/strict';
 import {infantry,roleOf} from '../mirror/9/js/infantry.js';
 import {Field} from '../mirror/9/js/field.js';
@@ -261,6 +261,31 @@ for(const id of ['tub','sink']) {
   for(let i=0;i<270;i++)B.step(1/60);
   assert(t.hp<t.max && t.aps===5 && u.tubeCD>0,id+' torpedo');
 }
+// A ship cannot fill empty launch cells by swapping weapons or waiting.
+{
+  const B=duel('pool','burke','ford'),[u,t]=B.veh;
+  assert(!t.T.sam && !t.T.arms && t.T.deck===8 && t.wingAmmo===48);
+  assert(u.tubes===6 && u.T.torpedo.reload>=40);
+  u.tubes=0;u.cool2=u.samLoad=u.racks=0;
+  for(const s of u.stores)s.racks=s.cool=0;
+  t.tracked=true;
+  for(let i=0;i<100;i++){
+    B.t++;strike(B,u,t,1);defend(B,1);
+    assert.equal(u.racks,0);
+  }
+  assert(!B.shots.length && !u.samLoad && !u.tubes);
+}
+// A screening ship cannot see the target, but its larger escort can.
+// Formerly the escort switched off after every successful sweep.
+{
+  const B=duel('pool','yueyang','burke',{army:[['yueyang','nanchang'],['burke']]});
+  for(const u of B.veh)Object.assign(u,{x:u.team?30:-30,z:0});
+  const t=B.veh.find(u=>u.team);
+  for(let i=0;i<80;i++){
+    B.t=31+i*.25;defend(B,.25);seaSweep(B);
+    assert(t.tracked && !t.faint,'radar contact flickered');
+  }
+}
 // A radar is heard beyond its own reach. A silent ship stays off the plot.
 {
   const plot=(emit,gap)=>{
@@ -313,7 +338,7 @@ for(const id of ['tub','sink']) {
   for(let i=0;i<60*20&&B.shots.some(s=>s.asm);i++){t.v=0;B.step(1/60);}
   assert(t.hp<hp,'missile stopped by a float');
 }
-// Every place of a free battle pays its holder, and only its holder.
+// Capturing all three posts must not grant combat bonuses.
 {
   const run=owner=>{
     const B=duel('pool','burke','kunming',{operations:true}),[u,t]=B.veh;
@@ -321,12 +346,14 @@ for(const id of ['tub','sink']) {
     const [a,b,c]=B.ops.zones,gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)-p.r-q.r;
     assert(gap(a,b)>a.r && gap(b,c)>a.r,'places apart');
     Object.assign(u,{x:-60,z:0,think:999,cool:50,hp:u.max/2});Object.assign(t,{x:60,z:0,think:999,cool:50});
-    for(const z of B.ops.zones){z.owner=owner;z.progress=owner<0?0:1;}
+    for(const z of B.ops.zones){z.owner=owner;z.progress=owner<0?0:owner===0?1:-1;}
     for(let i=0;i<60*4;i++){u.v=t.v=0;B.step(1/60);}
     return {hp:u.hp/u.max,cool:u.cool,marked:t.spotted>B.t,other:t.cool};
   };
   const none=run(-1),own=run(0);
-  assert(own.hp>none.hp && own.cool<none.cool-.5 && own.marked && !none.marked && own.other===none.other,'places pay');
+  assert.equal(none.hp,.5);assert.equal(none.marked,false);
+  assert.deepEqual(own,none,'no healing, faster reload or automatic spotting for side 0');
+  assert.deepEqual(run(1),none,'no bonus for side 1');
   assert.equal(duel('living','f22','j20',{operations:true}).ops.zones.length,0);
 }
 // Flags: raised by presence, frozen while disputed, kept when left alone, and
@@ -341,17 +368,17 @@ for(const id of ['tub','sink']) {
   t.at=a;u.at={x:a.x+3,z:a.z};run(6);assert(a.owner===0 && a.progress===1 && a.contested,'disputed');
   u.at=away;run(9);assert(a.owner===-1 && a.progress<=0,'lowered first');run(9);assert.equal(a.owner,1);
   t.at=far;for(const z of o.zones)Object.assign(z,{owner:0,progress:1});
-  run(20);assert(o.win.team===0 && o.win.t>18,'counting');
-  t.at=b;const held=o.win.t;run(3);assert(o.win.paused && o.win.t<held+1,'paused');
-  run(7);assert(b.owner===-1 && o.win.team===-1 && o.win.t===0,'count lost');
+  run(20);assert(o.win.team===0 && o.win.t>38 && o.win.t<41,'counting');
+  t.at=b;const held=o.win.t;run(3);assert(o.win.rate===1 && o.win.t>held+2 && o.win.t<held+4,'two still count');
+  run(7);assert(b.owner===-1 && o.win.team===0 && o.win.t>held+9,'majority persists');
   t.at=far;Object.assign(b,{owner:0,progress:1});run(o.win.need+2);
-  assert(B.over?.winner===0 && o.reason==='占满三点','three places win');
+  assert(B.over?.winner===0 && o.reason==='控制优势达标','three places win');
   // Nobody comes back: neither ships nor aircraft.
   const A=duel('living','f22','j20',{operations:true});A.veh[1].hp=0;A.damage(A.veh[1],1e6,A.veh[0],1,0,'missile');
   for(let i=0;i<60&&!A.over;i++)A.step(1/60);
   assert(A.over?.winner===0 && A.units.length===2,'no spare aircraft');
 }
-// The shared decoy order with an interceptor beside a deck jet.
+// Ship countermeasures stay available after the team decoy is removed.
 {
   const B=duel('pool','fujian','burke',{operations:true}),[u,e]=B.veh;
   const jet={id:9001,alive:true,team:0,carrier:u,x:0,y:2,z:0,hp:84};
@@ -359,6 +386,6 @@ for(const id of ['tub','sink']) {
   assert.equal(tactic(B,0,'decoy'),false);
   B.shots.length=0;u.flares=0;
   launchAsm(B,e,u,e.T.arms[0],0);Object.assign(B.shots[0],{x:u.x+9,z:u.z});
-  assert(tactic(B,0,'decoy') && u.flares===0 && B.flares.length>0,'free decoys');
+  assert(!tactic(B,0,'decoy'));u.flares=1;B.decoy(u);assert(u.flares===0 && B.flares.length>0,'ship countermeasures');
 }
 console.log('远距交战、舰炮装填期间垂直发射、直航鱼雷通过');

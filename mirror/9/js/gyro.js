@@ -17,7 +17,7 @@ export function gyro() {
     const across=(x,y)=>c*x-s*y, along=(x,y)=>s*x+c*y;
     const ux=across(R[6],R[7]),uy=along(R[6],R[7]),uz=R[8];
     const pose=[Math.asin(cap(-ux,1)),Math.atan2(uz,uy)];
-    now=now?now.map((v,i)=>v+Math.atan2(Math.sin(pose[i]-v),Math.cos(pose[i]-v))*.45):pose;
+    now=now?now.map((v,i)=>v+Math.atan2(Math.sin(pose[i]-v),Math.cos(pose[i]-v))*.18):pose;
     zero||=now.slice();
     if(last) {
       const d=(i,j)=>last[i]*R[j]+last[i+3]*R[j+3]+last[i+6]*R[j+6];
@@ -50,10 +50,10 @@ export function gyro() {
     centre:reset,
     /** bank and climb, each -1..1 */
     yoke() {
-      if(!on || !now || !zero)return [0,0];
+      if(!on || !now || !zero || performance.now()-seen>350)return [0,0];
       const turn=v=>Math.atan2(Math.sin(v),Math.cos(v));
-      bank=shape(turn(now[0]-zero[0]),2.2*rad,24*rad);
-      climb=shape(turn(zero[1]-now[1]),2.6*rad,20*rad);
+      bank=shape(turn(now[0]-zero[0]),4.5*rad,38*rad);
+      climb=shape(turn(zero[1]-now[1]),5*rad,34*rad);
       return [bank,climb];
     },
     /** the turn of the phone since the last call, in radians */

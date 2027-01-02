@@ -2,18 +2,23 @@
 // hit targets, including when a pinch or a turn changes the viewing angle.
 
 
+import {POSTS} from './operations.js';
 import {glyph} from './glyphs.js';
 import { seaRange } from './shipwar.js';
 import {radarRange, lockRange, visible, lastSeen} from './airspace.js';
 
 export function overviewHud({current,full,active}) {
   const layer=document.getElementById('tactics'), button=document.getElementById('overview');
+  const health=document.getElementById('health');
+  glyph(health,'health');
+  let bars=true;
+  health.onclick=()=>{bars=!bars;health.setAttribute('aria-pressed',String(bars));};
   let ctx, width, depth, extent=0, enabled=false;
   const detail=()=>current().ar.orb.td < extent*.76;
   function reset() {
     const {game,ar}=current();
     enabled=!!((game.field.surface.domain || game.battle.ops) && ar?.orb);
-    layer.hidden=button.hidden=!enabled;
+    layer.hidden=button.hidden=health.hidden=!enabled;
     glyph(button,'focus');
     if(!enabled)return;
     ctx ||= layer.getContext('2d');
@@ -87,6 +92,13 @@ export function overviewHud({current,full,active}) {
           const a=Math.PI*j/6,q=project(z.x+z.r*Math.cos(a),z.z+z.r*Math.sin(a),height);
           if(q && q[1]>p[1])p[1]=q[1];
         }
+        if(!op.mission){
+          // Keep the letter visible if the near edge of the ring is below the viewport.
+          if(p[1]+30>H && p[1]<H+100)p[1]=H-34;
+          c.save();c.font='bold 12px "Desk Title",sans-serif';c.textAlign='center';
+          c.fillStyle='#0a141adc';c.fillRect(p[0]-10,p[1]+10,20,18);
+          c.fillStyle=z.contested?'#ffd84d':col;c.fillText(POSTS[i],p[0],p[1]+23);c.restore();
+        }
         if(z.progress && Math.abs(z.progress)<1){c.fillStyle='#0a1c1dd9';c.fillRect(p[0]-26,p[1]+4,52,5);c.fillStyle=(z.progress>0)===(G.me===0)?'#75d6ff':'#ff8f72';c.fillRect(p[0]-25,p[1]+5,50*Math.abs(z.progress),3);}
       });
       if(op.mark?.alive){
@@ -131,19 +143,73 @@ export function overviewHud({current,full,active}) {
       if(prev){c.beginPath();c.moveTo(...prev);c.lineTo(x,y);c.stroke();}
       c.fillStyle=water?'#b6fcff':'#fff4b3';c.beginPath();c.arc(x,y,2.1,0,Math.PI*2);c.fill();
     }
+    // The stroke is screen-local. Confirmed paths use projected world positions.
+    function path(points){
+      if(points.length<2 || points.some(p=>!p))return;
+      c.save();c.beginPath();c.lineWidth=2;c.strokeStyle='#b8f2ff';c.setLineDash([6,4]);
+      c.moveTo(...points[0]);for(const p of points.slice(1))c.lineTo(...p);c.stroke();c.restore();
+    }
+    if(G.stroke)path(G.stroke);
+    else{
+      const leader=units.find(u=>u.alive && G.sel.has(u.id) && (u.q||u).order?.route);
+      if(leader){
+        const o=(leader.q||leader).order;
+        path([G.screen(leader,W,H),...[[o.x,o.z],...o.route.rest].map(([x,z])=>
+          G.screen({x,z,y:leader.air?leader.y:G.field.ground(x,z),air:true},W,H))]);
+      }
+    }
+    for(const p of G.battle.feints||[]){
+      if(!p.alive || p.start>G.battle.t)continue;
+      const at=G.screen(p,W,H);if(!at)continue;
+      c.save();c.strokeStyle=p.team===G.me?'#90f8ed':'#ff6048';
+      if(p.team===G.me)c.setLineDash([3,2]);
+      c.beginPath();c.ellipse(...at,9,7,0,0,2*Math.PI);c.stroke();c.restore();
+    }
+    let tag;
+    const gauges=[];
     for(const u of units){
-      if(!u.alive || u.man && squads.has(u.q))continue;
+      if(!u.alive || u.man && squads.has(u.q) || u.team!==G.me && u.hid)continue;
       const at=G.screen(u,W,H);if(!at)continue;
       const [x,y]=at;
       if(x<0 || y<0 || x>W || y>H)continue;
       if(u.man)squads.add(u.q);
-      const selected=G.sel.has(u.id),target=marked.has(u.id);
-      if(scanning && u.team!==G.me){
-        c.fillStyle='#071413c9';c.fillRect(x-13,y-26,26,4);c.fillStyle='#ffc969';c.fillRect(x-13,y-26,26*u.hp/u.max,4);
-      }
+      const inspected=G.inspected?.unit;
+      const explicit=inspected===u || u.man && inspected?.alive && inspected.q===u.q;
+      const selected=G.sel.has(u.id),target=marked.has(u.id)||explicit;
       const size=G.tank*H/(ar.orb.d*.81);
+      const top=Math.max(3,y-Math.min(42,Math.max(20,size*.56+10)));
+      if(bars && !u.faint){
+        // One bar per squad, including losses, even when the leader changes.
+        let hp=u.hp,max=u.max;
+        if(u.man){
+          hp=max=0;
+          for(const m of u.q.crew){max+=m.max;if(m.alive)hp+=Math.max(0,m.hp);}
+        }
+        gauges.push({x,y,top,repair:u.repairing,fraction:Math.max(0,Math.min(1,hp/max)),own:u.team===G.me});
+      }
+      if(explicit && !u.faint){
+        tag={x,y,top};
+        if(u.T.arm && !u.air){
+          const front=G.screen({x:u.x+Math.cos(u.a),z:u.z+Math.sin(u.a),y:u.y+.2,air:true},W,H);
+          if(front){
+            c.save();c.translate(x,y);c.rotate(Math.atan2(front[1]-y,front[0]-x));
+            c.lineWidth=3;
+            for(const [a,b,col] of [[-.93,.93,'#c9d5dc'],[.93,2.21,'#ffbe67'],[2.21,4.07,'#ff6e58'],[4.07,5.35,'#ffbe67']]){
+              c.strokeStyle=col;c.beginPath();c.arc(0,0,17,a+.04,b-.04);c.stroke();
+            }
+            c.beginPath();c.moveTo(20,-4);c.lineTo(25,0);c.lineTo(20,4);c.strokeStyle='#fff';c.stroke();c.restore();
+          }
+        }
+      }
+      const time=G.battle.t;
+      const hint=u.faint?'':u.suppressed>time?'压制':time-u.ambushAt<1.2?'伏击':time-u.hitAt<1?u.hitSide:
+        u.team===G.me && u.concealed?'伏击就绪':u.team===G.me && u.order?.withdraw?'撤退':'';
+      if(hint){
+        c.save();c.font='bold 12px "Desk Title",sans-serif';c.textAlign='center';c.strokeStyle='#131616';c.lineWidth=3;
+        c.fillStyle=hint==='背击'?'#ff8066':'#ffdc86';c.strokeText(hint,x,y+25);c.fillText(hint,x,y+25);c.restore();
+      }
       const color=target?'#d8ff3a':selected?'#ffffff':u.team===G.me?'#4cc3ff':'#ff6048';
-      if(u.spotted>G.battle.t && u.team!==G.me){
+      if((scanning || u.spotted>G.battle.t) && u.team!==G.me && !u.faint){
         c.save();c.strokeStyle='#ffd25a';c.lineWidth=2;c.beginPath();
         for(const s of [-1,1]){c.moveTo(x+s*8,y-19);c.lineTo(x,y-11);}
         c.stroke();c.restore();
@@ -177,6 +243,36 @@ export function overviewHud({current,full,active}) {
         c.lineWidth=1.5;c.strokeStyle='#12222a';c.stroke();c.fillStyle=color;c.fill();
       }
     }
+    // In a tight column, bars above the hull would cover the next vehicle.
+    const barWidth=small?16:22;
+    gauges.sort((a,b)=>a.y-b.y);
+    for(const g of gauges){
+      const side=gauges.some(p=>p!==g && Math.abs(p.x-g.x)<20 && Math.abs(p.y-g.y)<28);
+      const x=side ? g.x+(g.x<W/2?1:-1)*(15+barWidth/2) : g.x;
+      const left=Math.round(Math.max(2,Math.min(W-barWidth-2,x-barWidth/2)));
+      let top=Math.round(side?g.y-2:g.top);
+      for(const p of gauges){
+        if(p===g)break;
+        if(Math.abs(p.left-left)<barWidth+2 && Math.abs(p.row-top)<6)top=p.row+6;
+      }
+      g.left=left;g.row=top;
+      c.fillStyle='#081219eb';c.fillRect(left-1,top-1,barWidth+2,5);
+      c.fillStyle=g.own?'#51ccff':'#ff6454';
+      c.fillRect(left,top,Math.round(barWidth*g.fraction),3);
+      if(g.repair){
+        c.save();c.fillStyle='#12261e';c.fillRect(left-12,top-4,11,11);c.fillStyle='#6dffab';
+        c.fillRect(left-11,top,9,3);c.fillRect(left-8,top-3,3,9);c.restore();
+      }
+      if(tag && Math.abs(g.x-tag.x)<60 && Math.abs(g.y-tag.y)<42)tag.top=Math.min(tag.top,g.top);
+    }
+    if(tag){
+      c.save();c.font='bold 13px "Desk Title",sans-serif';c.textAlign='center';
+      const text=G.inspected.label,w=c.measureText(text).width+14;
+      const x=Math.max(w/2+4,Math.min(W-w/2-4,tag.x));
+      const y=tag.top<80?tag.y+18:tag.top-26;
+      c.fillStyle='#190f0ff2';c.fillRect(x-w/2,y,w,22);
+      c.fillStyle='#ffb8a9';c.fillText(text,x,y+16);c.restore();
+    }else G.inspected=null;
   }
   return {reset,draw,look};
 }

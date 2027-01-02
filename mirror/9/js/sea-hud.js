@@ -16,7 +16,7 @@ export function seaHud(canvas) {
     return v.z>1||v.z<-1?null:[(.5+.5*v.x)*W,(.5-.5*v.y)*H];
   };
   const text=(s,x,y,color,size=12,align='center')=>{
-    c.font='600 '+size+'px "Desk Sans",sans-serif';c.textAlign=align;
+    c.font='600 '+size+'px "Desk Title","Desk Sans",sans-serif';c.textAlign=align;
     c.lineWidth=3;c.strokeStyle='#04131acc';c.strokeText(s,x,y);c.fillStyle=color;c.fillText(s,x,y);
   };
   return function draw(G,u) {
@@ -36,6 +36,10 @@ export function seaHud(canvas) {
     c.moveTo(mid,y0+3);c.lineTo(mid-4,y0+9);c.lineTo(mid+4,y0+9);c.closePath();c.stroke();
     const hull=Math.atan2(Math.sin(u.a-yaw),Math.cos(u.a-yaw))/(Math.PI/2.6)*span;
     c.globalAlpha=1;c.fillStyle=GOLD;c.fillRect(mid+Math.max(-span,Math.min(span,hull))-1.5,y0-13,3,13);
+    const stores=u.T.carrier
+      ? '在空 '+B.jets.filter(j=>j.carrier===u&&j.alive).length+'/'+u.T.deck+' · 空射弹 '+u.wingAmmo
+      : '防空弹 '+u.samLoad+(u.T.torpedo?' · 鱼雷 '+u.tubes+(u.tubes&&u.tubeCD>0?' ('+Math.ceil(u.tubeCD)+'s)':''):'');
+    text(stores,mid,H-62,CY,12);
     // Contacts.
     for(const t of B.veh) {
       if(!t.alive||t===u||!t.T.ship||t.hid)continue;

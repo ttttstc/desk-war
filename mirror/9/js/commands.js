@@ -110,11 +110,12 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
   }
   function clear() {
     getGame().sel.clear();
+    getGame().inspected=null;
     last = null;
     arm(''); toggleAdd(false); sync();
   }
   function reset(virtual) {
-    groups.clear(); shown = ''; size = -1; turn = 0;
+    cancelRoute();groups.clear(); shown = ''; size = -1; turn = 0;
     airMap=virtual && getGame().field.surface.domain==='air';
     orbit.textContent=airMap?'框选':'旋转';glyph(orbit,airMap?'marquee':'turn');
     glyph(all,'all');glyph(multi,'add');glyph($('takeControl'),'drive');
@@ -170,12 +171,12 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
   function order(k) {
     cancelPower(); toggleAdd(false); toggleCamera(false);
     if (!getGame().sel.size) return;
-    if (k !== 'hold' && k !== 'free') return arm(k === action ? '' : k);
-    if (!getGame().command([k === 'hold' ? 'h' : 'f', ids(chosen())])) return;
+    if (k !== 'hold' && k !== 'free' && k!=='retreat') return arm(k === action ? '' : k);
+    if (!getGame().command([k==='retreat'?'retreat':k === 'hold' ? 'h' : 'f', ids(chosen())])) return;
     arm('');
   }
   for (const b of bar.querySelectorAll('[data-order]')) b.onclick = () => order(b.dataset.order);
-  const KEYS = { m:'move', g:'advance', f:'focus', h:'hold', r:'free' };
+  const KEYS = { m:'move', g:'advance', f:'focus', h:'hold', t:'retreat', r:'free' };
   addEventListener('keydown', e => {
     if (!active() || typing(e)) return;
     const k = e.key.toLowerCase(), digit = /^Digit([1-9])$/.exec(e.code)?.[1];
@@ -219,6 +220,7 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
     if (!B || !active()) return;
     const W = innerWidth, H = innerHeight, exact = pointerType === 'mouse', going = action === 'move' || action === 'advance';
     const enemy = going ? null : G.pickUnit(x,y,W,H,action === 'focus' ? 35 : exact ? 7 : 15,1-G.me);
+    G.inspected=null;
     const distance = G.beside;
     const own = button === 2 || action ? null : G.pickUnit(x,y,W,H,exact ? 7 : 15,G.me);
     if (own && (!enemy || G.beside <= distance || additive || shiftKey)) {
@@ -237,7 +239,11 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
     }
     last = null;
     const selected = chosen();
-    if (!selected.length) { if (enemy) message('先点选或框选我方部队'); return; }
+    if (enemy && !enemy.faint && !enemy.hid) {
+      const label=enemy.man ? '步兵' : enemy.type==='fpv' ? '穿越机' : called(enemy.type);
+      G.inspected={unit:enemy,label:label||'敌方装备'};
+    }
+    if (!selected.length) return;
     if (enemy) {
       const can = selected.filter(u => B.able(u,enemy));
       if (!can.length) { message('所选部队无法攻击这个目标'); return; }
@@ -260,5 +266,38 @@ export function tacticalControls({ getGame, active, cancelPower, message, look, 
       G.ping(...dest,advance ? 1 : 0); arm(''); toggleAdd(false);
     }
   }
-  return { tap, drag, hover, restore, sync, reset, disarm:() => arm(''), get camera(){return airMap ? !camera && !additive : camera;}, get armed(){return !!action;} };
+  // Keep the corners of a stroke, with at most five destinations on the wire.
+  function trace(p,W,H){
+    const G=getGame(),stroke=G.stroke??=[];
+    if(!stroke.length)stroke.push([p.x0,p.y0]);
+    const last=stroke.at(-1);
+    if(Math.hypot(p.x-last[0],p.y-last[1])>6)stroke.push([p.x,p.y]);
+  }
+  function cancelRoute(){getGame().stroke=null;}
+  function finishRoute(p,send){
+    const G=getGame(),stroke=G.stroke||[];cancelRoute();
+    if(!send || !active() || !chosen().length)return;
+    while(stroke.length>2){
+      let min=Infinity,k=1;
+      for(let i=1;i<stroke.length-1;i++){
+        const [a,b]=stroke[i-1],[x,y]=stroke[i],[c,d]=stroke[i+1];
+        const t=Math.max(0,Math.min(1,((x-a)*(c-a)+(y-b)*(d-b))/((c-a)**2+(d-b)**2||1)));
+        const error=Math.hypot(x-a-t*(c-a),y-b-t*(d-b));
+        if(error<min){min=error;k=i;}
+      }
+      if(min>13 && stroke.length<=6)break;
+      stroke.splice(k,1);
+    }
+    const target=G.pickUnit(p.x,p.y,innerWidth,innerHeight,10,1-G.me);
+    const path=[];
+    for(const [x,y] of stroke.slice(1)){
+      const hit=G.pickTable(x/innerWidth,y/innerHeight);
+      if(hit && G.field.idx(...hit)>=0)path.push([short(hit[0]),short(hit[1])]);
+    }
+    if(!path.length || !G.command(['route',path,target&&!target.faint&&!target.hid?target.id:0,ids(chosen())])){
+      message('请在战场内绘制路线');return;
+    }
+    G.ping(...path.at(-1),0);
+  }
+  return {trace,finishRoute,cancelRoute,get canRoute(){return !!getGame().sel.size && !action && !camera && !additive;}, tap, drag, hover, restore, sync, reset, disarm:() => arm(''), get camera(){return airMap ? !camera && !additive : camera;}, get armed(){return !!action;} };
 }

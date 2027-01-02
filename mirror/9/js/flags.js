@@ -2,11 +2,12 @@
 // progress of the capture, so a glance tells who is taking what: the old flag
 // comes down, the new one goes up, and it stays when the troops move on.
 import * as T from 'three';
+import {POSTS} from './operations.js';
 
 const TINT=[['#0f6fc0','#083e78'],['#cc2f1c','#741208']], RING=['#5cc4ff','#ff7a5c'], IDLE='#f3ead0';
 const HIGH=2.5, WIDE=1.25, TALL=.78;
 
-/** the sign of a place on its cloth: spanner, radar, shells */
+/** Same letter as the overview and capture bar. */
 function cloth(kind,side){
   const c=document.createElement('canvas');c.width=256;c.height=160;
   const g=c.getContext('2d'),[a,b]=TINT[side],fill=g.createLinearGradient(0,0,0,160);
@@ -14,16 +15,8 @@ function cloth(kind,side){
   g.fillStyle='#ffffff1c';for(let x=-160;x<256;x+=34){g.beginPath();g.moveTo(x,160);g.lineTo(x+160,0);g.lineTo(x+174,0);g.lineTo(x+14,160);g.fill();}
   g.strokeStyle='#ffffffd8';g.lineWidth=7;g.strokeRect(9,9,238,142);
   g.translate(128,80);g.fillStyle=g.strokeStyle='#fff';g.lineCap='round';g.lineJoin='round';
-  if(kind===0){
-    g.rotate(-.72);g.lineWidth=19;g.beginPath();g.moveTo(-30,0);g.lineTo(34,0);g.stroke();
-    g.lineWidth=13;for(const [x,a0] of [[-46,2.4],[48,-.74]]){g.beginPath();g.arc(x,0,17,a0+.75,a0+5.5);g.stroke();}
-  }else if(kind===1){
-    g.lineWidth=9;for(const r of [22,40,58]){g.beginPath();g.arc(0,34,r,-Math.PI*.8,-Math.PI*.2);g.stroke();}
-    g.beginPath();g.arc(0,34,9,0,7);g.fill();
-  }else for(const x of [-34,0,34]){
-    g.beginPath();g.moveTo(x-11,6);g.quadraticCurveTo(x-10,-32,x,-46);g.quadraticCurveTo(x+10,-32,x+11,6);g.fill();
-    g.fillRect(x-11,13,22,32);
-  }
+  g.font='bold 136px sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillText(POSTS[kind],0,7);
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
 }
 export class Flags {

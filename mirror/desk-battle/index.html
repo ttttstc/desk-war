@@ -648,7 +648,7 @@ h1,h1 span{line-height:1.08}
 }
 </style>
 <link rel="stylesheet" href="../desk.css">
-<script src="../desk.js"></script>
+<script src="../commander.js"></script><script src="../desk.js"></script>
 <body class="dw-squad">
 <script>
 window.touchGame=navigator.maxTouchPoints>0&&(matchMedia('(pointer: coarse)').matches||Math.min(screen.width,screen.height)<900);
@@ -661,7 +661,7 @@ document.documentElement.classList.toggle('touch',touchGame);
   <div id="modebar"><button id="mode" title="切换模式 · T"></button><div id="roster"></div></div>
   <div id="score">
    <div class="team friendly"><span><i data-icon="atlas"></i> <em id="allyName">蓝队 · 我方</em> <i id="ours"></i></span><div class="ticks"><div id="blueBar"></div></div></div>
-   <b id="blue">0</b><div id="phase"><span id="roundNo">第 1 回合</span><time id="clock">0:45</time></div><b id="red">0</b>
+   <b id="blue">0</b><div id="phase"><span id="roundNo">第 1 回合</span><time id="clock">1:45</time></div><b id="red">0</b>
    <div class="team hostile"><span><i id="theirs"></i> <em id="rivalName">红队</em> <i data-icon="ember"></i></span><div class="ticks"><div id="redBar"></div></div></div>
   </div>
   <div id="goal"></div><div id="callout" role="status"></div><div id="feed"></div>
@@ -725,17 +725,22 @@ document.documentElement.classList.toggle('touch',touchGame);
   </nav></footer>
  </div>
  <div id="sheet" hidden>
-  <h2 id="title">操作说明</h2><p id="brief">率先击败 8 人或在 45 秒结束时领先即可获胜。先赢两回合的一方赢得比赛。</p>
+  <h2 id="title">操作说明</h2><p id="brief">率先击败 24 人或在 105 秒结束时领先即可获胜。先赢两回合的一方赢得比赛。</p>
   <div id="plan" hidden>
-   <div id="rules"><p>先击杀 <strong>8 人</strong>获胜。<br><strong>45 秒</strong>后比分领先者获胜，平分则加时。</p>
-    <p>先赢下<strong>两回合</strong>即可赢得比赛。</p></div>
-   <div id="armies">
-    <label><canvas width="320" height="360"></canvas><span>我方 · 蓝队<select aria-label="蓝队国家"></select><small></small></span></label>
-    <label><canvas width="320" height="360"></canvas><span>对手 · 红队<select aria-label="红队国家"></select><small></small></span></label>
+   <div id="rules">
+    <p>三局两胜　<span>先击败 24 人，或在 105 秒结束时领先。平分加时。</span></p>
+    <div class="levels" role="group" aria-label="小队难度">
+     <label><input type="radio" name="level" value="easy" checked><span>简单</span></label>
+     <label><input type="radio" name="level" value="hard"><span>困难</span></label>
+    </div>
    </div>
-   <div id="kits"><p id="selectKit">为全队 6 名士兵选择加成</p><div id="kitButtons" role="group" aria-labelledby="selectKit">
+   <div id="armies">
+    <label><canvas width="320" height="360"></canvas><span>我方　蓝队<select aria-label="蓝队国家"></select><small></small></span></label>
+    <label><canvas width="320" height="360"></canvas><span>对手　红队<select aria-label="红队国家"></select><small></small></span></label>
+   </div>
+   <div id="kits"><p id="selectKit">全队加成</p><div id="kitButtons" role="group" aria-labelledby="selectKit">
    <button data-kit="Assault" aria-pressed="true"><i data-icon="rifle"></i>突击<small>换弹仅需 0.82 秒</small></button>
-   <button data-kit="Medic" aria-pressed="false"><i data-icon="medic"></i>医疗<small>脱战 4 秒后逐渐恢复至 75 点生命</small></button>
+   <button data-kit="Medic" aria-pressed="false"><i data-icon="medic"></i>医疗<small>脱战 4 秒后恢复至 75 点</small></button>
    <button data-kit="Reserve" aria-pressed="false"><i data-icon="reserve"></i>增援<small>阵亡后 2 秒重返战场</small></button>
    </div></div>
    <p id="training"></p>
@@ -57387,7 +57392,7 @@ else Object.assign(globalThis,{workshopLayout,workshop});
 'use strict';
 // Pure match state. Check once per complete physics step so simultaneous hits are fair.
 function createMatch(){
- const limit=45,target=8,needed=2,wins=[0,0],history=[];
+ const limit=105,target=24,needed=2,wins=[0,0],history=[];
  let result=null,overtime=false;
  function update(score,time){
   if(result)return result;
@@ -57818,6 +57823,9 @@ function makeFight(seed=830,Board){
  }
  function damage(v,dmg,source,power,isBlast){
   if(v.dead||v.safe>t)return;
+  // More time to break contact, use smoke and rotate the squad.
+  dmg*=.83;
+  if(!v.team)dmg*=pad.hard ? 1.12 : pad.supportUntil>t ? .8 : .95;
   if(isBlast)dmg*=v.army.blast||1;
   else{
    dmg*=v.army.bullet||1;
@@ -57866,7 +57874,10 @@ function makeFight(seed=830,Board){
    const k=((o.x-u.x)*(v.x-u.x)+(o.z-u.z)*(v.z-u.z))/(d*d);
    return k>0&&k<1&&Math.hypot(o.x-mix(u.x,v.x,k),o.z-mix(u.z,v.z,k))<.34&&eyes(o).y>mix(e.y,end.y,k)-.1
   }))return;
-  const chance=clamp(.29-.012*d-.026*u.speed-.015*v.speed-.11*u.heat,.051,.34);
+  // On hard the opposing team leads moving targets more accurately,
+  // especially when firing from cover. Smoke and walls still block fire.
+  const aimedBonus=pad.hard && u.team ? .069 : 0;
+  const chance=clamp(.29+aimedBonus-.012*d-.026*u.speed-.015*v.speed-.11*u.heat,.051,.37);
   const aimed=random()<chance;
   if(!aimed){
    end=P(v.x+random()*2.02-1.01,v.z+random()*2.02-1.01,random()<.72?.055:end.y+random()*.44);
@@ -57951,7 +57962,7 @@ function makeFight(seed=830,Board){
    if(!dest)continue;
    u.cover=u.peek=null;u.order={dest,until:t+dist(u,dest)/2+11};
    taken.add(dest);out.push(dest)
-  }return out
+  }if(out.length)pad.supportUntil=t+18;return out
  }
  function action(kind,p){
   const u=units[pad.id];
@@ -57959,7 +57970,7 @@ function makeFight(seed=830,Board){
   if(kind==='roll'){
    if(t<pad.dodge)return false;
    const a=pad.x||pad.z?Math.atan2(pad.x,pad.z):u.face;
-   u.rx=Math.sin(a);u.rz=Math.cos(a);u.dash=.51;pad.dodge=t+2.5;return true
+   u.rx=Math.sin(a);u.rz=Math.cos(a);u.dash=.51;pad.supportUntil=t+18;pad.dodge=t+2.5;return true
   }
   if(u.reload>0)return false;
   if(kind==='reload'){if(u.ammo>=16)return false;reload(u);return true}
@@ -57967,7 +57978,7 @@ function makeFight(seed=830,Board){
   const d=dist(u,p),s=Math.min(1,14/Math.max(.001,d));
   const goal=P(mix(u.x,p.x,s),mix(u.z,p.z,s));
   u.wind={goal,smoke:kind==='smoke',start:t,player:true};
-  u.nextShot=t+.96;pad[kind]=t+(kind==='smoke'?14:9);
+  u.nextShot=t+.96;pad.supportUntil=t+18;pad[kind]=t+(kind==='smoke'?14:9);
   event('prime',u.x,1.54,u.z,{id:u.id});return true
  }
  function trigger(u){
@@ -57991,13 +58002,14 @@ function makeFight(seed=830,Board){
   if(victim)end=P(e.x+dx*best,e.z+dz*best,mix(e.y,end.y,best));
   const cover=trace(e,end);
   if(cover){victim=null;end=cover;stats.blocked++}
-  u.fire=.084;u.ammo--;u.nextShot=t+.117;stats.shots++;pad.shots++;
+  u.fire=.084;u.ammo--;u.nextShot=t+.117;stats.shots++;pad.shots++;pad.supportUntil=t+18;
   if(!u.ammo){reload(u)}
   event('shot',u.x,e.y,u.z,{id:u.id,team:0,end,hit:!!victim,cover:cover?.name});
   if(victim){stats.tags++;damage(victim,31+random()*7,u,1.56,false)}
  }
  function tick(){
   t=(++step)/60;stats.ticks=step;
+  if(pad.id>=0 && (pad.fire||pad.x||pad.z))pad.supportUntil=t+18;
   for(let i=clouds.length-1;i>=0;i--){
    const c=clouds[i],s=t-c.start;c.x+=D*.16;
    c.radius=2.03*Math.max(0,Math.min(1,s*1.45,(4.9-s)*.86));if(s>4.9)clouds.splice(i,1)
@@ -59950,7 +59962,7 @@ window.roundUI=function($){
   show('rules',!round);show('recap',round||end);
   show('quality',false);
   const next=match.number+Number(round);
-  let title='第 '+next+' 回合',brief='回合规则';
+  let title='小队备战',brief='回合规则';
   if(pause){
    title='已暂停';
    const left=Math.max(0,Math.ceil(match.limit-w.time()));
@@ -59970,6 +59982,7 @@ window.roundUI=function($){
    const ordered=end?match.history.reduce((s,h)=>s+h.ordered,0):p.ordered;
    const stats=[count(end?total:p.kills,'击杀'),count(end?assists:p.assists,'助攻'),count(end?match.history.reduce((s,h)=>s+h.deaths,0):p.deaths,'阵亡')];
    if(ordered)stats.push(count(ordered,'击杀')+'（指挥）');
+   if(end&&match.reward)brief+=' · '+match.reward;
    set('stats',(end?'全场战绩':'本回合战绩')+'   ·   '+stats.join('    /    '))
   }
   set('title',title);set('brief',brief);
@@ -59977,10 +59990,10 @@ window.roundUI=function($){
    $('mobileSound').hidden=!pause;
    $('phoneGuide').hidden=!pause
   }
-  set('selectKit',round?'第 '+next+' 回合   ·   小队加成':'为全队 6 名士兵选择加成');
+  set('selectKit',round?'第 '+next+' 回合   ·   小队加成':'全队加成');
   set('training',command?'拖动框选，右键移动。按 T 接管士兵。':round?'G 手雷　/　F 烟雾弹　/　空格 翻滚　/　T 指挥':'WASD 移动，按住左键开火，按 T 指挥小队。');
   if(touchGame)set('training',command?'点选士兵，再点桌面让他移动。':'左手拖动摇杆移动，右手按住开火射击。');
-  set('begin',pause?'继续':end?'再来一场':round?'开始第 '+next+' 回合':'开始第一回合');
+  set('begin',pause?'继续':end?'再来一场':round?'开始第 '+next+' 回合':'开始战斗');
   $('sheet').scrollTop=0;
   $('begin').title='回车';document.activeElement?.blur()
  }
@@ -60013,7 +60026,7 @@ window.roundUI=function($){
   if(lastSecond!==left||a!==lastScore[0]||b!==lastScore[1]||hold!==lastScore[2]){
    const [ours,theirs]=match.wins;
    set('roundNo','第 '+match.number+' 回合');
-   set('clock',hold?'暂停':match.overtime?'加时':'0:'+String(left).padStart(2,'0'));
+   set('clock',hold?'暂停':match.overtime?'加时':Math.floor(left/60)+':'+String(left%60).padStart(2,'0'));
    $('clock').classList.toggle('critical',left<=10||match.overtime);
    set('ours',pips(ours));set('theirs',pips(theirs));
    for(const [i,id] of ['blue','red'].entries()){
@@ -60023,7 +60036,7 @@ window.roundUI=function($){
     $(id+'Bar').style.width=Math.min(100,100*w.score[i]/match.target)+'%'
    }
    let goal=match.overtime?'加时赛　/　下一次击杀决胜':
-    Math.max(a,b)===7?(a===b?'下一次击杀决胜':a>b?'再击杀 1 人即可获胜':'红队再击杀 1 人即可获胜'):
+    Math.max(a,b)===match.target-1?(a===b?'下一次击杀决胜':a>b?'再击杀 1 人即可获胜':'红队再击杀 1 人即可获胜'):
     left<=10?(a===b?'平分　/　抢占先机':a>b?'领先 '+(a-b)+' 人　/　保持优势':'落后 '+(b-a)+' 人　/　抓紧进攻'):
     '我方还需击杀 '+(match.target-a)+' 人';
    if(match.result)goal=(match.result.winner?'红队':'蓝队')+'赢得第 '+match.number+' 回合';
@@ -60231,7 +60244,7 @@ function portrait(team,canvas){
 const sides=[...document.querySelectorAll('#armies label')];
 function showSide(label,team){
  const a=lineup[team];
- label.querySelector('small').textContent=a.gear+'\n'+a.bonus;
+ label.querySelector('small').textContent=a.gear+' · '+a.bonus;
  $(team?'rivalName':'allyName').textContent=a.name+(team?' · 红队':' · 蓝队');
  portrait(team,label.querySelector('canvas'));
  if(team)return;
@@ -60312,6 +60325,7 @@ function begin(){
   if(!sound&&window.soundOn&&!sessionPrefs.getItem('desk9.mute'))toggleAudio();
   else audioIcon();
   if(sound)spectator.pause(false);pad.kit=panel.kit;
+  pad.hard=document.querySelector('#rules input:checked').value==='hard';
   if(command){w.take(-1);all()}else choose(2);
   panel.clear();state='count';countAt=performance.now();countValue=0
  }else{
@@ -60463,7 +60477,7 @@ function ring(p,r,color,ratio=1){
  ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*ratio,0,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=2.7;ctx.stroke()
 }
 function text(p,msg,color='white',size=19){
- ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=(size*1.08)+'px "Desk Sans","PingFang SC","Microsoft YaHei",sans-serif';msg=String(msg).toUpperCase();
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=(size*1.08)+'px "Desk Title","Desk Sans","PingFang SC","Microsoft YaHei",sans-serif';msg=String(msg).toUpperCase();
  ctx.lineWidth=4;ctx.strokeStyle=ink;ctx.strokeText(msg,p.x,p.y);ctx.fillStyle=color;ctx.fillText(msg,p.x,p.y)
 }
 function overlay(){
@@ -60635,6 +60649,7 @@ function loop(ms){
   if(match.result){
    if(inWheel)chooseWheel(null);
    Object.assign(match.result,{kills:pad.kills,assists:pad.assists,deaths:pad.deaths,ordered:pad.ordered});
+   if(match.result.over)match.reward=Commander.finish(match,!match.result.winner);
    state='finish';finishAt=ms;clearInput();
    panel.callout(match.result.winner?'本回合失利':'本回合获胜',clock(),2);
    spectator.cue(match.result.winner?'alert':'point')

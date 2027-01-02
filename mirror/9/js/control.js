@@ -122,7 +122,8 @@ export function manualGunner(B,u,dt,gravity) {
       u.wing=wings[(wings.indexOf(u.wing || T.carrier)+1)%wings.length];
     }
     h.swap=0;
-    if(!t) h.reason='等待目标';
+    if(!u.wingAmmo) h.reason='空射弹耗尽';
+    else if(!t) h.reason='等待目标';
     else if(!plotted(t)) h.reason='只有电磁信号 · 开雷达或靠近';
     else if(d>reach) h.reason='超出航程';
     else if(h.fire) launchWing(B,u,t);
