@@ -3,7 +3,7 @@
 // What goes out is always the whole present state, never a change of it, so a message that was lost, late or doubled does no harm.
 import { checked } from './army.js';
 
-export const PROTOCOL = 'desk-war-13', TURN = 4, STEP = 1 / 60;
+export const PROTOCOL = 'desk-war-14', TURN = 4, STEP = 1 / 60;
 const LOW = 3, HIGH = 14, SUMS = 16, AWAY = 30, GONE = 45, FULL = 3900, LOAD = 12000;      // turns of delay; every how many turns the two fights are compared; seconds until the computer takes over, until a partner who is not in a fight counts as gone; bytes in one message; letters of a scanned table in one message
 const int = v => Number.isInteger(v), size = o => JSON.stringify(o).length, dice = () => Math.random() * 0x3fffffff | 0;
 const buf = new Float64Array(1), two = new Uint32Array(buf.buffer);
@@ -62,7 +62,7 @@ export class Duel {
 
   // ---- finding each other ----
   seek() { this.reset(); this.phase = 'seek'; this.born = Date.now() + Math.random(); this.push(); this.hear(); }
-  reset() { Object.assign(this, { phase: 'idle', foe: null, mate: null, g: null, side: 0, n: 0, budget: this.want || 50, table: this.wantTable || 0, set: 0, locked: false, build: null, setup: null, places: [null, null], z: dice(), heard: null, silence: 0, dirty: false, B: null, bye: false, foeSet: false, box: null, sent: 0, crate: null, vt: 0, swept: 0, foeSwept: 0 }); this.fresh(); this.e = 0; this.keep = false; }
+  reset() { Object.assign(this, { phase: 'idle', foe: null, mate: null, g: null, side: 0, n: 0, budget: this.want || 100, table: this.wantTable || 0, set: 0, locked: false, build: null, setup: null, places: [null, null], z: dice(), heard: null, silence: 0, dirty: false, B: null, bye: false, foeSet: false, box: null, sent: 0, crate: null, vt: 0, swept: 0, foeSwept: 0 }); this.fresh(); this.e = 0; this.keep = false; }
   leave() { if (this.phase === 'idle') return; const out = this.g ? { v: PROTOCOL, g: this.g, f: this.foe, n: this.n, x: 1, y: ++this.y } : null; this.reset(); this.wire.put(out); if (out) setTimeout(() => { if (this.phase === 'idle') this.wire.put(null); }, 4000); }
   /** everybody asks the one who has waited longest, and only that one chooses, so nobody ends up between two. Whoever does not answer for four seconds is passed over for a while */
   match() {

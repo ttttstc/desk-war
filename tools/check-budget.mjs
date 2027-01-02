@@ -19,7 +19,7 @@ function fight(a,b,seed,seat) {
   assert(g.over);
   return g.over.winner===seat?'胜':g.over.winner<0?'平':'负';
 }
-for(const [base,max,extra] of [[50,53,'mortar'],[100,108,'zbl08'],[150,162,'df26'],[200,216,'ztz100']]){
+for(const [base,max,extra] of [[50,53,'mortar'],[100,108,'zbl08'],[200,216,'ztz100'],[300,324,'ztz100']]){
   const results=[[],[]];
   for(const seed of [131,241]){
     let x=seed;

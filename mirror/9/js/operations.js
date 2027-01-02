@@ -93,7 +93,7 @@ function reinforce(B,s,authorize=()=>true) {
 
 // Replace a lost slot, never append another score-bearing slot.
 export function reserves(B,base) {
-  const o=B.ops, cap=({50:3,100:8,150:12,200:16})[base];
+  const o=B.ops, cap=({50:3,100:8,200:16,300:22})[base];
   if(!o || o.mission || B.over || B.support || B.t<45 || o.limit-B.t<30 ||
     o.lost[0]<o.total[0]*.4 || (o.win?.team>=0 && o.win.need-o.win.t<=10*Math.abs(o.win.rate)) ||
     !B.alive(0).length || !B.alive(1).length)return [];

@@ -5,7 +5,7 @@ import { EQUIPMENT, NATIONS } from './arsenal.js';
 import { MGS, PERKS, TYPES } from './battle.js';
 import { wingArm } from './shipwar.js';
 import { MAN } from './squads.js';
-import { MOST, BUDGETS, SHOP, KINDS, ALL, HERO, worth, many, units, fits, forces, autoTake, autoArmy, rank, homecoming, famed, sign, tally, branch, eligible, origin, rivals } from './army.js';
+import { MOST, BUDGETS, STANDARD, points, SHOP, KINDS, ALL, HERO, worth, many, units, fits, forces, autoTake, autoArmy, rank, homecoming, famed, sign, tally, branch, eligible, origin, rivals } from './army.js';
 
 const $ = s => document.querySelector(s), any = () => Math.random(), el = (n, c, t) => { const e = document.createElement(n); if (c) e.className = c; if (t != null) e.textContent = t; return e; };
 /** army: new units and strikes; vets: all veterans at home; along: the ids of those who come along; builds: armies with a streak or a name; sent: the army of the last fight */
@@ -39,7 +39,7 @@ export const muster = {
     for (const b of $('#armySide').children) b.setAttribute('aria-pressed', +b.dataset.side === +enemy);
     $('#roleFilter').value = ''; filterCards(''); paint();
   },
-  changed: null, budget: 50, army: {}, vets: [], along: [], builds: [], sent: null, hand: false,
+  changed: null, budget: STANDARD, army: {}, vets: [], along: [], builds: [], sent: null, hand: false,
   get team() { return this.along.map(id => this.vets.find(v => v.id === id)).filter(v => v && (v.nation || '') === this.nation && eligible(v.k,this.domain,this.nation)); }, get worth() { return worth(this.army, this.team); }, get key() { const V = this.team; return this.nation + '/' + KINDS.map(k => many(this.army, k, V)).join(); }, get build() { return { nation:this.nation, b: this.budget, a: { ...this.army }, v: this.team.map(v => [v.k, rank(v), v.id]) }; }, forces() { return forces(this.army, this.team, this.nation); },
   /** other points: an army that used all of them, or is now too dear, is picked anew */
   limit(b) {
@@ -90,23 +90,22 @@ function validBag(a, nation, budget) {
 }
 function restore(domain) {
   muster.domain = domain;
-  if (domain === 'sea') muster.budget = 100;   // open water has room for a whole task group
   try {
     const q = JSON.parse(localStorage.getItem(keyFor()));
-    if (BUDGETS.includes(q?.b)) {
+    if (points(q?.b)) {
       muster.nation = validNation(q.nation);
-      muster.budget = q.b; muster.hand = !!q.h;
+      muster.budget = points(q.b); muster.hand = !!q.h;
       muster.vets = (q.v || []).map(v=>v && ({...v,k:savedKey(v.k,validNation(v.nation))})).filter(v => v?.n >= 1 && v.id > 0 && KINDS.includes(v.k) &&
         eligible(v.k,domain,validNation(v.nation))).map(v => ({ id:v.id|0, k:v.k, n:v.n|0, f:v.f|0,
         nation:validNation(v.nation), rescued:!!v.rescued, ...(v.name ? {name:clean(v.name)} : {}) }));
       for (const s of q.s || []) {
-        if (!s?.key || !s.a || !Array.isArray(s.v) || !BUDGETS.includes(s.b)) continue;
-        const nation = validNation(s.nation), a = validBag(s.a,nation,cap(s.b));
+        if (!s?.key || !s.a || !Array.isArray(s.v) || !points(s.b)) continue;
+        const nation = validNation(s.nation), a = validBag(s.a,nation,cap(points(s.b)));
         const v = s.v.map(e=>Array.isArray(e)?[savedKey(e[0],nation),...e.slice(1)]:e).filter(e => Array.isArray(e) && KINDS.includes(e[0]) &&
           eligible(e[0],domain,nation) && e[1] > 0 && e[1] <= HERO).slice(0,100);
         if (!v.length && !units(a)) continue;
         const key = sign({nation,a,v});
-        if (!muster.builds.some(o => o.key === key)) muster.builds.push({key,nation,b:s.b,a,v,
+        if (!muster.builds.some(o => o.key === key)) muster.builds.push({key,nation,b:points(s.b),a,v,
           now:s.now|0,best:s.best|0,won:s.won|0,...(s.name ? {name:clean(s.name)} : {})});
       }
       muster.army = validBag(q.a,muster.nation,muster.cap);

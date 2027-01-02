@@ -6,7 +6,9 @@ import { infantry, roleOf } from './infantry.js';
 import { EQUIPMENT, NATIONS } from './arsenal.js';
 import { TYPES, PERKS } from './battle.js';
 
-export const BUDGETS = [50, 100, 150, 200];
+export const BUDGETS = [50, 100, 200, 300], STANDARD = 100;
+/** points of a saved army; the former 150 goes on as 200, so that nothing saved is lost */
+export const points = b => b === 150 ? 200 : BUDGETS.includes(b) ? b : 0;
 // price; `max`: as many of one kind for every 50 points as the COMPUTER takes, so that its armies stay mixed (the player is limited by the points alone); what it is for: a = holds the ground, s = strikes, f = fast or cheap, u = in the air, g = shoots at aircraft
 export const SHOP = {
   squad: { cost: 5, max: 6, as: 'a' }, operator: { cost: 2, max: 2, as: 'f' }, mortar: { cost: 3, max: 3, as: 'f' }, sam: { cost: 3, max: 2, as: 'g' }, sniper: { cost: 2, max: 2, as: 'f' }, biker: { cost: 3, max: 3, as: 'f' }, pickup: { cost: 6, max: 3, as: 'g' },
