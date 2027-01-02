@@ -9,17 +9,16 @@ const maps=[...battlefields([]),...Array.from(originalDesk,([id,scale])=>({id,s:
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const ratios=[];
 for(const {id,s,scale} of maps){
-  if(s.domain==='air')continue;
-  const sea=s.domain==='sea';
-  for(const ratio of SCALES[s.domain||'land']){
-    const field=new Field(s,sea?scale*ratio:tableScale(id,scale,ratio,1));
-    const B=new SquadBattle(field,{army:sea?[['burke'],['kunming']]:[['ztz99a'],['abrams']],
+  if(s.domain)continue;
+  for(const ratio of SCALES.land){
+    const field=new Field(s,tableScale(id,scale,ratio,1));
+    const B=new SquadBattle(field,{army:[['ztz99a'],['abrams']],
       operations:true,human:2,viewer:[0,9],men:[0,0]});
     const {zones}=B.ops,{minx,maxx,minz,maxz}=field.bounds,h=B.half;
     const tag=id+' '+ratio;
     // Compare with the old perpendicular line after snapping around obstacles.
     const old=[-1,0,1].map(k=>{
-      const offset=Math.min(maxx-minx,maxz-minz)*k*(sea ? .33 : .43);
+      const offset=Math.min(maxx-minx,maxz-minz)*k*.43;
       const [x,z]=field.nearBerth(h.x-offset*h.dz,h.z+offset*h.dx,.56);
       return {x,z};
     });

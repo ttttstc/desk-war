@@ -4,7 +4,6 @@ import { Vector3 } from 'three';
 import { EQUIPMENT } from './arsenal.js';
 import { visible } from './airspace.js';
 import { plotted, seaRange } from './shipwar.js';
-import { airScale } from './arena.js';
 import { lengthText } from './flight-hud.js';
 
 const CY='#9ff0ff',RED='#ff7d68',GOLD='#ffd76a',GREEN='#a7f3c4';
@@ -23,7 +22,7 @@ export function seaHud(canvas) {
     const B=G.battle,cam=G.cam,d=Math.min(2,devicePixelRatio||1);
     if(W!==innerWidth||H!==innerHeight||D!==d){W=innerWidth;H=innerHeight;D=d;canvas.width=W*D;canvas.height=H*D;}
     c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);
-    const unit=airScale(G.surface.table,G.tank).unit, lock=u.hand.lock, range=u.T.carrier?u.T.range[1]:seaRange(u);
+    const lock=u.hand.lock, range=u.T.carrier?u.T.range[1]:seaRange(u);
     // Bearing tape: which way the hull points, against the direction of view.
     const yaw=u.hand.yaw,mid=W/2,y0=H-22,span=Math.min(120,W*.15);
     c.strokeStyle=CY;c.lineWidth=1.3;c.globalAlpha=.75;c.beginPath();
@@ -38,7 +37,7 @@ export function seaHud(canvas) {
     c.globalAlpha=1;c.fillStyle=GOLD;c.fillRect(mid+Math.max(-span,Math.min(span,hull))-1.5,y0-13,3,13);
     const stores=u.T.carrier
       ? '在空 '+B.jets.filter(j=>j.carrier===u&&j.alive).length+'/'+u.T.deck+' · 空射弹 '+u.wingAmmo
-      : '防空弹 '+u.samLoad+(u.T.torpedo?' · 鱼雷 '+u.tubes+(u.tubes&&u.tubeCD>0?' ('+Math.ceil(u.tubeCD)+'s)':''):'');
+      : u.T.sams.map((l,i)=>l.name+' '+u.cells[i]).join(' · ')+(u.T.torpedo?' · 鱼雷 '+u.tubes+(u.tubes&&u.tubeCD>0?' ('+Math.ceil(u.tubeCD)+'s)':''):'');
     text(stores,mid,H-62,CY,12);
     // Contacts.
     for(const t of B.veh) {
@@ -70,7 +69,7 @@ export function seaHud(canvas) {
       c.stroke();
       if(main) {
         text((EQUIPMENT[t.type]?.short||'')+'  '+Math.ceil(100*t.hp/t.max)+'%',x,y-s*.62-20,'#fff1da',13);
-        text(lengthText(far*unit)+(ok?'':' · 射程外'),x,y-s*.62-6,ok?CY:GOLD,12);
+        text(lengthText(far,'sea')+(ok?'':' · 射程外'),x,y-s*.62-6,ok?CY:GOLD,12);
       }
       c.globalAlpha=1;
     }
@@ -96,7 +95,7 @@ export function seaHud(canvas) {
       }
       c.strokeStyle=RED;c.lineWidth=me?1.9:1.1;c.globalAlpha=me?1:.6;
       c.beginPath();c.moveTo(x,y-8);c.lineTo(x+8,y);c.lineTo(x,y+8);c.lineTo(x-8,y);c.closePath();c.stroke();
-      if(s===first)text(lengthText(near*unit),x,y-12,'#ffd9cf',11);
+      if(s===first)text((s.name?s.name+'  ':'')+lengthText(near,'sea'),x,y-12,'#ffd9cf',11);
       c.globalAlpha=1;
     }
     if(mine)text(mine+' 枚飞行中 · '+Math.max(1,Math.round(soon))+' 秒命中',W/2,H-44,GREEN,12);

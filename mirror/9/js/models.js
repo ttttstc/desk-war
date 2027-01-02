@@ -67,10 +67,25 @@ export function vehicleMaterial(M, team) {
   const T = TEAM[team], m = new THREE.MeshStandardMaterial({ map: M.map, normalMap: M.normalMap, roughnessMap: M.rm, metalnessMap: M.rm, roughness: 1, metalness: 1, envMapIntensity: 1.0, shadowSide: THREE.DoubleSide }); if (M.meta.objN) m.normalMapType = THREE.ObjectSpaceNormalMap;
   const u = m.userData.u = { uBurn: { value: 0 }, uHeat: { value: 0 }, uTint: { value: new THREE.Vector3(...T.tint) }, uGlow: { value: new THREE.Vector3(...T.glow) }, uPower: { value: M.emissive ? 1 : 0 }, uNoise: { value: noise }, uDirt: { value: .35 }, uTime: { value: 0 }, uLow: { value: M.parts.turret ? 0 : -M.size[1] * .5 } };
   if (M.meta.armory) u.uTint.value.setScalar(1.08);
+  // Aircraft and ships wear their own grey, clean, with seams and fasteners drawn
+  // finer than any picture of the whole hull could hold them.
+  const domain = EQUIPMENT[M.name]?.domain; u.uFine = { value: domain === 'air' ? 14 : domain === 'sea' ? 7 : 0 };
+  if (domain === 'air') { u.uTint.value.set(...(team ? [1.0, 1.05, 1.1] : [.99, 1.16, 1.4])); u.uDirt.value = .05; }
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u, ROOM);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOb, vWo; varying float vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOb = position * length(modelMatrix[0].xyz); vOn = normal.y; vWo = (modelMatrix * vec4(position, 1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      uniform float uFine; float gSeam, gPlate;
+      float h1(float n){ return fract(sin(n * 91.345) * 47453.5453); }
+      // Plates in rows, each row cut at its own places. x: the seam, y: the tone of the plate, z: its fasteners
+      vec3 plates(vec2 p){
+        float row = floor(p.y), len = 1. + 1.7 * h1(row + 3.), x = p.x / len + h1(row * 1.7), col = floor(x), id = h1(col * 7.3 + row * 13.1);
+        vec2 d = vec2((.5 - abs(fract(x) - .5)) * len, .5 - abs(fract(p.y) - .5)); float w = max(fwidth(p.x), fwidth(p.y)), t = .006;
+        float s = 1. - smoothstep(t, t + w * 1.2, min(d.x, d.y)); s *= min(1., t * 2.2 / max(w, 1e-4)) * (id < .3 ? .4 : 1.);
+        vec2 r = vec2(fract(p.x * 11.) - .5, fract(p.y * 11.) - .5); float edge = step(d.y, .1) * step(.045, d.y), side = step(d.x, .1) * step(.045, d.x);
+        float dot1 = edge * (1. - smoothstep(.13, .13 + w * 11., length(vec2(r.x, (d.y - .073) * 11.)))), dot2 = side * (1. - smoothstep(.13, .13 + w * 11., length(vec2((d.x - .073) * 11., r.y))));
+        return vec3(s, id - .5, max(dot1, dot2) * smoothstep(.055, .02, w));
+      }
       uniform float uBurn, uHeat, uPower, uDirt, uTime; uniform vec3 uTint, uGlow; uniform sampler2D uNoise;
       float gBurn; float gN; varying vec3 vOb, vWo; varying float vOn; uniform float uLow; uniform sampler2D uLit; uniform vec4 uLitBox;`)
       // in the shade of a real thing the room's main light is gone
@@ -79,10 +94,17 @@ export function vehicleMaterial(M, team) {
         gN = texture2D(uNoise, vOb.xz * .8 + vOb.y * .55).r * .6 + texture2D(uNoise, vOb.zy * 2.6 + vOb.x * .7).r * .4;
         diffuseColor.rgb *= uTint;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.30, .245, .18), uDirt * smoothstep(.5, .75, gN) * .55);
+        gSeam = 0.; gPlate = 0.;
+        if (uFine > 0.) {
+          vec3 f = mix(plates(vOb.xy * uFine + 5.), plates(vOb.xz * uFine), smoothstep(.35, .6, abs(vOn)));
+          gSeam = f.x; gPlate = f.y; diffuseColor.rgb *= (1. + .11 * f.y) * (1. - .42 * f.x) * (1. - .16 * f.z);
+          // Streaks along the air flow, where fuel and heat have passed.
+          diffuseColor.rgb *= 1. - .12 * smoothstep(.45, .8, texture2D(uNoise, vec2(vOb.x * .35, vOb.z * 5. + vOb.y * 4.)).g);
+        }
         if (!gl_FrontFacing) diffuseColor.rgb = vec3(.035, .032, .03);      // where a plate is gone you look into the dark inside
         gBurn = smoothstep(0., .45, uBurn * 1.45 - gN);
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.012, .011, .010), vec3(.11, .085, .07), smoothstep(.45, .8, gN) * .8), gBurn);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(max(roughnessFactor, .48), .94, max(gBurn, uDirt * .25 * smoothstep(.5, .75, gN)));')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(max(roughnessFactor, .48), .94, max(gBurn, uDirt * .25 * smoothstep(.5, .75, gN))); roughnessFactor = clamp(roughnessFactor + gPlate * .14 * step(.001, uFine), .2, 1.);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = metalnessFactor * (1. - gBurn * .85) * .6;')
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         float occ = mix(.30, 1., smoothstep(uLow - .03, uLow + .24, vOb.y + .11 * vOn)) * mix(.72, 1., smoothstep(-.6, .75, vOn)); reflectedLight.indirectDiffuse *= occ; reflectedLight.indirectSpecular *= occ * occ;`)

@@ -74,7 +74,7 @@
     </div>
     <div id="operation"  hidden><time></time><b></b><span></span></div>
     <canvas id="tactics" hidden aria-hidden="true"></canvas>
-    <div id="score"><div class="side" id="mine" role="img"></div><div class="side" id="foe" role="img"></div></div>
+    <div id="score"><div class="side" id="mine" role="img"><span>我方</span><small></small><b>50%</b></div><em>战力</em><div class="side" id="foe" role="img"><b>50%</b><small></small><span>敌方</span></div><i id="balance"></i></div>
     <button class="round" id="pause" aria-label="暂停"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 1.500h3.600v13H3zM9.400 1.500H13v13H9.400z"/></svg></button>
     <div id="viewTools"><button id="takeControl" hidden title="接管选中单位（V）">接管</button><button id="overview" hidden title="切换全图和选中部队（空格）">聚焦</button><button id="health" aria-pressed="true" title="显示或隐藏双方血条" hidden>血条</button><button id="orbit" aria-pressed="false" title="拖动拉框选择部队（B）。按住 Shift 拖动也可框选">框选</button><button id="tempo" aria-pressed="false" title="两倍速（X）">1×</button></div>
     <section id="cockpit" hidden aria-label="第一人称操控">
@@ -83,7 +83,7 @@
       <div id="pilotTop">
         <button id="giveBack" title="回到指挥视角（V）">返回指挥</button>
         <button id="nextUnit" title="切换到下一单位（Tab）">换单位</button>
-        <button id="viewMode" title="机尾视角 / 机头视角" aria-label="切换机尾或机头视角" hidden></button>
+        <button id="viewMode" title="切换视角：追尾、机头、缠斗" aria-label="切换视角" hidden></button>
         <button id="emcon" data-trigger="radar" title="雷达开机 / 静默（R）" aria-label="雷达开关" aria-pressed="false" hidden></button>
         <button id="gyro" title="体感操控：倾斜手机" aria-label="体感操控" aria-pressed="false" hidden>体感</button>
       </div>
@@ -186,14 +186,14 @@
     <div id="guideList" tabindex="0">
       <p>在编队页点击卡片添加单位或技能，点击减号移除。每份技能可使用一次。战斗时点选技能，再在战场上指定目标。再次点选同一技能可取消瞄准。</p>
       <h3>国战与战场</h3>
-      <p>选择国战阵营后，只能编入本国单位。陆战可用桌面物件挡住直射火力。海战可以绕过浮物夹击，护航舰能拦截导弹和舰载机。空战中，战机需要转弯才能再次攻击。</p>
+      <p>选择国战阵营后，只能编入本国单位。陆战可用桌面物件挡住直射火力。海战在视距外交手：雷达或舰载预警机先发现目标，编队再齐射反舰导弹，远程防空、近程防空、干扰弹和近防炮逐层拦截。选中军舰可看到导弹射程、防空圈和目视距离。画面上的蓝字是我方反舰导弹型号，红字是敌方的，浅绿、浅橙分别是我方和敌方的拦截弹。空战中，战机需要转弯才能再次攻击。</p>
       <h3>取胜与占点</h3>
-      <p>陆战和海战占两点每秒积 1 点，占三点每秒积 2 点，争夺中的据点不计。先抵消对手优势，陆战积到 120 点、海战积到 90 点获胜。时限过半后进入决战阶段，积分加快一半。全歼敌军立即获胜，超时依次比较控制优势、占点数和剩余战力。空战以全歼敌机取胜。</p>
-      <p>部队在圈内停留约 6 秒即可占点，海战约 8 秒，人多更快。敌方的点要先降旗再升旗。双方都在圈内时占领暂停。插旗后部队可以离开，旗帜一直归本方，直到对方来夺。A、B、C 三处据点只影响胜负，不提供属性加成。</p>
+      <p>海战和空战没有据点，全歼敌方舰队或机群获胜，超时比较剩余战力。海战时限过半后进入决战阶段，双方舰艇位置全部暴露，打空的军舰陆续得到导弹补给。陆战占两点每秒积 1 点，占三点每秒积 2 点，争夺中的据点不计。先抵消对手优势，积到 120 点或全歼敌军获胜。决战阶段积分加快一半，超时依次比较控制优势、占点数和剩余战力。</p>
+      <p>部队在圈内停留约 6 秒即可占点，人多更快。敌方的点要先降旗再升旗。双方都在圈内时占领暂停。插旗后部队可以离开，旗帜一直归本方，直到对方来夺。A、B、C 三处据点只影响胜负，不提供属性加成。</p>
       <p>简单模式下达指令或手动操控后，全队协防 18 秒，受到的敌方伤害降低 20%，重复下令只刷新时间。困难模式敌军更积极争点，我方不自动分兵。未受命的舰机只近距自卫，点「自主」可授权远程交战。自由对战默认自主作战。任务中可点「自主」让部队主动搜索，或直接指挥部队完成目标。从己方部队身上拖出一条线可规划路线，最多五个路点。残血装备连续 12 秒未开火、未受伤，每秒恢复 0.5%，最高恢复到 40%。任务保护目标无法自行抢修。</p>
       <p>陆战计谋共用 45 秒冷却。侦察可识破佯攻，烟幕遮挡双方直射 12 秒，佯攻派出三辆假车吸引火力。两辆车从相隔至少 90° 的方向在 4 秒内命中同一装甲目标，可压制其装填和转向 5 秒。</p>
       <h3>战场图标</h3>
-      <p>上方蓝色是我方，红色是敌方。短条表示载具，旁边的数字表示步兵人数。A、B、C 分别对应地图上的三面旗，蓝色归我方，红色归敌方，黄色表示双方正在争夺。远看时部队头顶是兵种牌，上沿的细条是血量。旗杆顶的圆牌标出据点字母，外圈是占领进度。右上角播报击毁、损失和据点变化，点一下可把镜头移过去。右下角技能数字是剩余次数。</p>
+      <p>上方百分比是双方剩余战力的占比，蓝色是我方，红色是敌方，受损装备按剩余耐久折算。「余」后是还能作战的单位数，步兵按班计。分界线推过中间白线，说明我方占优。陆战的 A、B、C 分别对应地图上的三面旗，蓝色归我方，红色归敌方，黄色表示双方正在争夺。远看时部队头顶是兵种牌，上沿的细条是血量。旗杆顶的圆牌标出据点字母，外圈是占领进度。右上角播报击毁、损失和据点变化，点一下可把镜头移过去。右下角技能数字是剩余次数。</p>
       <ul id="legend"></ul>
       <h3>移动镜头</h3>
       <p>电脑：左键拖动空地转视角，滚轮缩放，中键拖动或 W A S D、方向键平移，Q、E 旋转，空格切换全图和选中部队。手机：单指拖动转视角，双指平移、缩放和扭转。空战中镜头会跟随机群，手动转动后停止跟随，点「全图」恢复。X 切换两倍速，P 暂停。</p>

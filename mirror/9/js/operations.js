@@ -1,26 +1,29 @@
 import {cast} from './diversion.js';
+import {choose} from './arms.js';
 // Battle-clock rules only. This module also runs during a replay without a renderer.
 import * as SM from './same.js';
 
 // The pace of a battle: how much more a unit takes and how much longer it loads
 // than its profile says. A player needs time to see a hit coming and to answer.
-export const PACE={land:{hp:3.1,reload:1.7,speed:.88},sea:{hp:1,reload:1},air:{hp:1.75,reload:1.5}};
+export const PACE={land:{hp:3.1,reload:1.7,speed:.88},sea:{hp:.55,reload:1},air:{hp:1.75,reload:1.5}};
 // A battle may take three to ten minutes. The limit only ends one that nobody
 // can decide; QUIET is how long a side may search before it counts as a stall.
 export const LIMITS={land:600,sea:600,air:600};
-const QUIET={land:90,sea:110,air:150};
+// At sea nobody breaks off: the last phase shows every ship to everybody.
+const QUIET={land:90,sea:Infinity,air:150};
 export const SCALES={land:[.37,.44,.55],sea:[.31,.36,.44],air:[.68,.81,.97]};
 const dist=(a,b)=>SM.hypot(a.x-b.x,a.z-b.z);
 const fighting=u=>u.alive && !u.T.awacs && !u.T.jam && u.type!=='fpv';
 // A large battle is given more time, ten minutes at most.
 const limitFor=points=>Math.min(600,Math.round(420+2.4*points));
 const domainOf=B=>B.f.surface.domain||'land';
-// The places decide a free battle. CAPTURE is how long one unit alone needs to
+// The places decide a free land battle. CAPTURE is how long one unit alone needs to
 // lower a flag, and again to raise its own; Control is earned by holding a majority. A flag stays up when its troops leave.
-export const CAPTURE={land:6,sea:8};
-export const CONTROL={land:120,sea:90};
+export const CAPTURE=6;
+export const CONTROL=120;
+// Nobody plants a flag on water or in the air: fleets and squadrons fight until one side is gone.
 // A battle that is still open after this share of its time is pushed to an end:
-// from then on control is earned faster, for whoever holds the majority.
+// control is earned faster on land, and at sea nobody can hide any longer.
 export const FINALE={from:.55,rate:1.5};
 // A free land battle opens with time to look and to give orders: until then
 // vehicles without an order stay where they are, on both sides.
@@ -123,12 +126,12 @@ function objective(B,offset,forward=0,size=.125){
 }
 // Spread the outer flags along the diagonal across the two deployment areas.
 // Keep a full capture radius inside the board when snapping to navigable ground.
-function controlPoints(B,land){
+function controlPoints(B){
   const {minx,maxx,minz,maxz}=B.f.bounds,w=maxx-minx,d=maxz-minz;
   const h=B.half,wide=w>=d,r=Math.max(1.5,Math.min(w,d)*.095);
   // Use clear lanes by the calculator and the laptop, even if the camera swaps sides.
   const office=B.f.surface.table==='office';
-  const along=office ? .16 : land ? .29 : .135, across=office ? .395 : land ? .36 : .38;
+  const along=office ? .16 : .29, across=office ? .395 : .36;
   const dx=(wide?along:across)*w*(h.dz>0?-1:1);
   const dz=(wide?across:along)*d*(h.dx<0?-1:1);
   const inside=(x,z)=>x>=minx+r && x<=maxx-r && z>=minz+r && z<=maxz-r;
@@ -146,13 +149,15 @@ function controlPoints(B,land){
 export function startOperation(B,mission=null,difficulty=null) {
   const land=!B.f.surface.domain;
   B.units.forEach(u=>tune(u,domainOf(B)));
+  // Anti-ship missiles by side: launched, home, and stopped by the defence.
+  if(domainOf(B)==='sea')B.naval={fired:[0,0],hit:[0,0],stopped:[0,0]};
   const roster=slots(B);
   // A mission may put its places towards the enemy or back at the own side.
   const zones=mission ? (mission.zones||[[-.29],[0],[.29]]).map(z=>objective(B,...z))
-    : domainOf(B)==='air' ? [] : controlPoints(B,land);
+    : land ? controlPoints(B) : [];
   // Difficulty is local to single player. Replays and network matches stay neutral.
   const player=[0,1].includes(B.human)?B.human:null;
-  B.ops={land,player,difficulty:player==null?null:difficulty,commandUntil:0,ready:[0,0],effects:[{},{}],roster,arrived:-10,mission,zones,limit:mission?.limit||LIMITS[domainOf(B)],
+  B.ops={land,sea:domainOf(B)==='sea',player,difficulty:player==null?null:difficulty,commandUntil:0,ready:[0,0],effects:[{},{}],roster,arrived:-10,mission,zones,limit:mission?.limit||LIMITS[domainOf(B)],
     downs:[0,0],lost:[0,0],press:6,sample:0,
     total:[0,1].map(t=>roster.filter(s=>s.team===t).reduce((sum,s)=>sum+s.value,0)),
     stage:0,phaseStart:0,objectiveTime:0,reason:''};
@@ -163,7 +168,7 @@ export function startOperation(B,mission=null,difficulty=null) {
       B.ops.deploy=B.ops.press=DEPLOY;
       for(const u of B.veh)if(u.air){u.cool=Math.max(u.cool,DEPLOY+4);u.cool2=Math.max(u.cool2,DEPLOY+4);}
     }
-    if(zones.length)B.ops.win={team:-1,t:0,need:CONTROL[domainOf(B)],rate:0,paused:false};
+    if(zones.length)B.ops.win={team:-1,t:0,need:CONTROL,rate:0,paused:false};
   }
   if(mission){
     B.ops.stage=mission.resume||0;
@@ -193,14 +198,16 @@ export function startOperation(B,mission=null,difficulty=null) {
   }
 }
 
-function strength(B,team) {
+/** fighting value still standing, in points: a damaged unit counts for what is left of it */
+export function power(B,team) {
   const o=B.ops;
   let n=0;
   for(const s of o.roster)if(s.team===team){
     for(const u of s.crew)if(u.alive)n+=s.value*u.hp/u.max/s.crew.length;
   }
-  return n/Math.max(1,o.total[team]);
+  return n;
 }
+const strength=(B,team)=>power(B,team)/Math.max(1,B.ops.total[team]);
 function decide(B,reason) {
   const o=B.ops, flags=[0,1].map(t=>o.zones.filter(z=>z.owner===t).length);
   if(o.win?.team>=0){
@@ -215,6 +222,15 @@ function decide(B,reason) {
   return o.points[0]===o.points[1]?-1:o.points[0]>o.points[1]?0:1;
 }
 const SPOT=9;
+// In the last phase empty ships are given one more salvo at a time, so that a
+// battle is decided by missiles and not by chasing an unarmed carrier with guns.
+const SUPPLY=40;
+function resupply(B){
+  for(const u of B.veh)if(u.alive && u.T.ship){
+    if(u.T.carrier){if(u.wingAmmo<2)u.wingAmmo+=u.T.deck;}
+    else if(u.stores && u.stores.every((s,i)=>!(i===u.pick?u.racks:s.racks))){choose(u,0);u.racks=u.stores[0].racks=u.T.arms[0].n;u.cool2=Math.min(u.cool2,3+B.rand()*3);}
+  }
+}
 function sample(B,dt){
   const o=B.ops;
   // Crews, not single soldiers: a squad is down when its last man is.
@@ -236,9 +252,11 @@ function sample(B,dt){
     if(o.mission)z.control=n[0]===n[1]?-1:n[0]>n[1]?0:1;
     else flag(B,z,n,dt);
   }
-  if(o.win){
-    if(!o.finale && B.t>=o.limit*FINALE.from){o.finale=true;B.emit('finale',{});}
-    dominate(o,o.finale?dt*FINALE.rate:dt);
+  if(!o.finale && (o.win || o.sea && !o.mission) && B.t>=o.limit*FINALE.from){o.finale=true;B.emit('finale',{});}
+  if(o.win)dominate(o,o.finale?dt*FINALE.rate:dt);
+  else if(o.finale){
+    for(const u of B.veh)if(u.alive)u.spotted=B.t+1;
+    if(B.t>=(o.supply||0)){o.supply=B.t+SUPPLY;resupply(B);}
   }
 }
 /** One place of a free battle. Progress is the height of the flag: 1 is side 0's
@@ -248,7 +266,7 @@ function flag(B,z,n,dt){
   z.contested=n[0]>0 && n[1]>0;
   z.control=z.contested||!n[0]&&!n[1] ? -1 : n[0]?0:1;
   if(z.contested)return;
-  const rate=dt/CAPTURE[domainOf(B)];
+  const rate=dt/CAPTURE;
   if(z.control===-1){
     // Nobody there: a half-done change is undone, a raised flag stays.
     const rest=z.owner<0?0:z.owner?-1:1, d=rest-z.progress;

@@ -32,11 +32,9 @@ export const ARENAS = {
 // How many aircraft lengths fit into one authored unit of a room. A crossing
 // at cruise takes three to four minutes, so there is room to turn away.
 export const AIR=10;
-/** real size of one authored unit in metres, read off the ceiling height, the
- *  swimming lanes and the storeys of the street */
-const METRE={living:.095,balcony:.095,poolair:.4,avenue:.5};
-/** metres per simulation unit, and how high the plot lies above the floor */
-export const airScale=(id,tank)=>METRE[id]?({unit:METRE[id]*tank/ARENAS[id].tank,base:METRE[id]*13.2}):({unit:tank,base:0});
+/** What one simulation unit stands for, in metres: a cruise close to the speed
+ *  of sound in the air, a horizon of twenty kilometres at sea. */
+export const SPAN={air:120,sea:1000};
 
 export function arenaSurface(id) {
   const {width,depth,tank,radius,floats} = ARENAS[id];

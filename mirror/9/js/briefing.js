@@ -83,7 +83,7 @@ export function briefing(map,allowed) {
 
 /** how a free battle is won, in one line */
 export function victoryRule(o){
-  return o.win?'控制优势达到 '+o.win.need+' 点，或全歼敌军':'全歼敌机';
+  return o.win?'控制优势达到 '+o.win.need+' 点，或全歼敌军':o.sea?'全歼敌舰':'全歼敌机';
 }
 // Label the countdown so deployment and a victory in progress are distinct.
 let counted;

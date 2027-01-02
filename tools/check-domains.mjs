@@ -11,6 +11,7 @@ import {EQUIPMENT,NATIONS} from '../mirror/9/js/arsenal.js';
 import {sweep,lockRange} from '../mirror/9/js/airspace.js';
 import {take,release} from '../mirror/9/js/control.js';
 import {TYPES} from '../mirror/9/js/battle.js';
+import {battlefields} from './battlefields.mjs';
 
 const nations=Object.keys(NATIONS);
 assert.equal(nations.length,7);
@@ -45,6 +46,7 @@ for(const domain of ['land','sea','air'])for(const nation of ['',...nations])for
 console.log('国别、费用、自动配兵、联机输入校验通过');
 
 const fields=Object.fromEntries(Object.keys(ARENAS).map(id=>{const s=arenaSurface(id);return [id,new Field(s,s.tank)];}));
+for(const {id,s,scale} of battlefields(['office']))fields[id]=new Field(s,scale*SCALES.land[1]);
 function duel(id,a,b,extra={}) {
   return new SquadBattle(fields[id],{seed:345,army:[[a],[b]],men:[0,0],human:2,strikes:0,...extra});
 }
@@ -99,7 +101,7 @@ function exercise(type,alt=false) {
   const [u,e]=B.veh;
   Object.assign(u,{x:-3,z:0,a:0,cool:0,cool2:0});
   const far=T.carrier?26:3;
-  Object.assign(e,{x:far,z:0,a:Math.PI,samLoad:0,cool:999,cool2:999,aps:0,flares:0,think:900,hp:1000,max:1000});
+  Object.assign(e,{x:far,z:0,a:Math.PI,cells:[],cool:999,cool2:999,aps:0,flares:0,think:900,hp:1000,max:1000});
   e.mg.cool=999; u.mg.cool=999;
   assert(!take(B,e,0));
   assert(take(B,u,0));
@@ -264,16 +266,16 @@ for(const id of ['tub','sink']) {
 // A ship cannot fill empty launch cells by swapping weapons or waiting.
 {
   const B=duel('pool','burke','ford'),[u,t]=B.veh;
-  assert(!t.T.sam && !t.T.arms && t.T.deck===8 && t.wingAmmo===48);
+  assert(t.T.sams.length===1 && !t.T.arms && t.T.deck===8 && t.wingAmmo===72);
   assert(u.tubes===6 && u.T.torpedo.reload>=40);
-  u.tubes=0;u.cool2=u.samLoad=u.racks=0;
+  u.tubes=0;u.cool2=u.racks=0;u.cells.fill(0);
   for(const s of u.stores)s.racks=s.cool=0;
   t.tracked=true;
   for(let i=0;i<100;i++){
     B.t++;strike(B,u,t,1);defend(B,1);
     assert.equal(u.racks,0);
   }
-  assert(!B.shots.length && !u.samLoad && !u.tubes);
+  assert(!B.shots.length && !u.cells.some(Boolean) && !u.tubes);
 }
 // A screening ship cannot see the target, but its larger escort can.
 // Formerly the escort switched off after every successful sweep.
@@ -308,7 +310,7 @@ for(const id of ['tub','sink']) {
       const B=duel('pool','nanchang','burke',{seed,emit:(k,e)=>{if(k==='impact'&&e.on==='unit'&&e.kind==='missile')hits++;}}),[u,t]=B.veh;
       Object.assign(u,{x:-24,z:0,a:0,cool:999,cool2:999,think:999});
       Object.assign(t,{x:24,z:0,a:Math.PI/2,think:999,cool:999,cool2:999,tubeCD:999,hp:5000,max:5000});
-      if(!ready){t.samLoad=0;t.aps=0;t.flares=0;}
+      if(!ready){t.cells.fill(0);t.aps=0;t.flares=0;}
       u.stores.forEach(s=>s.cool=999);t.stores.forEach(s=>s.cool=999);
       for(let k=0;k<n;k++)launchAsm(B,u,t,{...u.T.arms[0],n},k);
       for(let i=0;i<60*16&&B.shots.some(s=>s.asm);i++){t.v=0;B.step(1/60);}
@@ -331,7 +333,7 @@ for(const id of ['tub','sink']) {
   assert(top[0]>5,'a tall float');
   const side=top[1]>0?-1:1;
   Object.assign(u,{x:top[1]-side*30,z:top[2],cool2:999});
-  Object.assign(t,{x:top[1]+side*14,z:top[2],a:0,cool2:999,samLoad:0,aps:0,flares:0,hp:9000,max:9000});
+  Object.assign(t,{x:top[1]+side*14,z:top[2],a:0,cool2:999,cells:[],aps:0,flares:0,hp:9000,max:9000});
   for(const q of [u,t]){q.think=999;q.stores.forEach(s=>s.cool=999);}
   const hp=t.hp;
   launchAsm(B,u,t,{...u.T.arms[0],n:1},0);
@@ -341,7 +343,7 @@ for(const id of ['tub','sink']) {
 // Capturing all three posts must not grant combat bonuses.
 {
   const run=owner=>{
-    const B=duel('pool','burke','kunming',{operations:true}),[u,t]=B.veh;
+    const B=duel('office','ztz99a','abrams',{operations:true}),[u,t]=B.veh;
     assert.equal(B.ops.zones.length,3);
     const [a,b,c]=B.ops.zones,gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)-p.r-q.r;
     assert(gap(a,b)>a.r && gap(b,c)>a.r,'places apart');
@@ -354,18 +356,21 @@ for(const id of ['tub','sink']) {
   assert.equal(none.hp,.5);assert.equal(none.marked,false);
   assert.deepEqual(own,none,'no healing, faster reload or automatic spotting for side 0');
   assert.deepEqual(run(1),none,'no bonus for side 1');
-  assert.equal(duel('living','f22','j20',{operations:true}).ops.zones.length,0);
+  for(const pair of [['living','f22','j20'],['pool','burke','kunming']]){
+    const o=duel(...pair,{operations:true}).ops;
+    assert(!o.zones.length && !o.win,'nobody takes a place at sea or in the air');
+  }
 }
 // Flags: raised by presence, frozen while disputed, kept when left alone, and
 // lowered before the other side's goes up. All three, held long enough, win.
 {
-  const B=duel('pool','burke','kunming',{operations:true}),[u,t]=B.veh,o=B.ops,[a,b,c]=o.zones;
-  const run=s=>{for(let i=0;i<s*60&&!B.over;i++){u.v=t.v=0;for(const q of [u,t]){q.think=q.cool=q.cool2=999;q.stores.forEach(e=>e.cool=999);q.order=null;q.x=q.at.x;q.z=q.at.z;q.hp=q.max;}o.press=1e9;B.hurtT=B.t;B.step(1/60);}};
-  const away={x:B.f.bounds.minx+8,z:0},far={x:B.f.bounds.maxx-8,z:0};
+  const B=duel('office','ztz99a','abrams',{operations:true}),[u,t]=B.veh,o=B.ops,[a,b,c]=o.zones;
+  const run=s=>{for(let i=0;i<s*60&&!B.over;i++){u.v=t.v=0;for(const q of [u,t]){q.think=q.cool=q.cool2=999;q.order=null;q.x=q.at.x;q.z=q.at.z;q.hp=q.max;}o.press=1e9;B.hurtT=B.t;B.step(1/60);}};
+  const away={x:u.x,z:u.z},far={x:t.x,z:t.z};
   u.at=a;t.at=far;run(4);assert(a.owner===-1 && a.progress>.3,'half way up');
   run(5);assert.equal(a.owner,0);
   u.at=away;run(20);assert(a.owner===0 && a.progress===1,'the flag stays');
-  t.at=a;u.at={x:a.x+3,z:a.z};run(6);assert(a.owner===0 && a.progress===1 && a.contested,'disputed');
+  t.at=a;u.at={x:a.x+1,z:a.z};run(6);assert(a.owner===0 && a.progress===1 && a.contested,'disputed');
   u.at=away;run(9);assert(a.owner===-1 && a.progress<=0,'lowered first');run(9);assert.equal(a.owner,1);
   t.at=far;for(const z of o.zones)Object.assign(z,{owner:0,progress:1});
   run(20);assert(o.win.team===0 && o.win.t>38 && o.win.t<41,'counting');

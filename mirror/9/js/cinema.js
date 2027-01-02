@@ -45,17 +45,18 @@ export function tremble(canvas,power,time) {
 }
 
 /** What just happened, for a commander who looks elsewhere. A tap goes there. */
-export function commentary({go}) {
+export function commentary({go,ride}) {
   const box=$('#feed');
-  let list=[],hit=-99,first=0;
-  const clear=()=>{list=[];hit=-99;first=0;box.replaceChildren();};
-  function say(kind,text,at,key=text) {
+  let list=[],hit=-99,first=0,heard=new Map();
+  const clear=()=>{list=[];hit=-99;first=0;heard.clear();box.replaceChildren();};
+  function say(kind,text,at,key=text,follow=null) {
     const old=list.find(e=>e.key===key && performance.now()-e.t<4000);
     if(old){old.n++;old.e.lastChild.textContent='×'+old.n;old.t=performance.now();old.at=at||old.at;return;}
     const e=document.createElement('button');
     e.dataset.kind=kind;e.append(Object.assign(document.createElement('span'),{textContent:text}),document.createElement('i'));
     const row={key,t:performance.now(),n:1,e,at};
-    e.onclick=()=>{if(row.at)go([row.at]);};
+    if(follow)e.dataset.ride='';
+    e.onclick=()=>{if(follow)ride(follow);else if(row.at)go([row.at]);};
     list.push(row);box.append(e);
     while(list.length>4)list.shift().e.remove();
     if(at)last=row.at;
@@ -76,8 +77,19 @@ export function commentary({go}) {
         if(u.q && u.q.men.some(m=>m.alive))return;
         say(own?'loss':'kill',(own?'步兵班失去联络':'歼灭敌步兵班'),at);return;
       }
-      if(!first && !own){first=1;say('kill','首开纪录 · 击毁 '+called(u.type),at);return;}
-      say(own?'loss':'kill',(own?'损失 ':'击毁 ')+called(u.type),at);
+      const arm=u.struck && G.battle.t-u.struck.t<2?' · '+u.struck.name:'';
+      if(!first && !own){first=1;say('kill','首开纪录 · 击毁 '+called(u.type)+arm,at);return;}
+      say(own?'loss':'kill',(own?'损失 ':'击毁 ')+called(u.type)+arm,at);
+    },
+    contact(G,{u}) {
+      if(u.team!==G.me)say('post','雷达发现敌舰',u,'contact');
+    },
+    /** who fires what: each kind of missile once in a while, not every salvo */
+    salvo(G,{u,t,g,n}) {
+      const own=u.team===G.me,key=u.team+g.name,now=G.battle.t;
+      if(now-(heard.get(key)??-99)<14)return;
+      heard.set(key,now);
+      say(own?'post':'warn',own?called(u.type)+' 齐射 '+g.name+' ×'+n:'敌 '+g.name+' ×'+n+' 来袭',own?u:t,undefined,own?{u,name:g.name}:null);
     },
     flag(G,{z,team,lost}) {
       const own=team===G.me,i=G.battle.ops.zones.indexOf(z);
@@ -92,7 +104,7 @@ export function commentary({go}) {
       if(p && p[0]>40 && p[1]>60 && p[0]<innerWidth-40 && p[1]<innerHeight-90)return;
       say('warn',called(u.type)+' 遭到攻击',u);
     },
-    finale(){say('final','决战阶段 · 控制积分加快',null);}
+    finale(G){say('final',G.battle.ops.win?'决战阶段 · 控制积分加快':'决战阶段 · 位置暴露，导弹补给',null);}
   };
 }
 
@@ -105,6 +117,7 @@ export function tally(G,box) {
   const points=t=>Math.round(o.lost[t]),rows=[
     ['击毁',o.downs[foe],o.downs[me]],
     ['摧毁战力',points(foe),points(me)],
+    ...(B.naval?[['反舰导弹发射',B.naval.fired[me],B.naval.fired[foe]],['命中',B.naval.hit[me],B.naval.hit[foe]],['拦截来袭导弹',B.naval.stopped[me],B.naval.stopped[foe]]]:[]),
     ...(o.win?[['据点',o.zones.filter(z=>z.owner===me).length,o.zones.filter(z=>z.owner===foe).length],
       ['控制优势',o.win.team===me?Math.floor(o.win.t):0,o.win.team===foe?Math.floor(o.win.t):0]]:[])
   ];

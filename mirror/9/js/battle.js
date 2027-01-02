@@ -882,7 +882,7 @@ export class Battle {
   }
   missile(u, g, t, side, k = 0) {
     if (!t) return; const [x, y, z] = this.muzzle(u, side * u.T.size * .6, k, true), a = u.a + u.tur + side * .5, cv = u.T.ship ? .025 : u.T.plane ? 1 : .5;
-    this.shots.push({ id: ++this.uid, kind: 'missile', x, y, z, vx: SM.cos(a) * g.v * cv, vy: u.air ? -.2 : u.T.ship ? 5.1 : u.T.aa ? 1.2 : 2.2, vls:!!u.T.ship, vz: SM.sin(a) * g.v * cv, g: 0, v: g.v, air: g.air || 1, tgt: t, tx: t.x, tz: t.z, dmg: g.dmg, splash: g.splash, team: u.team, by: u, life: g.life || 4.5, age: 0, agile: g.agile || 1, hard: g.hard || 1, loose: g.grip || 1, grip: 1 }); this.emit('launch', { u, x, y, z, missile: 1, k, side });
+    this.shots.push({ id: ++this.uid, kind: 'missile', x, y, z, vx: SM.cos(a) * g.v * cv, vy: u.air ? -.2 : u.T.ship ? 5.1 : u.T.aa ? 1.2 : 2.2, vls:!!u.T.ship, vz: SM.sin(a) * g.v * cv, g: 0, v: g.v, name: g.name, air: g.air || 1, tgt: t, tx: t.x, tz: t.z, dmg: g.dmg, splash: g.splash, team: u.team, by: u, life: g.life || 4.5, age: 0, agile: g.agile || 1, hard: g.hard || 1, loose: g.grip || 1, grip: 1 }); this.emit('launch', { u, x, y, z, missile: 1, k, side });
   }
   /** the plane throws burning flares behind it, the walking robot all round from its shoulders: most of the missiles that come for it go after them */
   decoy(u, free = false) {
@@ -901,6 +901,7 @@ export class Battle {
     for (const e of this.veh) { if (!(e.aps > 0) || !e.alive || e.team === s.team || s.met === e.id) continue; const dx = e.x - s.x, dy = this.mid(e) - s.y, dz = e.z - s.z; if (dx * dx + dy * dy + dz * dz > (e.T.ship ? 4.8**2 : APS.r * APS.r) || dx * s.vx + dy * s.vy + dz * s.vz <= 0) continue;
       s.met = e.id; if (this.rand() > (e.T.ship ? (e.T.screen ? .5 : .4) * (s.hard ? .5 + .5 * s.hard : 1) : APS.catch)) continue; e.aps--;
       if (e.T.ship) this.queue.push({t:e.T.screen?1.1:1.5,f:()=>{ if (e.alive) e.aps++; }});
+      if (s.asm && this.naval) this.naval.stopped[e.team]++;
       this.emit('aps', { u: e, x: s.x, y: s.y, z: s.z }); if (!e.T.ship) this.damage(e, s.dmg * APS.left, s.by, dx, dz, 'splash'); return true; } return false;
   }
   beam(u, dt) {
@@ -1028,6 +1029,7 @@ export class Battle {
           const q = hit; this.queue.push({ t: FIRE.mist, f: () => { if (q) this.damage(q, s.dmg, s.by, dx, dz, s.kind); this.splash(x, y, z, s.splash * 1.25, s.dmg * .4, s.by, s.team, q); this.ignite(x, z, s.by, s.team, s.fire); } });
           this.emit('impact', { fire: true, x, y, z, n: hit ? [-dx, .3, -dz] : h.n, wall: h?.wall, kind: s.kind, on: hit ? 'unit' : 'table', u: hit, dx, dy, dz }); S.splice(i, 1); continue;
         }
+        if (hit && s.name) { hit.struck = { name: s.name, t: this.t }; if (s.asm && this.naval) this.naval.hit[s.team]++; }
         if (hit) this.damage(hit, (s.mg && (hit.man || hit.T.soft) ? (hit.man ? s.man : 3.6 * s.dmg / MG.dmg) : hit.man && s.hv ? s.dmg * 3 : !hit.man && s.small ? s.dmg * (hit.T.soft ? 1 : hit.air ? .3 : .06) : s.dmg) * (hit.air && s.air ? hit.T.plane && s.plane || s.air : 1), s.by, dx, dz, s.kind);
         if (s.kind === 'plasma') { this.splash(x, y, z, s.splash, s.area, s.by, s.team, hit); this.emit('plasmaburst', { x, y, z, r: s.splash, team: s.team, u: hit }); S.splice(i, 1); continue; }
         if (s.splash) this.splash(x, y, z, s.splash * 1.25, s.dmg * (s.kind === 'missile' || s.kind === 'lob' || s.kind === 'mortar' ? .55 : .4), s.by, s.team, hit);

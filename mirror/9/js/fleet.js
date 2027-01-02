@@ -1,5 +1,5 @@
 import { arms } from './arms.js';
-import { battery } from './shipwar.js';
+import { battery, defences } from './shipwar.js';
 // Miniature game profiles. Ratings, prices, speeds and durability are for
 // the game only.
 // Fighting value decides the price, never the other way round: a strong type
@@ -8,7 +8,7 @@ import { battery } from './shipwar.js';
 const PRICE = {
   j36:19,f22:19,f35c:18,j20:19,f35:18,f35b:18,j35a:18,j35:18,su57:17,ef2000:15,rafale:15,f15e:14,f15j:12,j16:10,fa18e:11,typhoon:10,su35:10,j15t:9,rafalem:9,j10:7,f2a:7,j15:7,j11b:7,mirage:7,su33:7,f16c:7,tornado:6,
   kj500:9,e3:10,e767:10,e7:10,a50:9,e3f:9,e3a:9,
-  ford:28,fujian:25,lincoln:24,queen:14,shandong:15,gaulle:15,kuznetsov:9,kaga:9,nanchang:22,maya:20,burke:18,sachsen:20,gorshkov:17,kunming:17,horizon:19,daring:11,yueyang:8,duke:7,mogami:7,ster:8,braunschweig:5,lafayette:7,freedom:7
+  ford:22,fujian:21,lincoln:22,queen:15,shandong:14,gaulle:14,kuznetsov:9,kaga:9,nanchang:22,maya:21,burke:19,sachsen:18,gorshkov:18,kunming:19,horizon:14,daring:14,yueyang:9,duke:7,mogami:9,ster:7,braunschweig:4,lafayette:7,freedom:7
 };
 const aircraft = [
   // key, nation, short label, description, role, length, hp, cruise, turn, missile reach,
@@ -81,8 +81,8 @@ const tubes=new Set(['maya','mogami','kunming','yueyang','burke','ster','duke','
 // chance to intercept an incoming missile and a much better close-in gun.
 for (const [id,country,short,label,heavy,hp,speed,reload] of [
   ['kunming','cn','052D 昆明','052D 型驱逐舰 · 昆明',1,262,0.86,4.51],
-  ['maya','jp','摩耶','摩耶级驱逐舰',1,286,0.82,4.72],
-  ['mogami','jp','最上','最上级护卫舰',0,178,1.05,3.41],
+  ['maya','jp','摩耶','摩耶级驱逐舰',1,368,0.82,4.72],
+  ['mogami','jp','最上','最上级护卫舰',0,204,1.05,3.41],
   ['nanchang','cn','055 南昌','055 型驱逐舰 · 南昌',1,305,0.82,4.9],
   ['yueyang','cn','054A 舟山','054A 型护卫舰 · 舟山',0,180,0.98,3.45],
   ['burke','us','伯克','阿利·伯克级驱逐舰',1,288,0.83,4.62],
@@ -91,9 +91,9 @@ for (const [id,country,short,label,heavy,hp,speed,reload] of [
   ['ster','ru','守护','守护级轻型护卫舰',0,160,1.03,3.35],
   ['daring','gb','勇敢','45 型驱逐舰 · 勇敢',1,263,0.84,4.91],
   ['duke','gb','铁公爵','23 型护卫舰 · 铁公爵',0,174,0.96,3.53],
-  ['horizon','fr','福尔班','地平线级驱逐舰 · 福尔班',1,255,0.87,4.74],
+  ['horizon','fr','福尔班','地平线级驱逐舰 · 福尔班',1,243,0.87,4.74],
   ['lafayette','fr','拉法叶','拉法叶级护卫舰',0,158,1,3.31],
-  ['sachsen','de','萨克森','萨克森级护卫舰',1,262,0.82,4.94],
+  ['sachsen','de','萨克森','萨克森级护卫舰',1,290,0.82,4.94],
   ['braunschweig','de','不伦瑞克','不伦瑞克级轻型护卫舰',0,142,1.07,3.32]
 ]) {
   const m = heavy ? .1 : .085, fit=battery(id,heavy), torpedo=tubes.has(id) ? {count:['duke','horizon','sachsen','mogami'].includes(id)?4:6,range:21,v:3.9,dmg:88,reload:46} : null;
@@ -101,7 +101,7 @@ for (const [id,country,short,label,heavy,hp,speed,reload] of [
     help:(heavy ? '区域防空掩护编队，反舰导弹齐射，近距离用舰炮。' : '前出警戒，近程防空和近防炮掩护友舰。')+
       (torpedo ? '中近距离可发射直航鱼雷，注意避开浮物。' : '适合在编队外侧掩护友舰。'),
     base:'centauro',cost:PRICE[id], mount:[5.25*m,.25*m,1.1*m,1.02*m],
-    stats:{ship:1,screen:!heavy,mast:heavy?66:56,lock:heavy?62:52,arms:fit.arms,sam:fit.sam,racks:fit.arms[0].count,flares:heavy?4:3,torpedo,size:16*m,wide:.34,hp:Math.round(hp*1.9),speed:speed*1.5,turn:heavy ? .52 : .78,
+    stats:{ship:1,screen:!heavy,mast:heavy?80:68,lock:heavy?74:62,arms:fit.arms,sam:fit.sams[0],sams:fit.sams,channels:fit.channels,ciws:fit.ciws,racks:fit.arms[0].count,flares:heavy?4:3,torpedo,size:16*m,wide:.34,hp:Math.round(hp*1.9),speed:speed*1.5,turn:heavy ? .52 : .78,
       arm:[.91,1,1.14],mass:heavy?2:1.5,slew:1.75,aps:1,roof:heavy?'light':'heavy',
       range:[1.8,heavy?13:11],gun:{dmg:(heavy?18:10)*(torpedo?.85:1),reload,v:9.6,spread:.023,splash:.31},
       alt:fit.arms[0]}};
@@ -113,17 +113,17 @@ for (const [id,country,short,wing,plane,hp,speed,interval,slots] of [
   ['fujian','cn','福建舰','j35','歼-35',450,.63,6.8,4],
   ['shandong','cn','山东舰','j15','歼-15',402,.67,8.8,3],
   ['lincoln','us','林肯号','f35c','F-35C',445,.608,7,4],
-  ['kaga','jp','加贺号','f35b','F-35B',350,.754,11.5,2],
+  ['kaga','jp','加贺号','f35b','F-35B',385,.754,11.5,2],
   ['ford','us','福特号','fa18e','F/A-18E',465,.61,6.4,4],
   ['kuznetsov','ru','库兹涅佐夫','su33','苏-33',410,.58,13,2],
-  ['queen','gb','伊丽莎白女王','f35b','F-35B',400,.66,9,3],
+  ['queen','gb','伊丽莎白女王','f35b','F-35B',380,.66,9,3],
   ['gaulle','fr','戴高乐号','rafalem','阵风 M',384,.69,8.8,3]
 ]) {
-  const deck=slots*2;
+  const deck=slots*2, guard=defences(id);
   FLEET[id] = {country,short,label:short+' · 航空母舰',domain:'sea',role:'carrier',
     help:(id==='fujian'?'接管后可切换歼-35 与歼-15T，下次起飞生效。':'')+'甲板放飞 '+plane+'，绕过水面障碍攻击指定舰艇，最多 '+deck+' 架同时在空，返航整备后再次出击。远离敌舰，用护航舰保护航母。',
     base:'centauro',cost:PRICE[id],
-    stats:{ship:1,mast:84,flares:4,carrier:wing,deck,wingAmmo:deck*6,sigs:Object.fromEntries(aircraft.map(a=>[a[0],a[9]])),aircraft:plane,wingOptions:id==='fujian'?['j35','j15t']:null,size:2.08,wide:.37,hp:Math.round(hp*1.4),speed:speed*1.5,turn:.42,
+    stats:{ship:1,mast:100,...guard,sam:guard.sams[0],flares:4,carrier:wing,deck,wingAmmo:deck*9,sigs:Object.fromEntries(aircraft.map(a=>[a[0],a[9]])),aircraft:plane,wingOptions:id==='fujian'?['j35','j15t']:null,size:2.08,wide:.37,hp:Math.round(hp*1.4),speed:speed*1.5,turn:.42,
       arm:[.98,1,1.09],mass:3,aps:1,range:[6,96],roof:'light',
       gun:{kind:'wing',dmg:60,n:2,reload:interval*.48,v:5.2,splash:.63}}};
 }

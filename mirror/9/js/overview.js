@@ -4,7 +4,7 @@
 
 import {POSTS} from './operations.js';
 import {glyph} from './glyphs.js';
-import { seaRange } from './shipwar.js';
+import { seaRange, SIGHT } from './shipwar.js';
 import {radarRange, lockRange, visible, lastSeen} from './airspace.js';
 
 export function overviewHud({current,full,active}) {
@@ -57,6 +57,11 @@ export function overviewHud({current,full,active}) {
     if(!g.repair)return;
     c.fillStyle='#12261e';c.fillRect(g.left-12,g.row-4,11,11);c.fillStyle='#6dffab';
     c.fillRect(g.left-11,g.row,9,3);c.fillRect(g.left-8,g.row-3,3,9);
+  }
+  function write(text,x,y,color,size=12){
+    ctx.font='bold '+(innerWidth<700?size-1:size)+'px "Desk Title","Desk Sans",sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle='#07131ad0';
+    ctx.strokeText(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y);
   }
   /** which arm a unit belongs to, for its symbol */
   function arm(u){
@@ -163,28 +168,50 @@ export function overviewHud({current,full,active}) {
     // selected sensor / weapon footprint in the actual, rotatable camera.
     const picked=units.find(u=>u.alive && G.sel.has(u.id) && (u.T.radar || u.T.ship));
     if (picked) {
-      const u=picked,r=u.T.awacs?radarRange(u,G.battle.t):u.T.fighter?lockRange(u,u.tgt):u.T.arms&&u.T.ship?seaRange(u):u.T.lock||u.T.range[1];
-      c.save();c.beginPath();
-      let first=true;
-      for(let k=0;k<=80;k++){
-        const a=k*Math.PI/40;
-        const p=G.screen({x:u.x+r*Math.cos(a),z:u.z+r*Math.sin(a),air:true,y:u.y},W,H);
-        if(!p){first=true;continue;}
-        if(first)c.moveTo(...p);else c.lineTo(...p);
-        first=false;
-      }
-      c.lineWidth=1.4;c.strokeStyle='#91e4ffff';c.setLineDash([6,5]);c.stroke();c.restore();
+      const u=picked,T=u.T;
+      const ring=(r,color,dash,text)=>{
+        c.save();c.beginPath();
+        let first=true,tip=null;
+        for(let k=0;k<=80;k++){
+          const a=k*Math.PI/40;
+          const p=G.screen({x:u.x+r*Math.cos(a),z:u.z+r*Math.sin(a),air:true,y:u.y},W,H);
+          if(!p){first=true;continue;}
+          if(first)c.moveTo(...p);else c.lineTo(...p);
+          first=false;
+          if(p[0]>70 && p[0]<W-70 && p[1]>96 && p[1]<H-96 && (!tip || p[1]<tip[1]))tip=p;
+        }
+        c.lineWidth=1.4;c.strokeStyle=color;c.setLineDash(dash);c.stroke();c.restore();
+        if(text && tip)write(text,tip[0],tip[1]-5,color);
+      };
+      if(T.ship){
+        // Over the horizon: what the ship can reach, what it can stop, what an eye can see.
+        if(T.arms)ring(seaRange(u),'#91e4ff',[7,5],T.arms[u.pick].name+' 射程');
+        else if(T.carrier)ring(T.range[1],'#91e4ff',[7,5],'舰载机作战半径');
+        if(T.sams?.length)ring(T.sams[0].reach,'#a7f3c4',[3,5],T.sams[0].name+' 防空圈');
+        ring(SIGHT,'#f6f0d3a0',[1,5],'目视距离');
+      }else ring(T.awacs?radarRange(u,G.battle.t):T.fighter?lockRange(u,u.tgt):T.lock||T.range[1],'#91e4ffff',[6,5],'');
     }
+    const packs=new Map();
     for(const shot of G.battle.shots){
       if(shot.kind!=='missile' && shot.kind!=='torpedo') continue;
       const p=G.screen({...shot,air:true},W,H);
-      if(!p || !wide) continue;
+      if(!p) continue;
       const [x,y]=p;
-      const prev=G.screen({x:shot.x-shot.vx*.36,y:shot.y-shot.vy*.36,z:shot.z-shot.vz*.36,air:true},W,H);
+      // One name for a whole salvo. An interceptor is named as it leaves its cell.
+      if(shot.name && (!shot.sam || shot.age<1.7) && !shot.fooled){
+        const key=shot.team+shot.name+(shot.sam?'<'+shot.by.id:'>'+(shot.tgt?.id??''));
+        const g=packs.get(key)||{x:0,y:0,n:0,sam:shot.sam,name:shot.name,own:shot.team===G.me};
+        g.x+=x;g.y+=y;g.n++;packs.set(key,g);
+      }
+      if(!wide) continue;
+      const trace=shot.asm?.5:.36;
+      const prev=G.screen({x:shot.x-shot.vx*trace,y:shot.y-shot.vy*trace,z:shot.z-shot.vz*trace,air:true},W,H);
       const water=shot.kind==='torpedo';
       c.strokeStyle=water?'#c4ffff':shot.team===G.me?'#89dfff':'#ff8d67';
-      c.lineWidth=water?2.5:1.45;
-      if(prev){c.beginPath();c.moveTo(...prev);c.lineTo(x,y);c.stroke();}
+      const tint=c.strokeStyle;
+      if(prev)for(const [girth,color] of shot.asm?[[4,'#07131a90'],[2,tint]]:[[water?2.5:1.45,tint]]){
+        c.lineWidth=girth;c.strokeStyle=color;c.beginPath();c.moveTo(...prev);c.lineTo(x,y);c.stroke();
+      }
       c.fillStyle=water?'#b6fcff':'#fff4b3';c.beginPath();c.arc(x,y,2.1,0,Math.PI*2);c.fill();
     }
     // The stroke is screen-local. Confirmed paths use projected world positions.
@@ -287,6 +314,14 @@ export function overviewHud({current,full,active}) {
       }
     }
     for(const p of plates.sort((a,b)=>a.y-b.y))symbol(c,p);
+    // Names stay clear of each other and of the symbols.
+    const taken=plates.map(p=>({x:p.x,y:p.v-4,w:13}));
+    for(const g of [...packs.values()].sort((a,b)=>(a.sam||0)-(b.sam||0)||b.n-a.n).slice(0,W<700?5:9)){
+      const x=g.x/g.n,text=g.name+(g.n>1?' ×'+g.n:''),w=text.length*(W<700?4:4.6)+5;
+      const y=[-9,20,-24,34].map(d=>g.y/g.n+d).find(y=>!taken.some(t=>Math.abs(t.x-x)<t.w+w && Math.abs(t.y-y)<15));
+      if(y===undefined)continue;
+      taken.push({x,y,w});write(text,x,y,g.sam?(g.own?'#a7f3c4':'#ffd0a0'):g.own?'#8fe0ff':'#ff9a80',g.sam?12:13);
+    }
     const plated=new Map(plates.map(p=>[p.u,p]));
     // In a tight column, bars above the hull would cover the next vehicle.
     const barWidth=small?16:22;

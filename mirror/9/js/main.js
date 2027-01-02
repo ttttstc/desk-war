@@ -1,7 +1,7 @@
 import {opening,closing,coach,curtain,tremble,commentary,tally} from './cinema.js';
 import {briefing,operationHud,finishChapter,victoryRule} from './briefing.js';
 import {prepareSupport,supportTick,settle} from './rewards.js';
-import {SCALES} from './operations.js';
+import {SCALES,power} from './operations.js';
 // Screens, camera session, touch control. The fight itself lives in game.js.
 import { overviewHud } from './overview.js';
 import { tacticalControls } from './commands.js';
@@ -86,7 +86,7 @@ function tick(f) {
   if (!ar.virtual && (state === 'scan' || state === 'find') && f.tracking === 'normal' && frameN % 5 === 0) w.probe(f);
   if (grid > 0) { gridT += dt * 13; if (gridT > 34) grid = Math.max(0, grid - dt * 1.6); w.u.uGrid.value = grid; w.u.uGridT.value = gridT; } else w.u.uGrid.value = 0;
   if (Desk.mobile && H > W && state === 'fight' && !paused && !duo()) $('#pause').click();
-  pilot.input(); if (!pilot.active) { steerView(dt); follow(now); }
+  pilot.input(); if (!pilot.active) { steerView(dt); follow(now); riding(now); }
   G.speed = tempo > 1 && state === 'fight' && !duo() && !pilot.active && !G.battle?.over ? tempo : 1;
   if (!paused) G.update(dt); else { G.fx?.beginFrame(); } tremble(canvas, pilot.active || paused ? 0 : G.fx?.shake || 0, now / 1000); w.render(dt < .024 && !TEST?.stepped); if (pilot.active) pilot.film(renderer, G, ratio); frameN++;
   if (state === 'fight') { if (f.tracking !== 'normal' && f.tracking !== undefined) lostT += dt; else lostT = 0; toast(lostT > 1.2 ? T.lost : null, 'lost'); pilot.sync(); operationHud(G,toast,aim);
@@ -123,9 +123,16 @@ const show = s => { state = s; document.body.dataset.state = s;
   } }; let toastK = null;
 function toast(t, key = 'msg', ms = 0) { const e = $('#toast'); if (t == null) { if (toastK === key) { e.classList.remove('on'); toastK = null; } return; } if (toastK === key && e.textContent === t) return; toastK = key; e.dataset.kind = key; e.textContent = t; e.classList.add('on'); clearTimeout(e._t); if (ms) e._t = setTimeout(() => toast(null, key), ms); }
 function panel(title, text, buttons, code = '') { const p = $('#panel'); p.querySelector('.code').innerHTML = code && svg(code); p.querySelector('h2').textContent = title; p.querySelector('p').textContent = text || ''; const b = p.querySelector('.acts'); b.replaceChildren(...buttons.map(([t, f, cls, stay]) => { const e = document.createElement('button'); e.className = 'btn ' + (cls || ''); e.textContent = t; e.onclick = () => { if (!stay) p.classList.remove('on'); f(); }; return e; })); p.classList.add('on'); }
-let shown = ''; const wrapPips = [$('#mine'), $('#foe')];
-function pips() { const B = game.battle; if (!B) return; const men = [0, 1].map(t => B.men.reduce((n, u) => n + (u.alive && u.team === t), 0)), had = [0, 1].map(t => B.men.some(u => u.team === t)); const L = [0, 1].map(t => B.veh.filter(u => u.team === t).map(u => (u.air ? 'a' : 'g') + (u.alive ? 1 : 0)).sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : b[1] - a[1])).join()), key = L.join('|') + men; if (key === shown) return; shown = key; L.forEach((s, T0) => { const t = game.look(T0); const all = s ? s.split(',') : [], crowd = all.length > 12;      // a sign for every vehicle; a large army gets one sign and a number
-  wrapPips[t].replaceChildren(...(had[T0] ? [Object.assign(document.createElement('b'), { textContent: men[T0] })] : []), ...(crowd ? ['g', 'a'].filter(k => all.some(q => q[0] === k)).map(k => { const b = document.createElement('b'), i = document.createElement('i'); b.className = 'lot'; if (k === 'a') i.className = 'air'; b.append(i, String(all.filter(q => q === k + 1).length)); return b; }) : all).map(k => { if (k.nodeType) return k;  const e = document.createElement('i'); e.className = (k[0] === 'a' ? 'air' : '') + (k[1] === '1' ? '' : ' off'); return e; })); wrapPips[t].setAttribute('aria-label', wrapPips[t].dataset.name + '剩余 ' + B.alive(T0).length + ' 个单位'); }); }
+let shown = ''; const scales = [$('#mine'), $('#foe')];
+/** the balance at the top: whose share of the fighting value still on the field is how large */
+function pips() {
+  const B = game.battle; if (!B?.ops) return;
+  const own = power(B, game.me), foe = power(B, 1 - game.me), sum = own + foe, part = sum ? Math.round(100 * own / sum) : 50;
+  const share = own && foe ? clamp(part, 1, 99) : part, n = [game.me, 1 - game.me].map(t => B.ops.roster.filter(s => s.team === t && s.type !== 'fpv' && s.crew.some(u => u.alive)).length);
+  const key = share + '|' + n; if (key === shown) return; shown = key;
+  scales.forEach((e, i) => { const v = i ? 100 - share : share; e.querySelector('b').textContent = v + '%'; e.querySelector('small').textContent = '余 ' + n[i]; e.setAttribute('aria-label', e.dataset.name + '战力占比 ' + v + '%，剩余 ' + n[i] + ' 个单位'); });
+  $('#balance').style.setProperty('--share', share + '%');
+}
 let left = ''; function perkBar() { const Q = game.battle?.perks?.[game.me]; if (!Q) return; const key = PERKS.map(k => Q[k] || 0).join(); if (key === left) return; const fresh = left === ''; left = key;      // only the strikes that were bought
   for (const b of document.querySelectorAll('#perks button')) { const n = Q[b.dataset.p] || 0; if (fresh) b.hidden = n <= 0; b.disabled = n <= 0; b.querySelector('b').textContent = n; b.setAttribute('aria-label',b.title+'，剩余 '+n+' 次'); } }
 
@@ -157,6 +164,21 @@ function skyView(bearing, now) {
   const seen = B.veh.filter(u => u.alive && (u.team === game.me || !u.hid)), jets = seen.filter(u => !u.T.awacs), L = jets.length ? jets : seen; if (!L.length) return;
   const pts = L.map(u => new THREE.Vector3(u.x, u.y, u.z).multiplyScalar(game.tank).applyMatrix4(M)); pts.near = .46;
   ar.frameAll(pts, [.12, Math.min(.2, 110 / H), .12, Math.min(.24, 120 / H)], [bearing], now);
+}
+/** On request the picture rides along with a missile until it strikes, and then goes back. Any touch of the camera ends it. */
+let ride = null;
+function rideAlong({ u, name }) {
+  const o = ar?.orb; if (!o || state !== 'fight' || pilot.active) return;
+  ride = { u, name, shot: null, end: 0, wait: performance.now() + 5000, back: [o.taz, o.tel, o.td, o.tx, o.tz] }; o.held = false;
+}
+function riding(now) {
+  const o = ar?.orb, B = game.battle; if (!ride) return;
+  if (!o || state !== 'fight' || pilot.active || o.held || !B) { ride = null; return; }
+  if (ride.end) { if (now > ride.end) { [o.taz, o.tel, o.td, o.tx, o.tz] = ride.back; o.speed = 2.4; ride = null; } return; }
+  const live = s => B.shots.includes(s) && !s.down; if (!ride.shot || !live(ride.shot)) { const next = B.shots.filter(s => s.asm && s.by === ride.u && s.name === ride.name && !s.down).sort((a, b) => a.life - b.life)[0]; if (!next) { if (ride.shot || now > ride.wait) ride.end = now + (ride.shot ? 1900 : 0); return; } ride.shot = next; }
+  const s = ride.shot, k = game.tank, v = Math.hypot(s.vx, s.vz), ahead = Math.min(5, v * .5);
+  o.tx = (s.x + s.vx / (v || 1) * ahead) * k; o.tz = (s.z + s.vz / (v || 1) * ahead) * k; o.td = k * (11 + s.y * 2.1); o.tel = .36; o.speed = 5;
+  if (v > 1) { let a = Math.atan2(-s.vz, -s.vx) + .5; while (a - o.taz > Math.PI) a -= 2 * Math.PI; while (a - o.taz < -Math.PI) a += 2 * Math.PI; o.taz = a; }
 }
 let skyT = 0;
 function follow(now) {
@@ -265,14 +287,14 @@ function streak(s) { const box = $('#streak'); box.hidden = !(s?.now > 1); if (b
 /** left in the middle of a fight: that is a defeat */
 const quit = () => { if (!mission && state === 'fight' && modeK === 'p' && !demoMode && !duo()) muster.tell(-1); };
 const lesson = coach(TOUCH);
-const NEWS = { kill: 1, flag: 1, hurt: 1, finale: 1 };
+const NEWS = { kill: 1, flag: 1, hurt: 1, finale: 1, salvo: 1, contact: 1 };
 function onEvent(k, e) {
   if (k === 'ordered') { lesson.did('order'); return; }
   if (NEWS[k]) { if (state === 'fight' && !demoMode) feed[k](game, e); return; }
   if (k === 'closing') { if (state === 'fight' && !demoMode && ar?.virtual) { pilot.leave(false); closing(game, ar, e); } return; }
   if (k === 'present') { shown = left = ''; toast(null, 'foe'); show('fight'); frameArmies(); } if (k === 'over') { pilot.leave(false); if (demoMode) { deploy(); return; } const two = duo(), me = game.me, W1 = e.winner === me ? 0 : e.winner === 1 - me ? 1 : e.winner, w = W1 === 0 ? T.win : W1 === 1 ? T.lose : T.draw, n = game.battle.alive(me).length; $('#result h2').textContent = w; $('#result').dataset.win = W1; const op=game.battle.ops; tally(game,$('#report'));
     if(mission){settle(game.battle,W1===0,true,mission.id);finishChapter(game.battle,W1===0);show('over');audio.quiet();return;}
-    $('#result p').textContent = [n+' '+T.left, Math.floor(e.t/60)+' 分 '+Math.floor(e.t%60)+' 秒',op?.reason,op?.points && op.points[me]+' ∶ '+op.points[1-me]].filter(Boolean).join(' · '); const own = modeK === 'p' || two, won = own && !two && e.winner === 0, s = own && !two ? muster.tell(e.winner === 0 ? 1 : e.winner === 1 ? -1 : 0) : null; $('#edit').hidden = !own; $('#next').hidden = !won; $('#again').classList.toggle('main', !won); $('#again').textContent = two ? T.re2 : own ? T.redo : T.again; $('#result .acts').classList.toggle('own', own); streak(s);
+    $('#result p').textContent = [n+' '+T.left, Math.floor(e.t/60)+' 分 '+Math.floor(e.t%60)+' 秒',op?.reason==='一方全军覆没'?(W1===0?'全歼敌军':W1===1?'我方全灭':'同归于尽'):op?.reason,op?.points && op.points[me]+' ∶ '+op.points[1-me]].filter(Boolean).join(' · '); const own = modeK === 'p' || two, won = own && !two && e.winner === 0, s = own && !two ? muster.tell(e.winner === 0 ? 1 : e.winner === 1 ? -1 : 0) : null; $('#edit').hidden = !own; $('#next').hidden = !won; $('#again').classList.toggle('main', !won); $('#again').textContent = two ? T.re2 : own ? T.redo : T.again; $('#result .acts').classList.toggle('own', own); streak(s);
     const report=own && !two?game.battle.report(me):[];
     settle(game.battle,W1===0,!two && (!own || muster.matched && op?.total[1]>0),'',report);
     honours(own && !two && Commander.active() && muster.matched ? muster.home(report) : []); show('over'); audio.quiet(); if (two) { seat(null); rival(); } } }
@@ -380,7 +402,7 @@ const P = new Map(); let mode = null, held = null, lasso = $('#lasso'), aiming =
 const overview = overviewHud({
   current: () => ({ game, ar }), full: () => frameArmies(still.matches, surface?.domain==='air' ? ar.orb.taz : undefined), active: () => state === 'fight' && !paused && !pilot.active
 });
-const feed = commentary({ go: at => overview.look(at) });
+const feed = commentary({ go: at => { ride = null; overview.look(at); }, ride: e => rideAlong(e) });
 const orders = tacticalControls({
   getGame: () => game, active: () => state === 'fight' && !paused && !pilot.active,
   cancelPower: () => aim(null), message: text => toast(text, 'order', 1700),
