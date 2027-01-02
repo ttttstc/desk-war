@@ -25,23 +25,33 @@
       f();
     }
   };
-  // Every [data-full] button is a full-screen switch.
+  const ICON = out => '<svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" style="display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="' +
+    (out ? 'M2 6.5h4.5V2M16 6.5h-4.5V2M2 11.5h4.5V16M16 11.5h-4.5V16' : 'M6.5 2H2v4.5M11.5 2H16v4.5M6.5 16H2v-4.5M11.5 16H16v-4.5') + '"/></svg>';
+  // Every [data-full] button is a full-screen switch: an icon at the right of the top edge.
   addEventListener('DOMContentLoaded', () => {
     if (Full.can && window.WarAssets) warSwitch();
     const L = [...document.querySelectorAll('[data-full]')];
     for (const b of L) { b.hidden = !Full.can; b.addEventListener('click', () => Full.toggle().catch(() => {})); }
-    if (Full.can && L.length) Full.watch(() => { for (const b of L) { b.textContent = on() ? '退出全屏' : '全屏'; b.setAttribute('aria-pressed', on()); } });
+    if (Full.can && L.length) Full.watch(() => { for (const b of L) { const name = on() ? '退出全屏' : '全屏'; b.innerHTML = ICON(on()); b.title = name; b.setAttribute('aria-label', name); } });
     outer?.DeskShell.sync(window, true);
   });
-  /** the special operations draw their own menus: the switch stands beside them, and is gone during the action */
+  /** the special operations draw their own menus: the switch takes their top right corner, and is gone during the action */
   function warSwitch() {
     const b = document.createElement('button');
     b.dataset.full = ''; b.hidden = true;
-    b.style.cssText = 'position:fixed;left:calc(128px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top));z-index:99;min-height:36px;padding:0 13px;border:1px solid #ffffff55;border-radius:4px;background:#0009;color:#fff;font:600 13px/1 system-ui,sans-serif;cursor:pointer';
+    b.style.cssText = 'position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:99;width:40px;height:40px;padding:0;place-items:center;border:0;border-radius:4px;background:#0009;color:#fff;cursor:pointer';
     for (const n of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend']) b.addEventListener(n, e => e.stopPropagation());
     document.body.append(b);
     const look = { opacityProperty: true, visibilityProperty: true };
-    setInterval(() => { b.style.display = [...document.querySelectorAll('[data-a=home]')].some(e => e.checkVisibility ? e.checkVisibility(look) : e.offsetParent) ? '' : 'none'; }, 300);
+    setInterval(() => {
+      const menu = [...document.querySelectorAll('[data-a=home]')].some(e => e.checkVisibility ? e.checkVisibility(look) : e.offsetParent);
+      b.style.display = menu ? 'grid' : 'none';
+      // What the menu itself keeps in that corner (the keys, a link) moves over.
+      if (menu) for (const e of document.querySelectorAll('.keys:not([data-over]),.tell:not([data-over])')) {
+        const box = e.getBoundingClientRect();
+        if (box.width && box.left > innerWidth / 2 && box.top < 60) { e.dataset.over = ''; e.style.translate = '-48px 0'; }
+      }
+    }, 300);
   }
   if (!outer) return;
   outer.DeskShell.sync(window);

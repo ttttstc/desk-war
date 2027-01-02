@@ -5722,8 +5722,8 @@
   },
   {
    "path": "army.css",
-   "bytes": 40834,
-   "sha256": "afe7fc7edbea589e1e09b9163bf9d7cfa887e6055aec2e455353dbf068164173",
+   "bytes": 40935,
+   "sha256": "cae34e061fca4d9eb62ad04a2ef9e660db186fd8668e6bed04487422071da5a9",
    "local": true
   },
   {
@@ -5749,8 +5749,8 @@
   },
   {
    "path": "desk-battle/index.html",
-   "bytes": 1707882,
-   "sha256": "71a4ebe09a4df640d2bfeef86c8b908370b8751667e36b38eb639bdcde29fd51",
+   "bytes": 1707578,
+   "sha256": "e56b299766a447ad6e88ca28030b825bf5af0247860a34cdf592fb4f9de9d3ab",
    "local": true,
    "patched": true,
    "originalSha256": "497615656b632b3123f17bfccfd2f2e0858fa484e05b3fa21043f9a44bdc176d",
@@ -5758,8 +5758,8 @@
   },
   {
    "path": "desk.css",
-   "bytes": 29633,
-   "sha256": "38e5c928b258e03393b6066db3b6ef4764a5eb520e31f4b222cef1dc9ea3d0f7",
+   "bytes": 29929,
+   "sha256": "9460e5407afb40e255414dd0872ec21e762d3acd2e6685bc4eea34750d17a34c",
    "local": true
   },
   {
@@ -5806,8 +5806,8 @@
   },
   {
    "path": "index.html",
-   "bytes": 3052,
-   "sha256": "990504eb392e0c50dfc1a66a6d76b0c0af5009c585fffd0c02fc4c179c4fa7c3",
+   "bytes": 3055,
+   "sha256": "315b97b4f87b9d7db6182291b65cd61df5582f9cf94339c5be413eddd988bc92",
    "local": true,
    "patchWhy": "横屏布局、共享战场与历史战役入口"
   },
@@ -5897,8 +5897,8 @@
   },
   {
    "path": "shell.js",
-   "bytes": 6282,
-   "sha256": "123174dc9b078e179ce1c30eb4be6ef4b7fafbb345d177ebe64688b0ec26dbc6",
+   "bytes": 7106,
+   "sha256": "3f270a3c441fa6379f8a77a67041d43aa587c1c78cdbad667cd9ffed190c9dcb",
    "local": true
   },
   {
@@ -11647,6 +11647,6 @@
  "absent": [],
  "totals": {
   "files": 1920,
-  "bytes": 330513104
+  "bytes": 330514024
  }
 }

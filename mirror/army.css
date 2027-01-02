@@ -39,6 +39,7 @@ button:disabled { cursor:default }
 .dw-top { display:flex; align-items:center; justify-content:space-between }
 #homeUi a { color:inherit; text-decoration:none } #homeUi .dw-back { padding:10px 0 }
 #links { display:flex; gap:8px } #links button { min-height:40px; padding:0 16px; background:var(--veil); font-weight:800; font-size:14px }
+#homeUi #links [data-full]:not([hidden]) { display:grid; place-items:center; width:40px; padding:0 }
 #homeUi .acts { grid-template-columns:1fr 1fr } #homeUi .acts>* { grid-column:1/-1 } #homeUi #duo { grid-column:2 } #homeUi #virtual:has(+#duo:not([hidden])) { grid-column:1 }
 #homeUi h1 { margin-bottom:clamp(6px,2vh,18px); font:400 clamp(46px,min(7.4vw,17vh),112px)/1 var(--title); white-space:nowrap }
 #fronts { display:grid; grid-template-columns:repeat(3,1fr); background:var(--veil); box-shadow:inset 0 0 0 1px var(--line-2); pointer-events:auto }
