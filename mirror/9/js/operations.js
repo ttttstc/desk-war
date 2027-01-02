@@ -166,7 +166,7 @@ function drive(f,x,z){
   return D;
 }
 // how much farther the centre is from the left side than from the right, by battlefield
-const LEAN={repair:-5};
+const LEAN={repair:-5,cook:-2};
 /* Obstacles make mirrored places unequal: on the dorm desk one side needed half
    as long again to its own flag, and lost thirteen battles of fourteen. Each
    place moves to a spot nearby from which both sides have the same way to drive. */

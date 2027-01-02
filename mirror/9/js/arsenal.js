@@ -80,7 +80,7 @@ export const EQUIPMENT = {
   leclerc: {
     mount:[0,0.1449,0.25116,0.7797], short:'勒克莱尔', country:'fr', label:'勒克莱尔主战坦克', base:'segol', cost:16,
     help:'较快装填与炮塔转速适合频繁切换目标。正面换血能力逊于重装坦克。',
-    stats:{hp:174,turn:1.74,speed:1.41,slew:2.03,alt:null,gun:{dmg:35,reload:2.25}}
+    stats:{hp:174,turn:1.74,speed:1.41,slew:2.03,alt:null,gun:{dmg:39,reload:2.25}}
   },
   amx10: {
     mount:[-0.015,0.135,0.297,0.621], short:'AMX-10 RC', country:'fr', label:'AMX-10 RC 轮式侦察车', base:'centauro', cost:8,
@@ -130,7 +130,7 @@ export const EQUIPMENT = {
   jaguar: {
     mount:[-0.06435,0.1573,0.33462,0.41041], short:'美洲豹侦察车', country:'fr', label:'美洲豹 EBRC 侦察车', base:'centauro', cost:11,
     help:'六轮侦察车，机炮压制轻甲，侧面的反坦克导弹威胁重甲。适合快速占位、打完就走。',
-    stats:{ hp:92, speed:2.08, turn:2.15, range:[1.8,8], gun:{ kind:'round', v:24, dmg:6.1, n:4, gap:.15, air:1.1, reload:2.35, spread:.015, splash:0 },
+    stats:{ hp:104, speed:2.08, turn:2.15, range:[1.8,8], gun:{ kind:'round', v:24, dmg:6.1, n:4, gap:.15, air:1.1, reload:2.35, spread:.015, splash:0 },
       alt:{ kind:'missile', dmg:32, reload:10, n:1, gap:.3, v:7.4, splash:.46 } }
   },
   skyranger: {
@@ -255,7 +255,7 @@ export const EQUIPMENT = {
     stats:{hp:104,speed:3.06,size:1.36,perch:[.415,-.087,0],gun:{dmg:11,reload:6.7}}
   },
   tigerhad: {
-    short:'虎式HAD', country:'fr', label:'虎式HAD', base:'heli', cost:13,
+    short:'虎式HAD', country:'fr', label:'虎式HAD', base:'heli', cost:14,
     help:'武装直升机。利用遮蔽升起发射火箭弹，齐射后退回低空。',
     stats:{hp:130,speed:3.13,size:1.36,perch:[.415,-.087,0],gun:{dmg:14,reload:6.7}}
   },

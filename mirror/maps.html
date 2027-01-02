@@ -50,15 +50,17 @@ function enter({ army, squad }) {
 const arenas = domain => Object.entries(ROOMS).filter(([,a]) => a.domain === domain).map(([id,a]) => ({
   id, title:a.name, meta:'军团 · '+DOMAINS[domain], thumb:'9/ui/fields/'+id+'.webp',
   show() {
-    picture(this.thumb);
+    field(id);
     return { region:DOMAINS[domain], brief:a.brief, actions:enter({ army:{ t:id } }) };
   }
 }));
 const picture = url => { const f = $('#map'); f.replaceChildren(); f.style.background = cover(url); };
+// A large screen gets the large picture. The small one, which the list has loaded already, stays under it meanwhile.
+const field = k => { const u = `9/ui/fields/${k}.webp`; picture(u); if (innerWidth * devicePixelRatio > 1100) $('#map').style.background = cover(u.replace('.webp', '-xl.webp')) + ',' + cover(u); };
 function preset(k) {
   return {
     id: k, title: TABLE_NAMES[k], meta: '军团对战', thumb: `9/ui/fields/${k}.webp`,
-    show() { picture(`9/ui/fields/${k}.webp`); return { region: '预设桌面', brief: '立体桌面，不需要相机。桌上的物品都是掩体，镜头可以旋转和缩放。', actions: enter({ army: { t: k } }) }; },
+    show() { field(k); return { region: '预设桌面', brief: '立体桌面，不需要相机。桌上的物品都是掩体，镜头可以旋转和缩放。', actions: enter({ army: { t: k } }) }; },
   };
 }
 const plank = {
